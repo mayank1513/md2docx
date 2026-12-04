@@ -519,8 +519,10 @@ const mapNode = (
       docxNodes = mapGroup(docx, node.content);
       break;
     case "environment":
-      // NOT SUPPORTED BY DOCX library
-      break;
+    case "mathenv": {
+      const envName = typeof node.env === "string" ? node.env : "unknown";
+      throw new Error(`Unsupported math environment "${envName}"`);
+    }
     default:
   }
 

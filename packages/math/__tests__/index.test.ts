@@ -463,5 +463,81 @@ $$
       const elapsed = Date.now() - start;
       expect(elapsed).toBeLessThan(1000);
     });
+
+    it("handles unsupported math environments according to errorMode (issue #28)", async ({
+      expect,
+    }) => {
+      const pmatrixLatex = "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}";
+      const alignedLatex = "\\begin{aligned} x &= 1 \\\\ y &= 2 \\end{aligned}";
+
+      expect(() => parseLatex(docx, pmatrixLatex)).toThrow(
+        /Unsupported math environment "pmatrix"/,
+      );
+      expect(() => parseLatex(docx, alignedLatex)).toThrow(
+        /Unsupported math environment "aligned"/,
+      );
+
+      const blockMd = `$$\n${pmatrixLatex}\n$$\n\n$$\n${alignedLatex}\n$$`;
+      const inlineMd = `Matrix: $${pmatrixLatex}$`;
+
+      // warn (default) and raw modes produce valid DOCX Blobs instead of failing silently
+      const warnMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(blockMd);
+      const warnBlob = await toDocx(
+        warnMdast,
+        {},
+        { plugins: [mathPlugin({ errorMode: "warn" })] },
+      );
+      expect(warnBlob).toBeInstanceOf(Blob);
+
+      const rawMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(blockMd);
+      const rawBlob = await toDocx(
+        rawMdast,
+        {},
+        { plugins: [mathPlugin({ errorMode: "raw" })] },
+      );
+      expect(rawBlob).toBeInstanceOf(Blob);
+
+      const inlineWarnMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(inlineMd);
+      const inlineWarnBlob = await toDocx(
+        inlineWarnMdast,
+        {},
+        { plugins: [mathPlugin()] },
+      );
+      expect(inlineWarnBlob).toBeInstanceOf(Blob);
+
+      // throw mode rejects for both block and inline unsupported environments
+      const throwBlockMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(blockMd);
+      await expect(
+        toDocx(
+          throwBlockMdast,
+          {},
+          { plugins: [mathPlugin({ errorMode: "throw" })] },
+        ),
+      ).rejects.toThrow(/Unsupported math environment "pmatrix"/);
+
+      const throwInlineMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(inlineMd);
+      await expect(
+        toDocx(
+          throwInlineMdast,
+          {},
+          { plugins: [mathPlugin({ errorMode: "throw" })] },
+        ),
+      ).rejects.toThrow(/Unsupported math environment "pmatrix"/);
+    });
   });
 });
