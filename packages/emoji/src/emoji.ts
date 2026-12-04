@@ -20,10 +20,13 @@ export interface IEmojiPluginOptions {
 export const emojiPlugin: (options?: IEmojiPluginOptions) => IPlugin = (
   options,
 ) => {
-  const consolidatedEmojis: Record<string, string> = {
-    ...emojis,
-    ...options?.emojis,
-  };
+  // Use a Map so inherited Object.prototype keys (e.g. constructor, __proto__, toString) never match.
+  const consolidatedEmojis = new Map<string, string>(Object.entries(emojis));
+  if (options?.emojis) {
+    for (const [shortcode, emoji] of Object.entries(options.emojis)) {
+      consolidatedEmojis.set(shortcode, emoji);
+    }
+  }
 
   return {
     /**
@@ -37,7 +40,7 @@ export const emojiPlugin: (options?: IEmojiPluginOptions) => IPlugin = (
       if (node.type === "text") {
         node.value = node.value.replace(
           /:[a-z0-9_+-]+:/g,
-          (match) => consolidatedEmojis[match.slice(1, -1)] ?? match,
+          (match) => consolidatedEmojis.get(match.slice(1, -1)) ?? match,
         );
       }
       return [];

@@ -1,13 +1,10 @@
-import { type IPlugin, toDocx } from "@m2d/core";
-import type { InlineCode, RootContent, Text } from "mdast";
+import { toDocx } from "@m2d/core";
+import type { InlineCode, Text } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, it, vi } from "vitest";
 import { emojiPlugin } from "./index";
-
-const callInline = (plugin: IPlugin, node: RootContent) =>
-  plugin.inline?.({} as never, node, {}, {}, {}, (() => []) as never);
 
 describe.concurrent("@m2d/emoji", () => {
   it("converts markdown with emoji shortcodes to a DOCX Blob without console.log", async ({
@@ -34,10 +31,80 @@ describe.concurrent("@m2d/emoji", () => {
       value: "Shipped :rocket: with :heart: and :not_a_real_emoji_123:",
     };
 
-    const result = callInline(plugin, node);
+    const result = plugin.inline?.({} as never, node);
 
     expect(result).toEqual([]);
     expect(node.value).toBe("Shipped 🚀 with ❤️ and :not_a_real_emoji_123:");
+  });
+
+  it("does not replace Object.prototype property names", ({ expect }) => {
+    const plugin = emojiPlugin();
+    const node: Text = {
+      type: "text",
+      value: ":constructor: :__proto__: :toString: :valueOf: :hasOwnProperty:",
+    };
+
+    plugin.inline?.({} as never, node);
+
+    expect(node.value).toBe(
+      ":constructor: :__proto__: :toString: :valueOf: :hasOwnProperty:",
+    );
+  });
+
+  it("does not append a trailing space for :zzz:", ({ expect }) => {
+    const plugin = emojiPlugin();
+    const node: Text = {
+      type: "text",
+      value: "[:zzz:]",
+    };
+
+    plugin.inline?.({} as never, node);
+
+    expect(node.value).toBe("[💤]");
+  });
+
+  it("supports all 30 GitHub emoji cheat-sheet alias shortcodes", ({
+    expect,
+  }) => {
+    const plugin = emojiPlugin();
+    const aliases: Record<string, string> = {
+      blonde_woman: "👱‍♀️",
+      bouncing_ball_man: "⛹️‍♂️",
+      bouncing_ball_woman: "⛹️‍♀️",
+      email: "📧",
+      european_union: "🇪🇺",
+      fist_oncoming: "👊",
+      fist_raised: "✊",
+      flipper: "🐬",
+      heavy_exclamation_mark: "❗",
+      honeybee: "🐝",
+      knife: "🔪",
+      middle_finger: "🖕",
+      no_good_man: "🙅‍♂️",
+      no_good_woman: "🙅‍♀️",
+      open_book: "📖",
+      orange: "🍊",
+      paw_prints: "🐾",
+      pencil: "📝",
+      police_officer: "👮",
+      red_car: "🚗",
+      shoe: "👞",
+      telephone: "☎️",
+      tipping_hand_man: "💁‍♂️",
+      tipping_hand_person: "💁",
+      tipping_hand_woman: "💁‍♀️",
+      tshirt: "👕",
+      uk: "🇬🇧",
+      waxing_gibbous_moon: "🌔",
+      woman_dancing: "💃",
+      woman_with_veil: "👰‍♀️",
+    };
+
+    for (const [shortcode, expected] of Object.entries(aliases)) {
+      const node: Text = { type: "text", value: `:${shortcode}:` };
+      plugin.inline?.({} as never, node);
+      expect(node.value).toBe(expected);
+    }
   });
 
   it("supports custom emoji additions and overrides via options", ({
@@ -54,7 +121,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: "Award :custom_badge: launched :rocket:",
     };
 
-    callInline(plugin, node);
+    plugin.inline?.({} as never, node);
 
     expect(node.value).toBe("Award 🏅 launched 🛸");
   });
@@ -66,7 +133,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: ":rocket:",
     };
 
-    const result = callInline(plugin, codeNode);
+    const result = plugin.inline?.({} as never, codeNode);
 
     expect(result).toEqual([]);
     expect(codeNode.value).toBe(":rocket:");
