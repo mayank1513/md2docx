@@ -1,5 +1,11 @@
 # @m2d/math
 
+## 0.1.4
+
+### Patch Changes
+
+- [`bb24211`](https://github.com/md2docx/md2docx/commit/bb24211c7ea624e21f3a37c9b057fe6cab1b1b39) Thanks [@mayank1513](https://github.com/mayank1513)! - Route unsupported LaTeX math environments (`environment` / `mathenv`) through `errorMode` (`"warn"`, `"raw"`, or `"throw"`) instead of silently producing empty `<m:oMath/>` equations.
+
 ## 0.1.3
 
 ### Patch Changes
