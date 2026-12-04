@@ -963,8 +963,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@m2d/emoji':
-        specifier: ^0.1.3
-        version: 0.1.3(docx@9.15.3)
+        specifier: workspace:*
+        version: link:../emoji
       '@m2d/frontmatter':
         specifier: workspace:*
         version: link:../frontmatter
@@ -1150,8 +1150,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@m2d/emoji':
-        specifier: ^0.1.3
-        version: 0.1.3(docx@9.15.3)
+        specifier: workspace:*
+        version: link:../emoji
       '@m2d/frontmatter':
         specifier: workspace:*
         version: link:../frontmatter
@@ -1208,8 +1208,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@m2d/emoji':
-        specifier: ^0.1.3
-        version: 0.1.3(docx@9.15.3)
+        specifier: workspace:*
+        version: link:../emoji
       '@m2d/frontmatter':
         specifier: workspace:*
         version: link:../frontmatter
@@ -1998,24 +1998,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
-
-  '@m2d/cache@0.1.0':
-    resolution: {integrity: sha512-LzqS4Obc3im0cQwwTFIe5yPAcgSMiIfK6LtI2eKyF0O8OqE08KFpbXKPTZLJOV/PVegt0xWBqMwwP3YcadfkHg==}
-
-  '@m2d/core@1.9.0':
-    resolution: {integrity: sha512-5n8oeGxV2DqyUu9TpSqrcwd81KyhDLIXbply0O1fnnaRMAso9PnGUAwfiuWBYI7Xu4JhaB+u95jG1G4fa6pSTQ==}
-    peerDependencies:
-      docx: ^9.3.0
-
-  '@m2d/emoji@0.1.3':
-    resolution: {integrity: sha512-oskui4ZrK89Q2F/9ptrbquGpXEJT44VZaEE/nyBTaolcee0pOjF+YBgj9pmo7NwHsoRcSoZ02PoB/ziWkmq28A==}
-    peerDependencies:
-      docx: ^9.3.0
-
-  '@m2d/mdast@0.2.5':
-    resolution: {integrity: sha512-/7QX5oHtVhnZmPYnQMbzYg2MZNy3P7mga6JXqZNePRoYQx9AzTqXb8kbFyN30G1Y2a3lVuGmy4G84f+Qp2kVUw==}
-    peerDependencies:
-      docx: ^9.3.0
 
   '@manypkg/find-root@3.1.0':
     resolution: {integrity: sha512-BcSqCyKhBVZ5YkSzOiheMCV41kqAFptW6xGqYSTjkVTl9XQpr+pqHhwgGCOHQtjDCv7Is6EFyA14Sm5GVbVABA==}
@@ -6774,26 +6756,6 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
-
-  '@m2d/cache@0.1.0':
-    dependencies:
-      xxhash-wasm: 1.1.0
-
-  '@m2d/core@1.9.0(docx@9.15.3)':
-    dependencies:
-      '@m2d/cache': 0.1.0
-      '@m2d/mdast': 0.2.5(docx@9.15.3)
-      docx: 9.15.3
-
-  '@m2d/emoji@0.1.3(docx@9.15.3)':
-    dependencies:
-      '@m2d/core': 1.9.0(docx@9.15.3)
-      docx: 9.15.3
-
-  '@m2d/mdast@0.2.5(docx@9.15.3)':
-    dependencies:
-      '@types/mdast': 4.0.4
-      docx: 9.15.3
 
   '@manypkg/find-root@3.1.0':
     dependencies:
