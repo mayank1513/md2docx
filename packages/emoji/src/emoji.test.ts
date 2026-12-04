@@ -1,3 +1,5 @@
+// promptshield-ignore all
+
 import { toDocx } from "@m2d/core";
 import type { InlineCode, Text } from "mdast";
 import remarkGfm from "remark-gfm";
@@ -5,6 +7,19 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, it, vi } from "vitest";
 import { emojiPlugin } from "./index";
+
+const runInline = (
+  plugin: ReturnType<typeof emojiPlugin>,
+  node: Parameters<NonNullable<typeof plugin.inline>>[1],
+) =>
+  plugin.inline?.(
+    {} as never,
+    node,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
 
 describe.concurrent("@m2d/emoji", () => {
   it("converts markdown with emoji shortcodes to a DOCX Blob without console.log", async ({
@@ -31,7 +46,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: "Shipped :rocket: with :heart: and :not_a_real_emoji_123:",
     };
 
-    const result = plugin.inline?.({} as never, node);
+    const result = runInline(plugin, node);
 
     expect(result).toEqual([]);
     expect(node.value).toBe("Shipped 🚀 with ❤️ and :not_a_real_emoji_123:");
@@ -44,7 +59,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: ":constructor: :__proto__: :toString: :valueOf: :hasOwnProperty:",
     };
 
-    plugin.inline?.({} as never, node);
+    runInline(plugin, node);
 
     expect(node.value).toBe(
       ":constructor: :__proto__: :toString: :valueOf: :hasOwnProperty:",
@@ -58,7 +73,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: "[:zzz:]",
     };
 
-    plugin.inline?.({} as never, node);
+    runInline(plugin, node);
 
     expect(node.value).toBe("[💤]");
   });
@@ -102,7 +117,7 @@ describe.concurrent("@m2d/emoji", () => {
 
     for (const [shortcode, expected] of Object.entries(aliases)) {
       const node: Text = { type: "text", value: `:${shortcode}:` };
-      plugin.inline?.({} as never, node);
+      runInline(plugin, node);
       expect(node.value).toBe(expected);
     }
   });
@@ -121,7 +136,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: "Award :custom_badge: launched :rocket:",
     };
 
-    plugin.inline?.({} as never, node);
+    runInline(plugin, node);
 
     expect(node.value).toBe("Award 🏅 launched 🛸");
   });
@@ -133,7 +148,7 @@ describe.concurrent("@m2d/emoji", () => {
       value: ":rocket:",
     };
 
-    const result = plugin.inline?.({} as never, codeNode);
+    const result = runInline(plugin, codeNode);
 
     expect(result).toEqual([]);
     expect(codeNode.value).toBe(":rocket:");
