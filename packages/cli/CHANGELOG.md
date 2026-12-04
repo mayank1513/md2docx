@@ -1,5 +1,12 @@
 # @m2d/cli
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @m2d/remark-docx-node@0.3.1
+
 ## 1.1.0
 
 ### Minor Changes
