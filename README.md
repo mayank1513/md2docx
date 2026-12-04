@@ -24,6 +24,9 @@
   <a href="https://hub.xerj.org/contributors/mayank1513" rel="noopener noreferrer">
     <img alt="npm bundle size" src="https://hub.xerj.org/contributors/mayank1513/badge.svg" />
   </a>
+  <a href="https://ossintel.js.org/repo/md2docx/md2docx" rel="noopener noreferrer">
+    <img alt="OSSIQ" src="https://raw.githubusercontent.com/ossintel/badges/main/repo/md2docx/md2docx.svg" />
+  </a>
 </p>
 
 > **Md2Docx**: A powerful, pluggable, and extensible Markdown to Microsoft Word (`.docx`) document engine for Node.js and browsers, backed by a rich suite of official plugins.
