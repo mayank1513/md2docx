@@ -17,6 +17,7 @@
     "@m2d/code-lowlight",
     "@m2d/code-shiki",
     "@m2d/core",
+    "@m2d/emoji",
     "@m2d/frontmatter",
     "@m2d/html",
     "@m2d/html-node",

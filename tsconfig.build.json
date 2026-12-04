@@ -16,6 +16,7 @@
         "./packages/code-shiki/dist"
       ],
       "@m2d/core": ["./packages/core/src", "./packages/core/dist"],
+      "@m2d/emoji": ["./packages/emoji/src", "./packages/emoji/dist"],
       "@m2d/frontmatter": [
         "./packages/frontmatter/src",
         "./packages/frontmatter/dist"
