@@ -2,7 +2,7 @@
   "title": "@m2d/mdast",
   "description": "Extended MDAST Node Definitions",
   "tagLine": "Extended MDAST types and custom node data for mdast2docx with support for DOCX formatting.",
-  "lastModified": "2026-11-10T12:13:14.999Z",
+  "lastModified": "2026-12-04T08:38:33.335Z",
   "version": "0.2.5",
   "root": true,
   "icon": "Network",

@@ -2,8 +2,8 @@
   "title": "@m2d/cli",
   "description": "Command-line interface and programmatic Node.js engine for Markdown to DOCX conversion",
   "tagLine": "Command-line interface and programmatic Node.js engine for Markdown to DOCX conversion.",
-  "lastModified": "2026-11-10T12:12:49.086Z",
-  "version": "1.1.0",
+  "lastModified": "2026-12-04T08:38:06.193Z",
+  "version": "1.1.1",
   "root": true,
   "icon": "Terminal",
   "pages": [

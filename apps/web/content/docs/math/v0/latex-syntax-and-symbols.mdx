@@ -72,5 +72,5 @@ Standard LaTeX formatting commands that do not map to distinct Word OpenXML node
 
 ## Known Limitations
 
-- **Complex Environments**: Full LaTeX matrix or alignment environments (e.g., `\begin{matrix}`, `\begin{align}`) are not supported by the lightweight math parser.
+- **Complex Environments**: Full LaTeX matrix or alignment environments (e.g., `\begin{matrix}`, `\begin{pmatrix}`, `\begin{aligned}`, `\begin{align}`) are not supported by the lightweight math parser and are handled according to `errorMode` (`"warn"` badge by default, `"raw"` monospace fallback, or `"throw"`).
 - **Color Styling**: LaTeX color commands like `\textcolor` are not mapped to Word equation styles.

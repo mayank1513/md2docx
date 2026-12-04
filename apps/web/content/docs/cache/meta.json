@@ -2,7 +2,7 @@
   "title": "@m2d/cache",
   "description": "Persistent Caching Engine",
   "tagLine": "High-performance persistent caching engine for md2docx using xxhash-wasm and IndexedDB.",
-  "lastModified": "2026-11-10T12:12:47.114Z",
+  "lastModified": "2026-12-04T08:38:04.273Z",
   "version": "0.1.0",
   "root": true,
   "icon": "Database",
