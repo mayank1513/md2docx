@@ -170,7 +170,7 @@ export const generateDocxBlob = async ({
       .use(remarkFrontmatter)
       .use(remarkDocx, "blob", docxProps, sectionProps, pluginProps);
     const res = await processor.process(markdown);
-    return res.result as Blob;
+    return (await res.result) as Blob;
   }
 
   // target === "mdast2docx"

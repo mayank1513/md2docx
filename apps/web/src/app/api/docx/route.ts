@@ -164,7 +164,7 @@ const generateDocxResponse = async (
       .use(remarkDocxNode, "arraybuffer", fileProps, sectionProps, pluginProps);
 
     const res = await processor.process(markdown);
-    buffer = res.result;
+    buffer = await res.result;
   } else {
     // target === "mdast2docx"
     const mdast = docxProcessor.parse(markdown);

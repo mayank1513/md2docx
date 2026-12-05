@@ -62,7 +62,12 @@ const Layout = async ({ children }: { children: ReactNode }) => {
 
   return (
     <RootProvider>
-      <DocsLayout tree={sourceTree} {...baseOptions()} tabs={toggleOptions}>
+      <DocsLayout
+        tree={sourceTree}
+        {...baseOptions()}
+        links={[]}
+        tabs={toggleOptions}
+      >
         {children}
       </DocsLayout>
     </RootProvider>
