@@ -1090,16 +1090,47 @@ importers:
         version: 11.0.5
 
   packages/patch:
+    dependencies:
+      '@m2d/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
+      '@m2d/list':
+        specifier: workspace:*
+        version: link:../list
+      '@m2d/table':
+        specifier: workspace:*
+        version: link:../table
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       '@types/node':
         specifier: latest
         version: 26.6.11
+      docx:
+        specifier: ^9.15.3
+        version: 9.16.2
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.2
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1(supports-color@7.2.0)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@7.2.0)
       tsup:
         specifier: latest
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(typescript@6.0.3)(yaml@2.9.1)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/react-markdown:
     dependencies:
