@@ -241,6 +241,16 @@ const PACKAGES: PackageDefinition[] = [
     runtime: "universal",
   },
   {
+    pkgId: "patch",
+    title: "@m2d/patch",
+    tagLine:
+      "AST-driven .docx template patching for injecting tables, lists, math, and inline runs into branded Word templates.",
+    icon: FileText,
+    category: "core",
+    runtime: "universal",
+    featured: true,
+  },
+  {
     pkgId: "cache",
     title: "@m2d/cache",
     tagLine:

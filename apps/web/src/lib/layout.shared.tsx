@@ -16,6 +16,7 @@ export function baseOptions(): BaseLayoutProps {
       { text: "Documentation", url: "/docs" },
       { text: "Playground", url: "/playground" },
       { text: "Multi-Section", url: "/multi-section" },
+      { text: "Template Patcher", url: "/patch" },
     ],
     githubUrl,
   };

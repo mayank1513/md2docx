@@ -14,6 +14,7 @@
     "@m2d/code-shiki": "workspace:*",
     "@m2d/frontmatter": "workspace:*",
     "@m2d/md2docx": "workspace:*",
+    "@m2d/patch": "workspace:*",
     "@m2d/react-markdown": "workspace:*",
     "@m2d/remark-docx": "workspace:*",
     "@m2d/remark-docx-node": "workspace:*",
