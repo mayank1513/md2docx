@@ -163,7 +163,7 @@
     "@m2d/math": "workspace:*",
     "@m2d/mermaid": "workspace:*",
     "@m2d/table": "workspace:*",
-    "docx": "^9.15.3"
+    "docx": "^9.16.2"
   },
   "peerDependencies": {
     "@m2d/html-node": "workspace:*",
@@ -185,12 +185,12 @@
     "@m2d/html-node": "workspace:*",
     "@m2d/image-node": "workspace:*",
     "@m2d/mermaid-node": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/unist": "^3.0.3",
     "node-fetch": "^3.3.2",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "tsup": "latest",
     "typescript": "latest",
     "unified": "^11.0.5"
