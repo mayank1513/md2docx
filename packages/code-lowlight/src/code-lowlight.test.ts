@@ -191,12 +191,12 @@ describe("@m2d/code-lowlight", () => {
 
       const buffer = await toDocx(
         ast,
-        {},
         {
           plugins: [
             codeLowlightPlugin({ theme: "executive-print", lineNumbers: true }),
           ],
         },
+        {},
         "uint8array",
       );
 

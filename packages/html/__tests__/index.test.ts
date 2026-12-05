@@ -16,7 +16,7 @@ describe.concurrent("toDocx", () => {
   const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
   it("should handle html", async ({ expect }) => {
-    const docxBlob = await toDocx(mdast, {}, { plugins: [htmlPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [htmlPlugin()] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -25,14 +25,14 @@ describe.concurrent("toDocx", () => {
    */
   it("should not have any console.log", async ({ expect }) => {
     const consoleSpy = vi.spyOn(console, "log");
-    await toDocx(mdast, {}, { plugins: [htmlPlugin()] });
+    await toDocx(mdast, { plugins: [htmlPlugin()] });
     expect(consoleSpy).not.toHaveBeenCalled();
   });
 
   it("should parse CSS border widths using base 10", async ({ expect }) => {
     const htmlMd = '<div style="border: 5px solid red">Border content</div>';
     const ast = unified().use(remarkParse).parse(htmlMd);
-    const docxBlob = await toDocx(ast, {}, { plugins: [htmlPlugin()] });
+    const docxBlob = await toDocx(ast, { plugins: [htmlPlugin()] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -99,7 +99,7 @@ describe.concurrent("toDocx", () => {
     expect(h1Node?.data?.color).toBe("003366");
 
     // Full docx generation
-    const docxBlob = await toDocx(ast, {}, { plugins: [plugin] });
+    const docxBlob = await toDocx(ast, { plugins: [plugin] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 

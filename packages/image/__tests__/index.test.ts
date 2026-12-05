@@ -26,17 +26,15 @@ describe.concurrent("toDocx", () => {
   const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
   it("should handle images", async ({ expect }) => {
-    const docxBlob = await toDocx(
-      mdast,
-      {},
-      { plugins: [htmlPlugin(), mermaidPlugin(), imagePlugin()] },
-    );
+    const docxBlob = await toDocx(mdast, {
+      plugins: [htmlPlugin(), mermaidPlugin(), imagePlugin()],
+    });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
   it("should not have any console.log", async ({ expect }) => {
     const consoleSpy = vi.spyOn(console, "log");
-    await toDocx(mdast, {}, { plugins: [imagePlugin()] });
+    await toDocx(mdast, { plugins: [imagePlugin()] });
     expect(consoleSpy).not.toHaveBeenCalled();
   });
 

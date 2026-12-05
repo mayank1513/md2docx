@@ -20,8 +20,8 @@ describe("html-node", () => {
 
     const docxBlob = (await toDocx(
       ast,
-      {},
       { plugins: [nodeHtmlPlugin()] },
+      {},
       "uint8array",
     )) as Uint8Array;
     expect(docxBlob).toBeInstanceOf(Uint8Array);
@@ -35,8 +35,8 @@ describe("html-node", () => {
 
     const docxBlob = (await toDocx(
       ast,
-      {},
       { plugins: [htmlNodePlugin()] },
+      {},
       "uint8array",
     )) as Uint8Array;
     expect(docxBlob).toBeInstanceOf(Uint8Array);
@@ -95,8 +95,8 @@ describe("html-node", () => {
 
     const docxBlob = (await toDocx(
       ast,
-      {},
       { plugins: [plugin] },
+      {},
       "uint8array",
     )) as Uint8Array;
     expect(docxBlob).toBeInstanceOf(Uint8Array);

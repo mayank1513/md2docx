@@ -81,10 +81,10 @@ graph TD
 
     const docxBlob = (await toDocx(
       tree as any,
-      {},
       {
         plugins: [mermaidNodePlugin(), nodeImagePlugin()],
       },
+      {},
       "blob",
     )) as Blob;
 

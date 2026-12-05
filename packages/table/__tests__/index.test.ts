@@ -95,11 +95,9 @@ describe("toDocx integration with tablePlugin", () => {
       .use(remarkGfm)
       .parse(sampleMarkdown);
 
-    const docxBlob = await toDocx(
-      mdast,
-      {},
-      { plugins: [htmlPlugin(), tablePlugin()] },
-    );
+    const docxBlob = await toDocx(mdast, {
+      plugins: [htmlPlugin(), tablePlugin()],
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -114,7 +112,7 @@ describe("toDocx integration with tablePlugin", () => {
 | Empty Cell | | $0.00 |
 `;
     const mdast = unified().use(remarkParse).use(remarkGfm).parse(md);
-    const docxBlob = await toDocx(mdast, {}, { plugins: [tablePlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [tablePlugin()] });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -128,27 +126,23 @@ describe("toDocx integration with tablePlugin", () => {
 `;
     const mdast = unified().use(remarkParse).use(remarkGfm).parse(md);
 
-    const docxBlob = await toDocx(
-      mdast,
-      {},
-      {
-        plugins: [
-          tablePlugin({
-            alignments: {
-              preferMdData: false,
-              defaultHorizontalAlign: AlignmentType.CENTER,
+    const docxBlob = await toDocx(mdast, {
+      plugins: [
+        tablePlugin({
+          alignments: {
+            preferMdData: false,
+            defaultHorizontalAlign: AlignmentType.CENTER,
+          },
+          firstRowCellProps: {
+            shading: {
+              fill: "003366",
+              type: ShadingType.CLEAR,
+              color: "auto",
             },
-            firstRowCellProps: {
-              shading: {
-                fill: "003366",
-                type: ShadingType.CLEAR,
-                color: "auto",
-              },
-            },
-          }),
-        ],
-      },
-    );
+          },
+        }),
+      ],
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });

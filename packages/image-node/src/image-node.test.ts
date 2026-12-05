@@ -133,8 +133,8 @@ describe("nodeImagePlugin", () => {
 
     const docxBlob = (await toDocx(
       mdast,
-      {},
       { plugins: [nodeImagePlugin()] },
+      {},
       "blob",
     )) as Blob;
 

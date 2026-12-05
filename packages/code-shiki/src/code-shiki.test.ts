@@ -235,10 +235,10 @@ describe("@m2d/code-shiki", () => {
 
       const buffer = await toDocx(
         ast,
-        {},
         {
           plugins: [plugin],
         },
+        {},
         "uint8array",
       );
 
@@ -260,10 +260,10 @@ describe("@m2d/code-shiki", () => {
 
       const buffer = await toDocx(
         ast,
-        {},
         {
           plugins: [codeShikiPlugin({ theme: "github-dark" })],
         },
+        {},
         "uint8array",
       );
 

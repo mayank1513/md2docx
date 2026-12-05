@@ -439,10 +439,10 @@ def calculate(value: int) -> bool:
 
       const docxOutput = await toDocx(
         ast,
-        {},
         {
           plugins: [codePlugin({ theme: "github-dark", lineNumbers: true })],
         },
+        {},
         "uint8array",
       );
 

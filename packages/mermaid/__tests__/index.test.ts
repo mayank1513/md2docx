@@ -48,7 +48,7 @@ describe.concurrent("toDocx", () => {
 
   it("should not have any console.log", async ({ expect }) => {
     const consoleSpy = vi.spyOn(console, "log");
-    await toDocx(mdast, {}, { plugins: [mermaidPlugin()] });
+    await toDocx(mdast, { plugins: [mermaidPlugin()] });
     expect(consoleSpy).not.toHaveBeenCalled();
   }, 30000);
 
@@ -63,7 +63,7 @@ graph TD
 \`\`\`
 `;
     const ast = unified().use(remarkParse).parse(brokenMermaidMd);
-    const docxBlob = await toDocx(ast, {}, { plugins: [mermaidPlugin()] });
+    const docxBlob = await toDocx(ast, { plugins: [mermaidPlugin()] });
     expect(docxBlob).toBeDefined();
   }, 30000);
 
@@ -77,21 +77,17 @@ flowchart LR
 \`\`\`
 `;
     const ast = unified().use(remarkParse).parse(mermaidMd);
-    const docxBlob = await toDocx(
-      ast,
-      {},
-      {
-        plugins: [
-          mermaidPlugin({
-            mermaidConfig: {
-              theme: "dark",
-              darkMode: true,
-              fontFamily: "monospace",
-            },
-          }),
-        ],
-      },
-    );
+    const docxBlob = await toDocx(ast, {
+      plugins: [
+        mermaidPlugin({
+          mermaidConfig: {
+            theme: "dark",
+            darkMode: true,
+            fontFamily: "monospace",
+          },
+        }),
+      ],
+    });
     expect(docxBlob).toBeDefined();
   }, 30000);
 });

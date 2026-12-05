@@ -652,4 +652,55 @@ Embedding custom components:
 
 ---
 
+## 15. Multi-Section & Layout Edge Cases (`@m2d/remark-section`)
+
+```section
+orientation: landscape
+type: nextPage
+header: "**Landscape Appendix** — Wide Data Matrix"
+footer: "Page Layout Demo"
+```
+
+### Landscape Wide Table (`~~~section` YAML)
+
+| Service          | Region     | P50 (ms) | P95 (ms) | P99 (ms) | Throughput (ops/s) | Error Rate | Status  |
+| :--------------- | :--------- | :------: | :------: | :------: | :----------------: | :--------: | :------ |
+| AST Parser       | us-east-1  |   1.1    |   2.4    |   4.8    |       18,400       |   0.00%    | Healthy |
+| DOCX Compiler    | eu-west-1  |   3.4    |   7.2    |   12.1   |       9,250        |   0.01%    | Healthy |
+| Template Patcher | ap-south-1 |   4.9    |   9.8    |   16.5   |       6,100        |   0.00%    | Healthy |
+
+```layout
+orientation: portrait
+pageSize: LETTER
+useTitle: false
+header: false
+footer: false
+```
+
+# Consecutive Section Without Loose Content (`~~~layout`, `useTitle: false`, `header/footer: false`)
+
+This section immediately follows the landscape section (verifying no double section break / blank page), switches to US Letter portrait, maps `#` to `Heading 1` (`useTitle: false`), and explicitly suppresses inherited headers and footers.
+
+```section
+{
+  "orientation": "portrait",
+  "margin": { "top": 720, "right": 720, "bottom": 720, "left": 720 },
+  "type": "nextPage"
+}
+```
+
+### JSON Fence With Narrow Margins (`0.5 in` = `720` twips)
+
+This section uses JSON syntax for nested `margin` attributes.
+
+```section
+type: continuous
+```
+
+### Continuous Section Break
+
+This content continues on the same page (`type: continuous`) before returning to trailing default layout.
+
+---
+
 <p align="center"><em>Markdown Syntax Showcase — Prepared for md2docx Monorepo</em></p>
