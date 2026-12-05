@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: Use of any is ok for test files */
 import { toDocx } from "@m2d/core";
-import * as docx from "docx";
+import { TextRun } from "docx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, expect, it } from "vitest";
@@ -13,7 +13,7 @@ const SAMPLE_BASE64_PNG =
 const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="40" fill="red" /></svg>`;
 
 const callInline = (plugin: any, node: any) =>
-  plugin.inline(docx, node, {}, {}, {}, () => []);
+  plugin.inline(node, {}, {}, {}, () => []);
 
 describe("nodeImagePlugin", () => {
   it("resolves base64 data URLs accurately", async () => {
@@ -69,7 +69,7 @@ describe("nodeImagePlugin", () => {
     };
     const runs = callInline(plugin, failedNode);
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toBeInstanceOf(docx.TextRun);
+    expect(runs[0]).toBeInstanceOf(TextRun);
   });
 
   it("handles placeholder errorMode with and without placeholder option", async () => {
@@ -96,7 +96,7 @@ describe("nodeImagePlugin", () => {
     };
     const runs = callInline(plugin, missingPlaceholderNode);
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toBeInstanceOf(docx.TextRun);
+    expect(runs[0]).toBeInstanceOf(TextRun);
   });
 
   it("handles Mermaid diagram fallback correctly", async () => {
@@ -113,13 +113,13 @@ describe("nodeImagePlugin", () => {
     const pluginCode = nodeImagePlugin();
     const codeRuns = callInline(pluginCode, createMermaidNode());
     expect(codeRuns).toHaveLength(2);
-    expect(codeRuns[0]).toBeInstanceOf(docx.TextRun);
+    expect(codeRuns[0]).toBeInstanceOf(TextRun);
 
     // Fallback: "warn"
     const pluginWarn = nodeImagePlugin({ mermaidFallback: "warn" });
     const warnRuns = callInline(pluginWarn, createMermaidNode());
     expect(warnRuns).toHaveLength(1);
-    expect(warnRuns[0]).toBeInstanceOf(docx.TextRun);
+    expect(warnRuns[0]).toBeInstanceOf(TextRun);
 
     // Fallback: "silent"
     const pluginSilent = nodeImagePlugin({ mermaidFallback: "silent" });

@@ -6,8 +6,7 @@ import type {
   RootContent,
   SVG,
 } from "@m2d/core";
-import type * as docx from "docx";
-import type { IImageOptions } from "docx";
+import { type IImageOptions, ImageRun, TextRun } from "docx";
 
 export type ImageErrorMode = "warn" | "silent" | "throw" | "placeholder";
 export type MermaidFallbackMode = "code" | "warn" | "silent";
@@ -142,11 +141,10 @@ export const getPlaceHolderImage = async (
  * Generates fallback docx runs for failed image or diagram resolution.
  */
 export const createFallbackRuns = (
-  docxModule: typeof docx,
   data: Record<string, unknown>,
   options?: IImageErrorOptions,
   runProps?: Record<string, unknown>,
-): docx.TextRun[] => {
+): TextRun[] => {
   const errorMode = options?.errorMode ?? "warn";
   const mermaidFallback =
     options?.mermaidFallback ?? (errorMode === "silent" ? "silent" : "code");
@@ -157,10 +155,10 @@ export const createFallbackRuns = (
     }
     if (mermaidFallback === "code") {
       const lines = String(data.mermaid).split("\n");
-      const runs: docx.TextRun[] = [];
+      const runs: TextRun[] = [];
       lines.forEach((line: string, index: number) => {
         runs.push(
-          new docxModule.TextRun({
+          new TextRun({
             text: line,
             font: "Consolas",
             size: 19,
@@ -175,7 +173,7 @@ export const createFallbackRuns = (
     const errorObj = data.error as Error | undefined;
     const msg = errorObj?.message ?? "render failed";
     return [
-      new docxModule.TextRun({
+      new TextRun({
         text: `⚠️ [Mermaid Diagram Error: ${msg}]`,
         italics: true,
         color: "C00000",
@@ -192,7 +190,7 @@ export const createFallbackRuns = (
     const altText = data.altText as { name?: string } | undefined;
     const label = altText?.name || "Image";
     return [
-      new docxModule.TextRun({
+      new TextRun({
         text: `⚠️ [${label} Error: placeholder not configured]`,
         italics: true,
         color: "C00000",
@@ -204,7 +202,7 @@ export const createFallbackRuns = (
   const altText = data?.altText as { name?: string } | undefined;
   const alt = altText?.name;
   return [
-    new docxModule.TextRun({
+    new TextRun({
       text: alt ? `[Image: ${alt}]` : "[Image unavailable]",
       italics: true,
       color: "71717A",
@@ -319,7 +317,7 @@ export const handleImageErrorFallback = (
 export const createImageInlineHook = (
   options?: IImageErrorOptions,
 ): IPlugin["inline"] => {
-  return (docx, node, runProps) => {
+  return (node, runProps) => {
     if (/^(image|svg)/.test(node.type)) {
       (node as EmptyNode)._type = node.type;
       node.type = "";
@@ -327,9 +325,9 @@ export const createImageInlineHook = (
         | (Record<string, unknown> & Partial<IImageOptions>)
         | undefined;
       if (data && "isError" in data && data.isError) {
-        return createFallbackRuns(docx, data, options, runProps);
+        return createFallbackRuns(data, options, runProps);
       }
-      return [new docx.ImageRun({ ...(data as IImageOptions), ...runProps })];
+      return [new ImageRun({ ...(data as IImageOptions), ...runProps })];
     }
     return [];
   };

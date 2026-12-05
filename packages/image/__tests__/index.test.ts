@@ -5,7 +5,7 @@ import path from "node:path";
 import { toDocx } from "@m2d/core";
 import { htmlPlugin } from "@m2d/html";
 import { mermaidPlugin } from "@m2d/mermaid";
-import * as docx from "docx";
+import { TextRun } from "docx";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -85,7 +85,7 @@ describe.concurrent("toDocx", () => {
       type: "image",
       data: { isError: true, altText: { name: "Missing" } },
     };
-    const runs = (plugin.inline as any)(docx, failedNode, {});
+    const runs = (plugin.inline as any)(failedNode, {});
     expect(runs).toEqual([]);
   });
 
@@ -95,9 +95,9 @@ describe.concurrent("toDocx", () => {
       type: "image",
       data: { isError: true, altText: { name: "Broken Banner" } },
     };
-    const runs = (plugin.inline as any)(docx, failedNode, {});
+    const runs = (plugin.inline as any)(failedNode, {});
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toBeInstanceOf(docx.TextRun);
+    expect(runs[0]).toBeInstanceOf(TextRun);
   });
 
   it("handles placeholder errorMode without placeholder option", async ({
@@ -112,9 +112,9 @@ describe.concurrent("toDocx", () => {
         altText: { name: "Hero" },
       },
     };
-    const runs = (plugin.inline as any)(docx, missingPlaceholderNode, {});
+    const runs = (plugin.inline as any)(missingPlaceholderNode, {});
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toBeInstanceOf(docx.TextRun);
+    expect(runs[0]).toBeInstanceOf(TextRun);
   });
 
   it("handles Mermaid diagram fallback modes", async ({ expect }) => {
@@ -128,21 +128,17 @@ describe.concurrent("toDocx", () => {
     });
 
     const pluginCode = imagePlugin();
-    const codeRuns = (pluginCode.inline as any)(docx, createMermaidNode(), {});
+    const codeRuns = (pluginCode.inline as any)(createMermaidNode(), {});
     expect(codeRuns).toHaveLength(2);
-    expect(codeRuns[0]).toBeInstanceOf(docx.TextRun);
+    expect(codeRuns[0]).toBeInstanceOf(TextRun);
 
     const pluginWarn = imagePlugin({ mermaidFallback: "warn" });
-    const warnRuns = (pluginWarn.inline as any)(docx, createMermaidNode(), {});
+    const warnRuns = (pluginWarn.inline as any)(createMermaidNode(), {});
     expect(warnRuns).toHaveLength(1);
-    expect(warnRuns[0]).toBeInstanceOf(docx.TextRun);
+    expect(warnRuns[0]).toBeInstanceOf(TextRun);
 
     const pluginSilent = imagePlugin({ mermaidFallback: "silent" });
-    const silentRuns = (pluginSilent.inline as any)(
-      docx,
-      createMermaidNode(),
-      {},
-    );
+    const silentRuns = (pluginSilent.inline as any)(createMermaidNode(), {});
     expect(silentRuns).toEqual([]);
   });
 });
