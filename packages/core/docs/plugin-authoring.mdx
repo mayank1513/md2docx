@@ -25,7 +25,6 @@ export interface IPlugin<T extends Node = EmptyNode> {
 
   /** Handles block-level elements (paragraphs, tables, callouts) */
   block?: (
-    docxModule: typeof docx,
     node: ExtendedRootContent<T>,
     paraProps: MutableParaOptions,
     blockChildrenProcessor: BlockNodeChildrenProcessor,
@@ -34,9 +33,10 @@ export interface IPlugin<T extends Node = EmptyNode> {
 
   /** Handles phrasing/inline-level elements (runs, badges, links) */
   inline?: (
-    docxModule: typeof docx,
     node: ExtendedPhrasingContent<T>,
     runProps: docx.IRunOptions,
+    definitions: Definitions,
+    footnoteDefinitions: FootnoteDefinitions,
     inlineChildrenProcessor: InlineChildrenProcessor,
   ) => docx.IRun[];
 
@@ -54,8 +54,8 @@ flowchart TD
     A["Input Markdown AST (Root)"] --> B["preprocess(tree, docxProps, sectionProps)"]
     B --> C["Section Parsing & Hierarchy Resolution"]
     C --> D{"AST Node Classification"}
-    D -->|"Block Node"| E["plugin.block(docx, node, paraProps, ...)"]
-    D -->|"Phrasing / Inline Node"| F["plugin.inline(docx, node, runProps, ...)"]
+    D -->|"Block Node"| E["plugin.block(node, paraProps, ...)"]
+    D -->|"Phrasing / Inline Node"| F["plugin.inline(node, runProps, ...)"]
     E --> G["Word Document Assembly"]
     F --> G
     G --> H["postprocess(sections)"]

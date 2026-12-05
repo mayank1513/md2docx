@@ -1,14 +1,15 @@
-// skipcq: JS-C1003
-import * as docx from "docx";
 import {
   Bookmark,
   BorderStyle,
   CheckBox,
   ExternalHyperlink,
+  Footer,
   FootnoteReferenceRun,
+  Header,
   InternalHyperlink,
   type IParagraphOptions,
   Paragraph,
+  type Table,
   TextRun,
 } from "docx";
 import type { Root } from "mdast";
@@ -58,7 +59,6 @@ const createInlineProcessor = (
         const docxNodes: InlineDocxNodes[] = plugins.flatMap(
           (plugin) =>
             plugin.inline?.(
-              docx,
               node,
               runProps,
               definitions,
@@ -220,7 +220,6 @@ export const toSection = async (
       const docxNodes = plugins.flatMap(
         (plugin) =>
           plugin.block?.(
-            docx,
             node,
             newParaProps,
             processBlockNodeChildren,
@@ -422,7 +421,7 @@ export const toSection = async (
           { ...props, headerAst: undefined, footerAst: undefined },
         );
         result[key] = new Constructor({
-          children: subSection.children as (docx.Paragraph | docx.Table)[],
+          children: subSection.children as (Paragraph | Table)[],
         });
       }
     }
@@ -430,8 +429,8 @@ export const toSection = async (
   };
 
   const [generatedHeaders, generatedFooters] = await Promise.all([
-    compileHeaderFooter(headerAst, docx.Header),
-    compileHeaderFooter(footerAst, docx.Footer),
+    compileHeaderFooter(headerAst, Header),
+    compileHeaderFooter(footerAst, Footer),
   ]);
 
   const headers = { ...sectionProps.headers, ...generatedHeaders };
@@ -446,5 +445,3 @@ export const toSection = async (
     children: processBlockNodeChildren(node, props?.footnoteProps || {}),
   };
 };
-
-export { docx };

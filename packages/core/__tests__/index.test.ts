@@ -510,4 +510,50 @@ describe("definitions and footnotes across sections", () => {
     // Only one unique footnote definition created in the registry
     expect(Object.keys(footnotes).length).toBe(1);
   });
+
+  it("serializes components from another copy of docx without passing docx arg", async ({
+    expect,
+  }) => {
+    // Simulate a component created by a separate bundled copy of docx
+    // (not instanceof host docx.Paragraph / BaseXmlComponent, only rootKey + prepForXml)
+    const externalParagraph = {
+      rootKey: "w:p",
+      prepForXml: () => ({
+        "w:p": [
+          {
+            "w:r": [
+              {
+                "w:t": [
+                  { _attr: { "xml:space": "preserve" } },
+                  "External copy",
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    };
+
+    const plugin = {
+      block: (node: any) => {
+        if (node.type === "code") {
+          node.type = "";
+          return [externalParagraph as any];
+        }
+        return [];
+      },
+    };
+
+    const blob = await toDocx(
+      {
+        type: "root",
+        children: [{ type: "code", value: "ignored" }],
+      },
+      {},
+      { plugins: [plugin] },
+    );
+
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.size).toBeGreaterThan(0);
+  });
 });

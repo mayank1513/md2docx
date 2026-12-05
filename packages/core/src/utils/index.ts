@@ -244,7 +244,6 @@ export interface IPlugin<T extends Node = EmptyNode> {
    * Processes block-level MDAST nodes and converts them to DOCX elements.
    */
   block?: (
-    docx: typeof DOCX,
     node: ExtendedRootContent<T>,
     paraProps: MutableParaOptions,
     blockChildrenProcessor: BlockNodeChildrenProcessor,
@@ -255,7 +254,6 @@ export interface IPlugin<T extends Node = EmptyNode> {
    * Processes inline-level MDAST nodes and converts them to DOCX runs.
    */
   inline?: (
-    docx: typeof DOCX,
     node: ExtendedRootContent<T>,
     runProps: MutableRunOptions,
     definitions: Definitions,
