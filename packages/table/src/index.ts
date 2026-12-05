@@ -19,6 +19,9 @@ import {
   type ITableOptions,
   type ITableRowOptions,
   ShadingType,
+  Table,
+  TableCell,
+  TableRow,
   VerticalAlignTable,
   WidthType,
 } from "docx";
@@ -136,10 +139,8 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
   options,
 ) => {
   return {
-    block: (docx, node, _paraProps, blockChildrenProcessor) => {
+    block: (node, _paraProps, blockChildrenProcessor) => {
       if (node.type !== "table") return [];
-
-      const { Table, TableRow, TableCell } = docx;
 
       const {
         tableProps,
@@ -158,11 +159,11 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
       const align = (node.align as (string | null)[] | null)?.map((a) => {
         switch (a) {
           case "left":
-            return docx.AlignmentType.LEFT;
+            return AlignmentType.LEFT;
           case "right":
-            return docx.AlignmentType.RIGHT;
+            return AlignmentType.RIGHT;
           case "center":
-            return docx.AlignmentType.CENTER;
+            return AlignmentType.CENTER;
           default:
             return undefined;
         }

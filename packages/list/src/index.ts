@@ -114,13 +114,12 @@ export const listPlugin: (options?: IListPluginOptions) => IPlugin = (
     /**
      * Processes block-level list nodes.
      *
-     * @param docx - The docx instance.
      * @param node - The list node from the MDAST tree.
      * @param paraProps - Paragraph properties to apply.
      * @param blockChildrenProcessor - Function to process child list items.
      * @returns Processed paragraphs representing the list.
      */
-    block: (_docx, node, paraProps, blockChildrenProcessor) => {
+    block: (node, paraProps, blockChildrenProcessor) => {
       if (node.type !== "list") return [];
 
       const level = (paraProps.bullet?.level ?? -1) + 1;

@@ -46,13 +46,13 @@
     "latex-math": "^0.0.2"
   },
   "peerDependencies": {
-    "docx": "^9.3.0",
+    "docx": "^9.15.3",
     "remark-math": "^6.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@unified-latex/unified-latex-types": "^1.8.4",
-    "docx": "^9.15.3",
+    "docx": "^9.16.2",
     "remark-math": "^6.0.0",
     "remark-parse": "^11.0.0",
     "tsup": "latest",

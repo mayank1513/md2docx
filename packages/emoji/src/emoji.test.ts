@@ -10,16 +10,8 @@ import { emojiPlugin } from "./index";
 
 const runInline = (
   plugin: ReturnType<typeof emojiPlugin>,
-  node: Parameters<NonNullable<typeof plugin.inline>>[1],
-) =>
-  plugin.inline?.(
-    {} as never,
-    node,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-  );
+  node: Parameters<NonNullable<typeof plugin.inline>>[0],
+) => plugin.inline?.(node, {} as never, {} as never, {} as never, {} as never);
 
 describe.concurrent("@m2d/emoji", () => {
   it("converts markdown with emoji shortcodes to a DOCX Blob without console.log", async ({

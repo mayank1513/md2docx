@@ -1,5 +1,5 @@
 import { toDocx } from "@m2d/core";
-import * as docx from "docx";
+import { Paragraph, TextRun } from "docx";
 import type { Code, InlineCode, Root } from "mdast";
 import { describe, expect, test } from "vitest";
 import {
@@ -254,7 +254,7 @@ def calculate(value: int) -> bool:
 
       expect(codeNode.type).toBe("");
       expect(result?.length).toBe(1);
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("renders Paragraph with code block border and runs", () => {
@@ -273,8 +273,8 @@ def calculate(value: int) -> bool:
       );
 
       expect(result?.length).toBe(1);
-      const para = result?.[0] as docx.Paragraph;
-      expect(para).toBeInstanceOf(docx.Paragraph);
+      const para = result?.[0] as Paragraph;
+      expect(para).toBeInstanceOf(Paragraph);
     });
 
     test("respects meta override and renders paragraph", () => {
@@ -294,7 +294,7 @@ def calculate(value: int) -> bool:
       );
 
       expect(result?.length).toBe(1);
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("renders paragraph when blockType is paragraph and lineNumbers is false", () => {
@@ -313,7 +313,7 @@ def calculate(value: int) -> bool:
       );
 
       expect(result?.length).toBe(1);
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("intercepts inlineCode node and renders TextRun with theme styling", () => {
@@ -335,7 +335,7 @@ def calculate(value: int) -> bool:
 
       expect(inlineNode.type).toBe("");
       expect(result?.length).toBe(1);
-      expect(result?.[0]).toBeInstanceOf(docx.TextRun);
+      expect(result?.[0]).toBeInstanceOf(TextRun);
     });
 
     test("does not intercept inlineCode when highlightInline is false", () => {
@@ -377,7 +377,7 @@ def calculate(value: int) -> bool:
       );
 
       expect(result?.length).toBe(1);
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("coalesces consecutive runs sharing identical styling to reduce OpenXML bloat", () => {
@@ -397,7 +397,7 @@ def calculate(value: int) -> bool:
       );
 
       expect(result?.length).toBe(1);
-      const para = result?.[0] as docx.Paragraph;
+      const para = result?.[0] as Paragraph;
       // In un-coalesced output, this would be 4 runs ("foo", ",", " ", "bar", ";")
       // With run coalescing, identical styled text merges into a single run
       // biome-ignore lint/suspicious/noExplicitAny: inspect paragraph children
@@ -642,7 +642,7 @@ def calculate(value: int) -> bool:
       );
 
       expect(result?.length).toBe(1);
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("expands tabs when tabSize > 0", () => {
@@ -664,7 +664,7 @@ def calculate(value: int) -> bool:
         () => [],
       );
 
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("falls back to default github-light theme for unknown theme names", () => {
@@ -688,7 +688,7 @@ def calculate(value: int) -> bool:
         () => [],
       );
 
-      expect(result?.[0]).toBeInstanceOf(docx.Paragraph);
+      expect(result?.[0]).toBeInstanceOf(Paragraph);
     });
 
     test("tokenizes Markdown thematic breaks (* * *, ---, ___)", () => {

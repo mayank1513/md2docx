@@ -2,7 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { toDocx } from "@m2d/core";
 import type * as latex from "@unified-latex/unified-latex-types";
-import * as docx from "docx";
+import {
+  MathFraction,
+  MathRadical,
+  MathRun,
+  MathSubScript,
+  MathSubSuperScript,
+  MathSum,
+  MathSuperScript,
+} from "docx";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -108,24 +116,24 @@ $$
     expect,
   }) => {
     // Test e^{-x^2}
-    const expResult = parseLatex(docx, "e^{-x^2}");
-    expect(expResult[0][0]).toBeInstanceOf(docx.MathSuperScript);
-    const expSup = (expResult[0][0] as { sup?: docx.MathRun[] }).sup;
+    const expResult = parseLatex("e^{-x^2}");
+    expect(expResult[0][0]).toBeInstanceOf(MathSuperScript);
+    const expSup = (expResult[0][0] as { sup?: MathRun[] }).sup;
     expect(expSup).toHaveLength(2);
-    expect(expSup?.[0]).toBeInstanceOf(docx.MathRun);
-    expect(expSup?.[1]).toBeInstanceOf(docx.MathSuperScript);
+    expect(expSup?.[0]).toBeInstanceOf(MathRun);
+    expect(expSup?.[1]).toBeInstanceOf(MathSuperScript);
 
     // Test a^{b^2}
-    const supResult = parseLatex(docx, "a^{b^2}");
-    expect(supResult[0][0]).toBeInstanceOf(docx.MathSuperScript);
-    const supInner = (supResult[0][0] as { sup?: docx.MathRun[] }).sup;
-    expect(supInner?.[0]).toBeInstanceOf(docx.MathSuperScript);
+    const supResult = parseLatex("a^{b^2}");
+    expect(supResult[0][0]).toBeInstanceOf(MathSuperScript);
+    const supInner = (supResult[0][0] as { sup?: MathRun[] }).sup;
+    expect(supInner?.[0]).toBeInstanceOf(MathSuperScript);
 
     // Test x_{i_j}
-    const subResult = parseLatex(docx, "x_{i_j}");
-    expect(subResult[0][0]).toBeInstanceOf(docx.MathSubScript);
-    const subInner = (subResult[0][0] as { sub?: docx.MathRun[] }).sub;
-    expect(subInner?.[0]).toBeInstanceOf(docx.MathSubScript);
+    const subResult = parseLatex("x_{i_j}");
+    expect(subResult[0][0]).toBeInstanceOf(MathSubScript);
+    const subInner = (subResult[0][0] as { sub?: MathRun[] }).sub;
+    expect(subInner?.[0]).toBeInstanceOf(MathSubScript);
 
     // End-to-end toDocx conversion
     const md = "A: $e^{-x^2}$\n\nB: $a^{b^2}$\n\nC: $x_{i_j}$\n";
@@ -137,8 +145,8 @@ $$
   it("handles simultaneous nested sub-superscripts (x_{i_j}^{a^b})", ({
     expect,
   }) => {
-    const result = parseLatex(docx, "x_{i_j}^{a^b}");
-    expect(result[0][0]).toBeInstanceOf(docx.MathSubSuperScript);
+    const result = parseLatex("x_{i_j}^{a^b}");
+    expect(result[0][0]).toBeInstanceOf(MathSubSuperScript);
     const json = JSON.stringify(result[0][0]);
     // Verifies that nested m:sSub and m:sSup were generated inside sub and sup
     expect(json).toContain('"m:sSub"');
@@ -146,40 +154,40 @@ $$
   });
 
   it("handles summation with nested script expressions", ({ expect }) => {
-    const result = parseLatex(docx, "\\sum_{i=1}^{n^2}");
-    expect(result[0][0]).toBeInstanceOf(docx.MathSum);
+    const result = parseLatex("\\sum_{i=1}^{n^2}");
+    expect(result[0][0]).toBeInstanceOf(MathSum);
     const sumNode = result[0][0] as {
-      sub?: docx.MathRun[];
-      sup?: docx.MathRun[];
+      sub?: MathRun[];
+      sup?: MathRun[];
     };
-    expect(sumNode.sup?.[0]).toBeInstanceOf(docx.MathSuperScript);
+    expect(sumNode.sup?.[0]).toBeInstanceOf(MathSuperScript);
   });
 
   it("handles fractions and radicals containing nested scripts", ({
     expect,
   }) => {
-    const fracResult = parseLatex(docx, "\\frac{e^{-x^2}}{\\sqrt{y^3}}");
-    expect(fracResult[0][0]).toBeInstanceOf(docx.MathFraction);
+    const fracResult = parseLatex("\\frac{e^{-x^2}}{\\sqrt{y^3}}");
+    expect(fracResult[0][0]).toBeInstanceOf(MathFraction);
 
-    const radResult = parseLatex(docx, "\\sqrt[3]{a^{b^2}}");
-    expect(radResult[0][0]).toBeInstanceOf(docx.MathRadical);
+    const radResult = parseLatex("\\sqrt[3]{a^{b^2}}");
+    expect(radResult[0][0]).toBeInstanceOf(MathRadical);
   });
 
   it("handles formatting macros: text, textcolor, accents, and mathbf", ({
     expect,
   }) => {
-    const textRes = parseLatex(docx, "\\text{regular} + \\mathbf{bold}");
+    const textRes = parseLatex("\\text{regular} + \\mathbf{bold}");
     expect(textRes[0].length).toBeGreaterThan(0);
 
-    const colorRes = parseLatex(docx, "\\textcolor{red}{x}");
+    const colorRes = parseLatex("\\textcolor{red}{x}");
     expect(colorRes[0].length).toBeGreaterThan(0);
 
-    const accentRes = parseLatex(docx, "\\hat{x} + \\widehat{y}");
+    const accentRes = parseLatex("\\hat{x} + \\widehat{y}");
     expect(accentRes[0].length).toBeGreaterThan(0);
   });
 
   it("handles line breaks in math expressions", ({ expect }) => {
-    const result = parseLatex(docx, "a = 1 \\\\ b = 2 \\newline c = 3");
+    const result = parseLatex("a = 1 \\\\ b = 2 \\newline c = 3");
     expect(result.length).toBe(3);
   });
 
@@ -229,12 +237,9 @@ $$
       type: "" | "math" | "inlineMath";
       value?: string;
     };
-    expect(plugin.inline?.(docx, fakeTextNode, {}, {}, {}, () => [])).toEqual(
-      [],
-    );
+    expect(plugin.inline?.(fakeTextNode, {}, {}, {}, () => [])).toEqual([]);
     expect(
       plugin.block?.(
-        docx,
         fakeTextNode,
         {},
         () => [],
@@ -387,26 +392,26 @@ $$
 
   describe("math AST node mappings", () => {
     it("handles sub-then-super (x_1^2)", ({ expect }) => {
-      const result = parseLatex(docx, "x_1^2");
-      expect(result[0][0]).toBeInstanceOf(docx.MathSubSuperScript);
+      const result = parseLatex("x_1^2");
+      expect(result[0][0]).toBeInstanceOf(MathSubSuperScript);
     });
 
     it("handles radicals without degree (\\sqrt{x})", ({ expect }) => {
-      const result = parseLatex(docx, "\\sqrt{x}");
-      expect(result[0][0]).toBeInstanceOf(docx.MathRadical);
+      const result = parseLatex("\\sqrt{x}");
+      expect(result[0][0]).toBeInstanceOf(MathRadical);
     });
 
     it("handles left and right delimiters", ({ expect }) => {
-      const result = parseLatex(docx, "\\left( x \\right)");
+      const result = parseLatex("\\left( x \\right)");
       expect(result[0].length).toBeGreaterThan(0);
     });
 
     it("handles summation followed by non-macro and macro", ({ expect }) => {
-      const resNonMacro = parseLatex(docx, "\\sum x");
-      expect(resNonMacro[0][0]).toBeInstanceOf(docx.MathSum);
+      const resNonMacro = parseLatex("\\sum x");
+      expect(resNonMacro[0][0]).toBeInstanceOf(MathSum);
 
-      const resMacro = parseLatex(docx, "\\sum \\alpha");
-      expect(resMacro[0][0]).toBeInstanceOf(docx.MathSum);
+      const resMacro = parseLatex("\\sum \\alpha");
+      expect(resMacro[0][0]).toBeInstanceOf(MathSum);
     });
 
     it("throws error for inline math when errorMode is 'throw'", async ({
@@ -470,10 +475,10 @@ $$
       const pmatrixLatex = "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}";
       const alignedLatex = "\\begin{aligned} x &= 1 \\\\ y &= 2 \\end{aligned}";
 
-      expect(() => parseLatex(docx, pmatrixLatex)).toThrow(
+      expect(() => parseLatex(pmatrixLatex)).toThrow(
         /Unsupported math environment "pmatrix"/,
       );
-      expect(() => parseLatex(docx, alignedLatex)).toThrow(
+      expect(() => parseLatex(alignedLatex)).toThrow(
         /Unsupported math environment "aligned"/,
       );
 

@@ -64,7 +64,7 @@ describe("listPlugin unit tests", () => {
     const processor = vi.fn();
 
     // @ts-expect-error -- testing non-list block node
-    const result = plugin.block?.({} as any, nonListNode as any, {}, processor);
+    const result = plugin.block?.(nonListNode as any, {}, processor);
 
     expect(result).toEqual([]);
     expect(processor).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe("listPlugin unit tests", () => {
     const processor = vi.fn().mockReturnValue(["mock-paragraph"]);
 
     // @ts-expect-error -- testing block hook
-    const result = plugin.block?.({} as any, listNode as any, {}, processor);
+    const result = plugin.block?.(listNode as any, {}, processor);
 
     expect(result).toEqual(["mock-paragraph"]);
     expect(processor).toHaveBeenCalledTimes(1);
@@ -103,7 +103,7 @@ describe("listPlugin unit tests", () => {
     const processor = vi.fn().mockReturnValue(["mock-bullet"]);
 
     // @ts-expect-error -- testing block hook
-    const result = plugin.block?.({} as any, listNode as any, {}, processor);
+    const result = plugin.block?.(listNode as any, {}, processor);
 
     expect(result).toEqual(["mock-bullet"]);
     const passedProps = processor.mock.calls[0][1];
@@ -124,7 +124,7 @@ describe("listPlugin unit tests", () => {
     const processor = vi.fn().mockReturnValue([]);
 
     // @ts-expect-error -- testing nested block hook
-    plugin.block?.({} as any, listNode as any, parentProps as any, processor);
+    plugin.block?.(listNode as any, parentProps as any, processor);
 
     const passedProps = processor.mock.calls[0][1];
     expect(passedProps.bullet).toEqual({ level: 2 });
@@ -141,7 +141,7 @@ describe("listPlugin unit tests", () => {
     const processor = vi.fn().mockReturnValue([]);
 
     // @ts-expect-error -- testing block hook with defaultBullets
-    plugin.block?.({} as any, listNode as any, {}, processor);
+    plugin.block?.(listNode as any, {}, processor);
 
     const passedProps = processor.mock.calls[0][1];
     expect(passedProps.numbering).toBeUndefined();

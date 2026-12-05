@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { toDocx } from "@m2d/core";
 import { htmlPlugin } from "@m2d/html";
-import * as docx from "docx";
 import { AlignmentType, ShadingType, Table, WidthType } from "docx";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
@@ -35,12 +34,7 @@ describe("tablePlugin unit tests", () => {
     const processor = vi.fn();
 
     // @ts-expect-error -- testing non-table node
-    const result = plugin.block?.(
-      {} as any,
-      nonTableNode as any,
-      {},
-      processor,
-    );
+    const result = plugin.block?.(nonTableNode as any, {}, processor);
 
     expect(result).toEqual([]);
     expect(processor).not.toHaveBeenCalled();
@@ -86,12 +80,7 @@ describe("tablePlugin unit tests", () => {
       .mockImplementation((cellNode) => [cellNode]);
 
     // @ts-expect-error -- testing block hook
-    const result = plugin.block?.(
-      docx as any,
-      tableNode as any,
-      {},
-      blockChildrenProcessor,
-    );
+    const result = plugin.block?.(tableNode as any, {}, blockChildrenProcessor);
 
     expect(result).toHaveLength(1);
     expect(result?.[0]).toBeInstanceOf(Table);

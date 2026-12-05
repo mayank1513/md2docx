@@ -1,8 +1,20 @@
 import type { EmptyNode, IPlugin } from "@m2d/core";
 // skipcq: JS-C1003
 import type * as latex from "@unified-latex/unified-latex-types";
-// skipcq: JS-C1003
-import type * as DOCX from "docx";
+import {
+  createMathAccentCharacter,
+  Math as DOCXMath,
+  type IRunOptions,
+  MathFraction,
+  MathRadical,
+  MathRun,
+  MathSubScript,
+  MathSubSuperScript,
+  MathSum,
+  MathSuperScript,
+  Paragraph,
+  TextRun,
+} from "docx";
 import { parseMath } from "latex-math";
 
 /**
@@ -19,12 +31,10 @@ const hasCurlyBrackets = (
 /**
  * Converts a plain string to a DOCX MathRun instance.
  *
- * @param docx - The docx library instance.
  * @param s - String to convert.
  * @returns A new DOCX MathRun node.
  */
-const mapString = (docx: typeof DOCX, s: string): DOCX.MathRun =>
-  new docx.MathRun(s);
+const mapString = (s: string): MathRun => new MathRun(s);
 
 const LATEX_SYMBOLS: Record<string, string> = {
   textasciitilde: "~",
@@ -279,15 +289,14 @@ export const resolveScriptArg = (
 /**
  * Converts an array of LaTeX AST nodes into an array of DOCX MathRun/math elements.
  *
- * @param docx - The docx library instance.
  * @param nodes - Array of LaTeX AST nodes.
  * @returns Array of converted DOCX MathRun nodes.
  */
-const mapGroup = (docx: typeof DOCX, nodes: latex.Node[]): DOCX.MathRun[] => {
-  const group: DOCX.MathRun[] = [];
+const mapGroup = (nodes: latex.Node[]): MathRun[] => {
+  const group: MathRun[] = [];
   for (const c of nodes) {
     // skipcq: JS-0357
-    group.push(...(mapNode(docx, c, group) || []));
+    group.push(...(mapNode(c, group) || []));
   }
   return group;
 };
@@ -295,18 +304,16 @@ const mapGroup = (docx: typeof DOCX, nodes: latex.Node[]): DOCX.MathRun[] => {
 /**
  * Handles mapping of LaTeX macro nodes (e.g. `^`, `_`, `\frac`, `\sqrt`, `\textcolor`) to DOCX math nodes.
  *
- * @param docx - The docx library instance.
  * @param node - The LaTeX macro node to map.
  * @param runs - Accumulated preceding MathRun nodes in the current scope.
  * @returns Converted DOCX MathRun node(s), or `null` for line breaks.
  */
 // skipcq: JS-R1005
 const mapMacro = (
-  docx: typeof DOCX,
   node: latex.Macro,
-  runs: DOCX.MathRun[],
-): DOCX.MathRun[] | DOCX.MathRun | null => {
-  let returnVal: DOCX.MathRun[] | DOCX.MathRun | null = null;
+  runs: MathRun[],
+): MathRun[] | MathRun | null => {
+  let returnVal: MathRun[] | MathRun | null = null;
   switch (node.content) {
     case "newline":
     case "\\":
@@ -316,14 +323,14 @@ const mapMacro = (
       const args = node.args ?? [];
       // const _color = (hasCurlyBrackets(args[1]) && args[1]?.content?.[0]?.content) || "";
       if (hasCurlyBrackets(args[2])) {
-        returnVal = mapGroup(docx, args[2].content);
+        returnVal = mapGroup(args[2].content);
       }
       break;
     }
     case "text": {
       const args = node.args ?? [];
       if (hasCurlyBrackets(args[0])) {
-        returnVal = mapGroup(docx, args[0].content);
+        returnVal = mapGroup(args[0].content);
       }
       break;
     }
@@ -331,12 +338,11 @@ const mapMacro = (
       const prev = runs.pop();
       if (!prev) break;
       const superScript = mapGroup(
-        docx,
         resolveScriptArg(node.args?.[0]?.content ?? []),
       );
       // @ts-expect-error -- using extra vars
       if (prev.isSum) {
-        const docNode = new docx.MathSum({
+        const docNode = new MathSum({
           children: [],
           superScript,
           // @ts-expect-error -- reading extra field
@@ -352,7 +358,7 @@ const mapMacro = (
         return docNode;
         // @ts-expect-error -- attaching extra field
       } else if (prev.sub) {
-        return new docx.MathSubSuperScript({
+        return new MathSubSuperScript({
           // @ts-expect-error -- attaching extra field
           subScript: prev.sub,
           superScript,
@@ -360,7 +366,7 @@ const mapMacro = (
           children: [prev.prev],
         });
       }
-      const docxNode = new docx.MathSuperScript({
+      const docxNode = new MathSuperScript({
         children: [prev],
         superScript,
       });
@@ -374,12 +380,11 @@ const mapMacro = (
       const prev = runs.pop();
       if (!prev) break;
       const subScript = mapGroup(
-        docx,
         resolveScriptArg(node.args?.[0]?.content ?? []),
       );
       // @ts-expect-error -- attaching extra field
       if (prev.isSum) {
-        const docNode = new docx.MathSum({
+        const docNode = new MathSum({
           children: [],
           subScript,
           // @ts-expect-error -- reading extra field
@@ -394,7 +399,7 @@ const mapMacro = (
         return docNode;
         // @ts-expect-error -- attaching extra field
       } else if (prev.sup) {
-        return new docx.MathSubSuperScript({
+        return new MathSubSuperScript({
           subScript,
           // @ts-expect-error -- attaching extra field
           superScript: prev.sup,
@@ -402,7 +407,7 @@ const mapMacro = (
           children: [prev.prev],
         });
       }
-      const docxNode = new docx.MathSubScript({
+      const docxNode = new MathSubScript({
         children: [prev],
         subScript,
       });
@@ -414,11 +419,11 @@ const mapMacro = (
     }
     case "hat":
     case "widehat":
-      // returnVal = docx.MathAccentCharacter(n)
-      returnVal = docx.createMathAccentCharacter({ accent: "^" });
+      // returnVal = DOCXMathAccentCharacter(n)
+      returnVal = createMathAccentCharacter({ accent: "^" });
       break;
     case "sum": {
-      const docNode = new docx.MathSum({
+      const docNode = new MathSum({
         children: [],
       });
       // @ts-expect-error - extra var
@@ -434,9 +439,9 @@ const mapMacro = (
         hasCurlyBrackets(args[0]) &&
         hasCurlyBrackets(args[1])
       ) {
-        returnVal = new docx.MathFraction({
-          numerator: mapGroup(docx, args[0].content),
-          denominator: mapGroup(docx, args[1].content),
+        returnVal = new MathFraction({
+          numerator: mapGroup(args[0].content),
+          denominator: mapGroup(args[1].content),
         });
       }
       break;
@@ -444,17 +449,17 @@ const mapMacro = (
     case "sqrt": {
       const args = node.args ?? [];
       if (args.length === 1) {
-        returnVal = new docx.MathRadical({
-          children: mapGroup(docx, args[0].content),
+        returnVal = new MathRadical({
+          children: mapGroup(args[0].content),
         });
       } else if (args.length === 2) {
-        returnVal = new docx.MathRadical(
+        returnVal = new MathRadical(
           args[0].content
             ? {
-                children: mapGroup(docx, args[1].content),
-                degree: mapGroup(docx, args[0].content),
+                children: mapGroup(args[1].content),
+                degree: mapGroup(args[0].content),
               }
-            : { children: mapGroup(docx, args[1].content) },
+            : { children: mapGroup(args[1].content) },
         );
       }
       break;
@@ -464,15 +469,15 @@ const mapMacro = (
     case "vec":
       return [];
     case "mathbf":
-      return mapGroup(docx, node.args?.[0]?.content ?? []);
+      return mapGroup(node.args?.[0]?.content ?? []);
     default:
-      returnVal = mapString(docx, LATEX_SYMBOLS[node.content] ?? node.content);
+      returnVal = mapString(LATEX_SYMBOLS[node.content] ?? node.content);
   }
   // @ts-expect-error -- reading extra field
   if (runs[runs.length - 1]?.isSum && returnVal) {
     const prev = runs.pop();
     return [
-      new docx.MathSum({
+      new MathSum({
         children: Array.isArray(returnVal) ? returnVal : [returnVal],
         // @ts-expect-error -- reading extra field
         superScript: prev.sup,
@@ -487,26 +492,21 @@ const mapMacro = (
 /**
  * Processes a single LaTeX AST node and converts it into corresponding DOCX MathRun nodes.
  *
- * @param docx - The docx library instance.
  * @param node - LaTeX AST node to process.
  * @param runs - Accumulated preceding MathRun nodes in the current scope.
  * @returns Array of converted DOCX MathRun nodes, or `false` on line break.
  */
-const mapNode = (
-  docx: typeof DOCX,
-  node: latex.Node,
-  runs: DOCX.MathRun[],
-): DOCX.MathRun[] | false => {
-  let docxNodes: DOCX.MathRun[] = [];
+const mapNode = (node: latex.Node, runs: MathRun[]): MathRun[] | false => {
+  let docxNodes: MathRun[] = [];
   switch (node.type) {
     case "string":
-      docxNodes = [mapString(docx, node.content)];
+      docxNodes = [mapString(node.content)];
       break;
     case "whitespace":
-      docxNodes = [mapString(docx, " ")];
+      docxNodes = [mapString(" ")];
       break;
     case "macro": {
-      const run = mapMacro(docx, node, runs);
+      const run = mapMacro(node, runs);
       if (!run) {
         // line break
         return false;
@@ -516,7 +516,7 @@ const mapNode = (
       break;
     }
     case "group":
-      docxNodes = mapGroup(docx, node.content);
+      docxNodes = mapGroup(node.content);
       break;
     case "environment":
     case "mathenv": {
@@ -530,7 +530,7 @@ const mapNode = (
   if (node.type !== "macro" && runs[runs.length - 1]?.isSum) {
     const prev = runs.pop();
     return [
-      new docx.MathSum({
+      new MathSum({
         children: docxNodes,
         // @ts-expect-error -- reading extra field
         superScript: prev.sup,
@@ -546,21 +546,17 @@ const mapNode = (
 /**
  * Parses a LaTeX mathematical expression string and converts it into grouped DOCX MathRun arrays (paragraphs).
  *
- * @param docx - The docx library instance.
  * @param value - Raw LaTeX string.
  * @returns 2D array of DOCX MathRun nodes grouped into paragraphs.
  */
-export const parseLatex = (
-  docx: typeof DOCX,
-  value: string,
-): DOCX.MathRun[][] => {
+export const parseLatex = (value: string): MathRun[][] => {
   const latexNodes = parseMath(value);
 
-  const paragraphs: DOCX.MathRun[][] = [[]];
-  let runs: DOCX.MathRun[] = paragraphs[0];
+  const paragraphs: MathRun[][] = [[]];
+  let runs: MathRun[] = paragraphs[0];
 
   for (const node of latexNodes) {
-    const res = mapNode(docx, node, runs);
+    const res = mapNode(node, runs);
     if (!res) {
       // line break
       runs = [];
@@ -619,7 +615,6 @@ const validateMathString = (
 /**
  * Generates fallback DOCX TextRun nodes when an inline equation fails parsing or validation.
  *
- * @param docx - The docx library instance.
  * @param errorMessage - Description of the syntax/validation error.
  * @param rawValue - Original unparsed formula string.
  * @param options - Math plugin configuration options.
@@ -627,16 +622,15 @@ const validateMathString = (
  * @returns Array of fallback TextRun nodes.
  */
 const createMathErrorRuns = (
-  docx: typeof DOCX,
   errorMessage: string,
   rawValue: string,
   options?: IMathPluginOptions,
-  runProps?: DOCX.IRunOptions,
-): DOCX.TextRun[] => {
+  runProps?: IRunOptions,
+): TextRun[] => {
   const errorMode = options?.errorMode ?? "warn";
   if (errorMode === "raw") {
     return [
-      new docx.TextRun({
+      new TextRun({
         text: `$${rawValue}$`,
         font: "Consolas",
         ...runProps,
@@ -644,7 +638,7 @@ const createMathErrorRuns = (
     ];
   }
   return [
-    new docx.TextRun({
+    new TextRun({
       text: `⚠️ [Math Error: ${errorMessage}]`,
       color: "C00000",
       italics: true,
@@ -656,24 +650,22 @@ const createMathErrorRuns = (
 /**
  * Generates fallback DOCX Paragraph nodes when a block equation fails parsing or validation.
  *
- * @param docx - The docx library instance.
  * @param errorMessage - Description of the syntax/validation error.
  * @param rawValue - Original unparsed formula string.
  * @param options - Math plugin configuration options.
  * @returns Array of fallback Paragraph nodes.
  */
 const createMathErrorParagraphs = (
-  docx: typeof DOCX,
   errorMessage: string,
   rawValue: string,
   options?: IMathPluginOptions,
-): DOCX.Paragraph[] => {
+): Paragraph[] => {
   const errorMode = options?.errorMode ?? "warn";
   if (errorMode === "raw") {
     return [
-      new docx.Paragraph({
+      new Paragraph({
         children: [
-          new docx.TextRun({
+          new TextRun({
             text: rawValue,
             font: "Consolas",
           }),
@@ -682,9 +674,9 @@ const createMathErrorParagraphs = (
     ];
   }
   return [
-    new docx.Paragraph({
+    new Paragraph({
       children: [
-        new docx.TextRun({
+        new TextRun({
           text: `⚠️ [Math Syntax Error: ${errorMessage}]`,
           color: "C00000",
           italics: true,
@@ -709,7 +701,7 @@ export const mathPlugin: (options?: IMathPluginOptions) => IPlugin<{
   const maxInlineLength = options?.maxInlineLength ?? 1000;
 
   return {
-    inline: (docx, node, runProps) => {
+    inline: (node, runProps) => {
       if (node.type !== "inlineMath" && node.type !== "math") return [];
       (node as unknown as EmptyNode)._type = node.type;
       node.type = "";
@@ -725,32 +717,30 @@ export const mathPlugin: (options?: IMathPluginOptions) => IPlugin<{
           throw new Error(`[m2d/math] ${validationError}`);
         }
         return createMathErrorRuns(
-          docx,
           validationError,
           rawValue,
           options,
-          runProps as DOCX.IRunOptions | undefined,
+          runProps as IRunOptions | undefined,
         );
       }
 
       try {
-        const paragraphs = parseLatex(docx, rawValue);
-        return [new docx.Math({ children: paragraphs.flat() })];
+        const paragraphs = parseLatex(rawValue);
+        return [new DOCXMath({ children: paragraphs.flat() })];
       } catch (err) {
         if (errorMode === "throw") {
           throw err;
         }
         const message = err instanceof Error ? err.message : String(err);
         return createMathErrorRuns(
-          docx,
           message,
           rawValue,
           options,
-          runProps as DOCX.IRunOptions | undefined,
+          runProps as IRunOptions | undefined,
         );
       }
     },
-    block: (docx, node) => {
+    block: (node) => {
       if (node.type !== "math" && node.type !== "inlineMath") return [];
       node.type = "";
       const rawValue = node.value ?? "";
@@ -764,20 +754,15 @@ export const mathPlugin: (options?: IMathPluginOptions) => IPlugin<{
         if (errorMode === "throw") {
           throw new Error(`[m2d/math] ${validationError}`);
         }
-        return createMathErrorParagraphs(
-          docx,
-          validationError,
-          rawValue,
-          options,
-        );
+        return createMathErrorParagraphs(validationError, rawValue, options);
       }
 
       try {
-        const paragraphs = parseLatex(docx, rawValue);
+        const paragraphs = parseLatex(rawValue);
         return paragraphs.map(
           (runs) =>
-            new docx.Paragraph({
-              children: [new docx.Math({ children: runs })],
+            new Paragraph({
+              children: [new DOCXMath({ children: runs })],
             }),
         );
       } catch (err) {
@@ -785,7 +770,7 @@ export const mathPlugin: (options?: IMathPluginOptions) => IPlugin<{
           throw err;
         }
         const message = err instanceof Error ? err.message : String(err);
-        return createMathErrorParagraphs(docx, message, rawValue, options);
+        return createMathErrorParagraphs(message, rawValue, options);
       }
     },
   };

@@ -32,11 +32,10 @@ export const emojiPlugin: (options?: IEmojiPluginOptions) => IPlugin = (
     /**
      * Replaces recognized `:shortcode:` tokens inside MDAST `text` nodes with Unicode emojis.
      *
-     * @param _docx - The DOCX context (unused by this plugin).
      * @param node - The MDAST node being processed.
      * @returns An empty array as replacement happens in place on the text node.
      */
-    inline: (_docx, node) => {
+    inline: (node) => {
       if (node.type === "text") {
         node.value = node.value.replace(
           /:[a-z0-9_+-]+:/g,
