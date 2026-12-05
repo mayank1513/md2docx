@@ -554,6 +554,6 @@ describe("definitions and footnotes across sections", () => {
     );
 
     expect(blob).toBeInstanceOf(Blob);
-    expect(blob.size).toBeGreaterThan(0);
+    expect((blob as Blob).size).toBeGreaterThan(0);
   });
 });

@@ -400,11 +400,9 @@ export const toSection = async (
       }
     });
 
-  const compileHeaderFooter = async <T extends docx.Header | docx.Footer>(
+  const compileHeaderFooter = async <T extends Header | Footer>(
     astInput: HeaderAst | FooterAst | undefined,
-    Constructor: new (options: {
-      children: (docx.Paragraph | docx.Table)[];
-    }) => T,
+    Constructor: new (options: { children: (Paragraph | Table)[] }) => T,
   ): Promise<{ default?: T; first?: T; even?: T } | undefined> => {
     if (!astInput) return undefined;
     const astMap =
