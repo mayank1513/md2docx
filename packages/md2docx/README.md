@@ -90,6 +90,25 @@ md2docx(
 
 ---
 
+## 🧩 Patching Existing `.docx` Templates
+
+Use `patchDocx` (or `patch`) to inject Markdown strings, frontmatter metadata, or MDAST trees into `{{placeholders}}` inside a pre-designed `.docx` template:
+
+```ts
+import { patchDocx } from "@m2d/md2docx";
+
+const patchedBlob = await patchDocx({
+  data: templateBytes, // Blob | ArrayBuffer | Uint8Array | Buffer
+  patches: {
+    company_name: "**Acme Corp** :rocket:",
+    report_body: "# Summary\n\n| Metric | Value |\n|---|---|\n| ARR | $1.2M |",
+  },
+  frontmatter: markdownWithFrontmatter, // optional: auto-fills matching placeholders
+});
+```
+
+---
+
 ## 🧠 What’s Included Under the Hood
 
 | Feature                   | Plugin                                             |

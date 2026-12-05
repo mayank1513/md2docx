@@ -5,6 +5,7 @@
     "core-concepts",
     "plugin-authoring",
     "frontmatter-and-metadata",
+    "template-patching",
     "api"
   ]
 }

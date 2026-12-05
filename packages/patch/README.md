@@ -82,7 +82,9 @@ const patched = await patchDocx({
       type: "paragraph",
     },
     // Block-level document replacement (default when passing a Root AST)
-    report_body: parseMd("# Summary\n\n| Metric | Value |\n|---|---|\n| ARR | $1.2M |"),
+    report_body: parseMd(
+      "# Summary\n\n| Metric | Value |\n|---|---|\n| ARR | $1.2M |",
+    ),
   },
 });
 ```

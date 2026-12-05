@@ -62,7 +62,7 @@
       "@md2docx/emoji",
       "@mdast2docx/emoji"
     ],
-    "icon": "Smile",
+    "icon": "Sparkles",
     "description": "Emoji Shortcode Plugin"
   },
   "funding": [

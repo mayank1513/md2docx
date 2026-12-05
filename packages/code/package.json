@@ -59,7 +59,7 @@
       "@md2docx/code",
       "@mdast2docx/code"
     ],
-    "icon": "Code2",
+    "icon": "CodeXml",
     "description": "Code Highlighting & Gutter Plugin"
   },
   "funding": [
