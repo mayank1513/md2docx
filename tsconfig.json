@@ -62,6 +62,7 @@
         "./packages/mermaid-node/src",
         "./packages/mermaid-node/dist"
       ],
+      "@m2d/patch": ["./packages/patch/src", "./packages/patch/dist"],
       "@m2d/react-markdown": [
         "./packages/react-markdown/src",
         "./packages/react-markdown/dist"
