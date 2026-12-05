@@ -33,6 +33,7 @@
     "@m2d/react-markdown",
     "@m2d/remark-docx",
     "@m2d/remark-docx-node",
+    "@m2d/remark-section",
     "@m2d/table",
     "@m2d/tiptap",
     "@tool/scripts",
