@@ -46,6 +46,7 @@
     "@m2d/frontmatter": "workspace:*",
     "@m2d/patch": "workspace:*",
     "@m2d/remark-docx": "workspace:*",
+    "@m2d/remark-section": "workspace:*",
     "docx": "^9.16.2",
     "mdast2docx": "workspace:*",
     "remark-frontmatter": "^5.0.0",

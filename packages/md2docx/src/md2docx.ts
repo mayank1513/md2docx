@@ -1,6 +1,7 @@
 import type { IDocxProps, ISectionProps } from "@m2d/core";
 import { warnOnce } from "@m2d/core/utils";
 import { type Mdast2DocxPluginProps, remarkDocx } from "@m2d/remark-docx";
+import { remarkSection } from "@m2d/remark-section";
 import type { OutputType } from "docx";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
@@ -39,6 +40,7 @@ export const md2docx = async (
     remarkGfm,
     remarkMath,
     remarkFrontmatter,
+    remarkSection,
     [remarkDocx, outputType, docxProps, sectionProps, pluginProps],
   ]);
   const res = await processor.process(md);

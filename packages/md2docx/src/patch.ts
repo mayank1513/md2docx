@@ -1,13 +1,12 @@
-import type { IDocxProps, IPlugin, ISectionProps, Root } from "@m2d/core";
+import type { IPlugin, Root } from "@m2d/core";
 import { parseFrontmatter } from "@m2d/frontmatter";
 import {
-  type AstPatchType,
-  detectPlaceholders,
+  type MarkdownPatchEntry,
   type PatchDocxOptions,
-  type PatchEntry,
-  patchDocx as patchDocxAst,
+  patchMarkdownDocx,
 } from "@m2d/patch";
 import type { Mdast2DocxPluginProps } from "@m2d/remark-docx";
+import { remarkSection } from "@m2d/remark-section";
 import type { OutputByType, PatchDocumentOutputType } from "docx";
 import {
   codePlugin,
@@ -26,17 +25,7 @@ import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-/**
- * Markdown-friendly patch entry accepted by `@m2d/md2docx`'s `patchDocx`.
- */
-export type MarkdownPatchEntry =
-  | string
-  | {
-      readonly markdown: string;
-      readonly type?: AstPatchType;
-      readonly sectionProps?: ISectionProps;
-    }
-  | PatchEntry;
+export type { MarkdownPatchEntry };
 
 /**
  * Options for `@m2d/md2docx`'s Markdown-aware {@link patchDocx}.
@@ -55,36 +44,15 @@ const mdParser = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
-  .use(remarkFrontmatter);
+  .use(remarkFrontmatter)
+  .use(remarkSection);
 
-const parseMarkdown = (md: string): Root => mdParser.parse(md) as Root;
-
-const inferPatchType = (ast: Root): AstPatchType => {
-  if (
-    ast.children.length === 0 ||
-    (ast.children.length === 1 && ast.children[0]?.type === "paragraph")
-  ) {
-    return "paragraph";
-  }
-  return "document";
-};
-
-const isMarkdownPatchObject = (
-  val: unknown,
-): val is {
-  markdown: string;
-  type?: AstPatchType;
-  sectionProps?: ISectionProps;
-} =>
-  typeof val === "object" &&
-  val !== null &&
-  "markdown" in val &&
-  typeof (val as { markdown?: unknown }).markdown === "string";
+const parseMarkdown = (md: string): Root =>
+  mdParser.runSync(mdParser.parse(md)) as Root;
 
 const buildDefaultBrowserPlugins = (
   pluginProps?: Mdast2DocxPluginProps,
 ): IPlugin[] => {
-  const list: IPlugin[] = [];
   const entries = [
     [pluginProps?.frontmatter, frontmatterPlugin],
     [pluginProps?.code, codePlugin],
@@ -97,10 +65,9 @@ const buildDefaultBrowserPlugins = (
     [pluginProps?.image, imagePlugin],
   ] as [unknown, (arg?: unknown) => IPlugin][];
 
-  for (const [prop, plugin] of entries) {
-    if (prop !== false) list.push(plugin(prop));
-  }
-  return list;
+  return entries
+    .filter(([prop]) => prop !== false)
+    .map(([prop, plugin]) => plugin(prop));
 };
 
 /**
@@ -108,93 +75,17 @@ const buildDefaultBrowserPlugins = (
  * Automatically wires default `@m2d/*` browser plugins and optional frontmatter placeholder mapping.
  */
 export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
-  data,
-  patches,
   outputType = "blob" as T,
-  sectionProps,
-  docxProps,
   pluginProps,
-  frontmatter,
-  placeholderDelimiters,
-  trimPlaceholders,
   ...rest
-}: Md2DocxPatchOptions<T>): Promise<OutputByType[T]> => {
-  const compiledPatches: Record<string, PatchEntry> = {};
-
-  for (const [key, entry] of Object.entries(patches)) {
-    if (typeof entry === "string") {
-      const ast = parseMarkdown(entry);
-      compiledPatches[key] = { ast, type: inferPatchType(ast) };
-    } else if (isMarkdownPatchObject(entry)) {
-      const ast = parseMarkdown(entry.markdown);
-      compiledPatches[key] = {
-        ast,
-        type: entry.type ?? inferPatchType(ast),
-        sectionProps: entry.sectionProps,
-      };
-    } else {
-      compiledPatches[key] = entry as PatchEntry;
-    }
-  }
-
-  // Optional frontmatter auto-fill for unmapped placeholders in the template
-  const mergedDocxProps: IDocxProps = { ...docxProps };
-  if (frontmatter) {
-    const fmAst = parseMarkdown(frontmatter);
-    const firstNode = fmAst.children[0];
-    if (
-      firstNode &&
-      (firstNode.type === "yaml" || (firstNode.type as string) === "toml") &&
-      typeof (firstNode as { value?: unknown }).value === "string"
-    ) {
-      const parsedFm = parseFrontmatter(
-        (firstNode as { value: string }).value,
-        firstNode.type,
-      );
-      if (typeof parsedFm.title === "string" && !mergedDocxProps.title) {
-        mergedDocxProps.title = parsedFm.title;
-      }
-      if (typeof parsedFm.author === "string" && !mergedDocxProps.creator) {
-        mergedDocxProps.creator = parsedFm.author;
-      }
-
-      const detected = await detectPlaceholders({
-        data,
-        placeholderDelimiters,
-        trimPlaceholders,
-      });
-      for (const key of detected) {
-        if (key in compiledPatches) continue;
-        const val = parsedFm[key];
-        if (
-          typeof val === "string" ||
-          typeof val === "number" ||
-          typeof val === "boolean"
-        ) {
-          const ast = parseMarkdown(String(val));
-          compiledPatches[key] = { ast, type: "paragraph" };
-        }
-      }
-    }
-  }
-
-  const defaultPlugins = buildDefaultBrowserPlugins(pluginProps);
-  const mergedSectionProps: ISectionProps = {
-    ...sectionProps,
-    plugins: [...defaultPlugins, ...(sectionProps?.plugins ?? [])],
-  };
-
-  return patchDocxAst({
-    data,
-    patches: compiledPatches,
-    outputType,
-    sectionProps: mergedSectionProps,
-    docxProps: mergedDocxProps,
-    placeholderDelimiters,
-    trimPlaceholders,
+}: Md2DocxPatchOptions<T>): Promise<OutputByType[T]> =>
+  patchMarkdownDocx({
     ...rest,
+    outputType,
+    parseMarkdown,
+    parseFrontmatter,
+    defaultPlugins: buildDefaultBrowserPlugins(pluginProps),
   });
-};
 
 /** Alias for {@link patchDocx}. */
 export const patch = patchDocx;
