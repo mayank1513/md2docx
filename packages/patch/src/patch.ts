@@ -1,26 +1,31 @@
 import type { ISectionProps, Parent, Root, RootContent } from "@m2d/core";
-import { createInlineProcessor, toSection } from "@m2d/core/section";
+import { createInlineProcessor, toSections } from "@m2d/core/section";
 import {
+  DEFAULT_DOCX_PROPS,
   DEFAULT_SECTION_PROPS,
   type Definitions,
-  defaultDocxProps,
+  type DocxSection,
   type FootnoteDefinitions,
   getDefinitions,
   type IDefaultMdastToDocxSectionProps,
   type IDocxProps,
   type InlineDocxNodes,
+  type IPlugin,
 } from "@m2d/core/utils";
 import {
   type DrawingPatch,
   type InputDataType,
   type IPatch,
+  type ISectionPropertiesOptions,
   type OutputByType,
-  type Paragraph,
+  Paragraph,
   type PatchDocumentOptions,
   type PatchDocumentOutputType,
   PatchType,
   patchDetector,
   patchDocument,
+  SectionProperties,
+  type Table,
   type TableRowsPatch,
   TextRun,
 } from "docx";
@@ -116,13 +121,16 @@ const compileInlinePatch = async (
   sectionProps: ISectionProps,
   docxProps: IDocxProps,
 ): Promise<IPatch> => {
-  const { plugins, trimInnerSpaces } = {
+  const { trimInnerSpaces } = {
     ...DEFAULT_SECTION_PROPS,
     ...sectionProps,
   } as IDefaultMdastToDocxSectionProps;
+  const plugins = (docxProps.plugins ?? []).filter(
+    (p): p is NonNullable<typeof p> => Boolean(p),
+  );
 
   for (const plugin of plugins) {
-    if (plugin) await plugin.preprocess?.(ast, definitions, docxProps);
+    await plugin.preprocess?.(ast, definitions, docxProps);
   }
 
   const processInline = createInlineProcessor(
@@ -155,25 +163,58 @@ const compileInlinePatch = async (
 };
 
 /**
- * Compiles an MDAST `Root` into block-level `FileChild` elements for `PatchType.DOCUMENT`.
+ * Creates a WordprocessingML section-break paragraph (`<w:p><w:pPr><w:sectPr>`)
+ * so multi-section `SectionNode` layouts can be embedded inside `PatchType.DOCUMENT`.
+ *
+ * @param properties - Optional `docx` section properties for the preceding section
+ * @returns A `Paragraph` carrying `<w:sectPr>`
+ */
+const createSectionBreakParagraph = (
+  properties: ISectionPropertiesOptions = {},
+): Paragraph => {
+  const para = new Paragraph({});
+  // docx exposes ParagraphProperties.root for appending <w:sectPr> inside <w:pPr>
+  (para as unknown as { properties: { root: unknown[] } }).properties.root.push(
+    new SectionProperties(properties),
+  );
+  return para;
+};
+
+/**
+ * Compiles an MDAST `Root` (including any `SectionNode`s) into block-level
+ * `FileChild` elements for `PatchType.DOCUMENT`.
+ *
+ * @param ast - MDAST `Root` tree for the placeholder
+ * @param sectionProps - Base section properties for this patch
+ * @param docxProps - Document-level properties and plugins
+ * @param compiledFootnotes - Shared footnote registry mutated with compiled footnotes
+ * @returns A `PatchType.DOCUMENT` patch object
  */
 const compileDocumentPatch = async (
   ast: Root,
-  definitions: Definitions,
-  footnoteDefinitions: FootnoteDefinitions,
   sectionProps: ISectionProps,
   docxProps: IDocxProps,
+  compiledFootnotes: Record<number, { children: Paragraph[] }>,
 ): Promise<IPatch> => {
-  const section = await toSection(
+  const { sections = [] } = await toSections(
     ast,
-    definitions,
-    footnoteDefinitions,
-    sectionProps,
     docxProps,
+    sectionProps,
+    compiledFootnotes,
   );
+  const typedSections = sections as DocxSection[];
+  const children: (Paragraph | Table)[] = [];
+
+  typedSections.forEach((sec, idx) => {
+    children.push(...sec.children);
+    if (sec.properties || idx < typedSections.length - 1) {
+      children.push(createSectionBreakParagraph(sec.properties));
+    }
+  });
+
   return {
     type: PatchType.DOCUMENT,
-    children: section.children,
+    children,
   };
 };
 
@@ -200,10 +241,8 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
   pageNumbers,
   properties,
 }: PatchDocxOptions<T>): Promise<OutputByType[T]> => {
-  const mergedDocxProps: IDocxProps = { ...defaultDocxProps, ...docxProps };
-  const basePlugins = [...(sectionProps.plugins ?? [])];
+  const mergedDocxProps: IDocxProps = { ...DEFAULT_DOCX_PROPS, ...docxProps };
   const compiledFootnotes: Record<number, { children: Paragraph[] }> = {};
-  let footnoteCounter = 1;
 
   const compiledPatches: Record<string, NativeDocxPatch> = {};
 
@@ -218,51 +257,46 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
       ? "document"
       : (entry.type ?? "document");
     const patchSectionProps: ISectionProps = isMdastRoot(entry)
-      ? { ...sectionProps, plugins: [...basePlugins] }
+      ? { ...sectionProps }
       : {
           ...sectionProps,
           ...entry.sectionProps,
-          plugins: entry.sectionProps?.plugins
-            ? [...entry.sectionProps.plugins]
-            : [...basePlugins],
         };
 
-    const { definitions, footnoteDefinitions } = getDefinitions(ast.children);
+    if (patchType === "paragraph") {
+      const { definitions, footnoteDefinitions } = getDefinitions(ast.children);
 
-    // Assign deterministic footnote IDs and compile footnote definitions if present
-    for (const fnDef of Object.values(footnoteDefinitions)) {
-      if (fnDef.id === undefined) {
-        const id = footnoteCounter++;
-        fnDef.id = id;
-        const fnSection = await toSection(
-          { type: "root", children: fnDef.children },
-          definitions,
-          footnoteDefinitions,
-          patchSectionProps,
-          mergedDocxProps,
-        );
-        compiledFootnotes[id] = {
-          children: fnSection.children as Paragraph[],
-        };
-      }
-    }
-
-    compiledPatches[key] =
-      patchType === "paragraph"
-        ? await compileInlinePatch(
-            ast,
-            definitions,
-            footnoteDefinitions,
-            patchSectionProps,
+      for (const fnDef of Object.values(footnoteDefinitions)) {
+        if (fnDef.id === undefined) {
+          const id = Object.keys(compiledFootnotes).length + 1;
+          fnDef.id = id;
+          const { sections = [] } = await toSections(
+            { type: "root", children: fnDef.children as RootContent[] },
             mergedDocxProps,
-          )
-        : await compileDocumentPatch(
-            ast,
-            definitions,
-            footnoteDefinitions,
             patchSectionProps,
-            mergedDocxProps,
           );
+          compiledFootnotes[id] = {
+            children: ((sections[0] as DocxSection | undefined)?.children ??
+              []) as Paragraph[],
+          };
+        }
+      }
+
+      compiledPatches[key] = await compileInlinePatch(
+        ast,
+        definitions,
+        footnoteDefinitions,
+        patchSectionProps,
+        mergedDocxProps,
+      );
+    } else {
+      compiledPatches[key] = await compileDocumentPatch(
+        ast,
+        patchSectionProps,
+        mergedDocxProps,
+        compiledFootnotes,
+      );
+    }
   }
 
   const mergedNumbering =
@@ -303,3 +337,143 @@ export const patch = patchDocx;
  * Detects placeholder keys (e.g. `{{name}}`) inside a `.docx` template buffer.
  */
 export const detectPlaceholders = patchDetector;
+
+/**
+ * Markdown-friendly patch entry accepted by Markdown-aware `patchDocx` wrappers.
+ */
+export type MarkdownPatchEntry =
+  | string
+  | {
+      readonly markdown: string;
+      readonly type?: AstPatchType;
+      readonly sectionProps?: ISectionProps;
+    }
+  | PatchEntry;
+
+/**
+ * Options for {@link patchMarkdownDocx}, shared by `@m2d/md2docx` and `@m2d/cli`.
+ */
+export interface MarkdownPatchDocxOptions<
+  T extends PatchDocumentOutputType = "blob",
+> extends Omit<PatchDocxOptions<T>, "patches"> {
+  readonly patches: Readonly<Record<string, MarkdownPatchEntry>>;
+  readonly parseMarkdown: (md: string) => Root;
+  readonly parseFrontmatter?: (
+    raw: string,
+    format: "yaml" | "toml",
+  ) => Record<string, unknown>;
+  readonly defaultPlugins?: IPlugin[];
+  readonly frontmatter?: string;
+}
+
+const inferPatchType = (ast: Root): AstPatchType => {
+  if (
+    ast.children.length === 0 ||
+    (ast.children.length === 1 && ast.children[0]?.type === "paragraph")
+  ) {
+    return "paragraph";
+  }
+  return "document";
+};
+
+const isMarkdownPatchObject = (
+  val: unknown,
+): val is {
+  markdown: string;
+  type?: AstPatchType;
+  sectionProps?: ISectionProps;
+} =>
+  typeof val === "object" &&
+  val !== null &&
+  "markdown" in val &&
+  typeof (val as { markdown?: unknown }).markdown === "string";
+
+/**
+ * Shared Markdown-to-DOCX template patcher used by `@m2d/md2docx` (browser) and `@m2d/cli` (Node).
+ */
+export const patchMarkdownDocx = async <
+  T extends PatchDocumentOutputType = "blob",
+>({
+  data,
+  patches,
+  parseMarkdown,
+  parseFrontmatter,
+  defaultPlugins = [],
+  frontmatter,
+  docxProps,
+  placeholderDelimiters,
+  trimPlaceholders,
+  ...rest
+}: MarkdownPatchDocxOptions<T>): Promise<OutputByType[T]> => {
+  const compiledPatches: Record<string, PatchEntry> = {};
+
+  for (const [key, entry] of Object.entries(patches)) {
+    if (typeof entry === "string") {
+      const ast = parseMarkdown(entry);
+      compiledPatches[key] = { ast, type: inferPatchType(ast) };
+    } else if (isMarkdownPatchObject(entry)) {
+      const ast = parseMarkdown(entry.markdown);
+      compiledPatches[key] = {
+        ast,
+        type: entry.type ?? inferPatchType(ast),
+        sectionProps: entry.sectionProps,
+      };
+    } else {
+      compiledPatches[key] = entry as PatchEntry;
+    }
+  }
+
+  const mergedDocxProps: IDocxProps = { ...docxProps };
+  if (frontmatter && parseFrontmatter) {
+    const fmAst = parseMarkdown(frontmatter);
+    const firstNode = fmAst.children[0];
+    if (
+      firstNode &&
+      (firstNode.type === "yaml" || (firstNode.type as string) === "toml") &&
+      typeof (firstNode as { value?: unknown }).value === "string"
+    ) {
+      const parsedFm = parseFrontmatter(
+        (firstNode as { value: string }).value,
+        firstNode.type as "yaml" | "toml",
+      );
+      if (typeof parsedFm.title === "string" && !mergedDocxProps.title) {
+        mergedDocxProps.title = parsedFm.title;
+      }
+      if (typeof parsedFm.author === "string" && !mergedDocxProps.creator) {
+        mergedDocxProps.creator = parsedFm.author;
+      }
+
+      const detected = await detectPlaceholders({
+        data,
+        placeholderDelimiters,
+        trimPlaceholders,
+      });
+      for (const key of detected) {
+        if (key in compiledPatches) continue;
+        const val = parsedFm[key];
+        if (
+          typeof val === "string" ||
+          typeof val === "number" ||
+          typeof val === "boolean"
+        ) {
+          compiledPatches[key] = {
+            ast: parseMarkdown(String(val)),
+            type: "paragraph",
+          };
+        }
+      }
+    }
+  }
+
+  return patchDocx({
+    data,
+    patches: compiledPatches,
+    docxProps: {
+      ...mergedDocxProps,
+      plugins: [...defaultPlugins, ...(mergedDocxProps.plugins ?? [])],
+    },
+    placeholderDelimiters,
+    trimPlaceholders,
+    ...rest,
+  });
+};

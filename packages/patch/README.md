@@ -72,7 +72,7 @@ const placeholders = await detectPlaceholders({ data: templateBuffer });
 const patched = await patchDocx({
   data: templateBuffer,
   outputType: "nodebuffer", // or "blob", "uint8array", "arraybuffer"
-  sectionProps: {
+  docxProps: {
     plugins: [tablePlugin(), listPlugin()],
   },
   patches: {
