@@ -53,7 +53,9 @@ export const getDefinitions = (nodes: RootContent[]) => {
         children: node.children,
       };
     } else if ((node as Parent).children?.length) {
-      Object.assign(definitions, getDefinitions((node as Parent).children));
+      const childDefs = getDefinitions((node as Parent).children);
+      Object.assign(definitions, childDefs.definitions);
+      Object.assign(footnoteDefinitions, childDefs.footnoteDefinitions);
     }
   });
   return { definitions, footnoteDefinitions };
@@ -84,11 +86,11 @@ export interface HeaderFooterAstOptions {
   readonly even?: Root;
 }
 
-export type HeaderAst = Root | HeaderFooterAstOptions;
-export type FooterAst = Root | HeaderFooterAstOptions;
+export type HeaderAst = Root | HeaderFooterAstOptions | false;
+export type FooterAst = Root | HeaderFooterAstOptions | false;
 
 /**
- * Default configuration for converting MDAST to DOCX, including title handling and plugin extensions.
+ * Default configuration for converting MDAST to DOCX, including title handling.
  */
 export interface IDefaultMdastToDocxSectionProps
   extends Omit<DOCX.ISectionOptions, "children"> {
@@ -97,11 +99,6 @@ export interface IDefaultMdastToDocxSectionProps
    * @default true
    */
   useTitle: boolean;
-
-  /**
-   * List of plugins to extend conversion functionality.
-   */
-  plugins: Array<IPlugin>;
 
   /**
    * Should trim multiple white spaces in text nodes? 'a    b' will become 'a b'
@@ -132,11 +129,8 @@ export type ISectionProps = Optional<IDefaultMdastToDocxSectionProps>;
 
 export const DEFAULT_SECTION_PROPS: IDefaultMdastToDocxSectionProps = {
   useTitle: true,
-  plugins: [],
   trimInnerSpaces: true,
 };
-
-export type DefinitionsScope = "shared" | "section";
 
 /**
  * Defines document properties, excluding sections and footnotes (which are managed internally).
@@ -146,15 +140,12 @@ export type IDocxProps = Omit<
   "sections" | "footnotes"
 > & {
   /**
-   * Scope of reference link definitions and footnotes across multiple sections.
-   * - "shared": Definitions declared in any section are available across all sections.
-   * - "section": Definitions are strictly scoped to the AST where they are declared.
-   * @default "shared"
+   * List of plugins to extend conversion functionality across the document.
    */
-  definitionsScope?: DefinitionsScope;
+  plugins?: Array<Optional<IPlugin>>;
 };
 
-export const defaultDocxProps: IDocxProps = {
+export const DEFAULT_DOCX_PROPS: IDocxProps = {
   styles: {
     default: {
       document: {
@@ -172,7 +163,7 @@ export const defaultDocxProps: IDocxProps = {
       heading6: { paragraph: { spacing: { before: 350 } } },
     },
   },
-  definitionsScope: "shared",
+  plugins: [],
 };
 
 /**
@@ -358,3 +349,24 @@ export const warnOnce = (
 warnOnce.reset = (): void => {
   warnedSet.clear();
 };
+
+/**
+ * Converts an array of `{ ast, props }` section inputs into a single multi-section MDAST `Root`
+ * containing `type: "section"` container nodes. Useful for migrating from the deprecated array input.
+ */
+export const mergeSections = (
+  inputs: { ast: Root; props?: ISectionProps }[],
+): Root => ({
+  type: "root",
+  children: inputs.map(
+    ({ ast, props }) =>
+      ({
+        type: "section",
+        ...(props ? { data: props } : {}),
+        children: ast.children,
+      }) as unknown as RootContent,
+  ),
+});
+
+/** Alias for {@link mergeSections}. */
+export const toMultiSectionAst = mergeSections;

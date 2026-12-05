@@ -32,7 +32,7 @@ description: "Doc Description"
       ],
     };
 
-    const blob = await toDocx(ast as any, {}, { plugins: [testPlugin] });
+    const blob = await toDocx(ast as any, { plugins: [testPlugin] });
 
     expect(blob).toBeInstanceOf(Blob);
     expect(capturedProps?.title).toBe("Automated Title");
@@ -58,11 +58,10 @@ description: "Doc Description"
       ],
     };
 
-    await toDocx(
-      ast as any,
-      { title: "Explicit Override" },
-      { plugins: [testPlugin] },
-    );
+    await toDocx(ast as any, {
+      title: "Explicit Override",
+      plugins: [testPlugin],
+    });
 
     expect(capturedProps?.title).toBe("Explicit Override");
   });

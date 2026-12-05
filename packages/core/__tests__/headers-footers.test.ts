@@ -1,9 +1,9 @@
 import type { Root } from "mdast";
 import { describe, expect, it } from "vitest";
 import { toDocx } from "../src/index";
-import { toSection } from "../src/section";
+import { toSections } from "../src/section";
 
-describe("headers and footers via toSection and toDocx", () => {
+describe("headers and footers via toSections and toDocx", () => {
   const sampleHeaderAst: Root = {
     type: "root",
     children: [
@@ -35,9 +35,10 @@ describe("headers and footers via toSection and toDocx", () => {
       ],
     };
 
-    const section = await toSection(
+    const {
+      sections: [section],
+    } = await toSections(
       rootNode,
-      {},
       {},
       {
         headerAst: sampleHeaderAst,
@@ -60,9 +61,10 @@ describe("headers and footers via toSection and toDocx", () => {
       ],
     };
 
-    const section = await toSection(
+    const {
+      sections: [section],
+    } = await toSections(
       rootNode,
-      {},
       {},
       {
         headerAst: {

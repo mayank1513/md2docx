@@ -8,11 +8,12 @@ import {
   Header,
   InternalHyperlink,
   type IParagraphOptions,
+  type IPropertiesOptions,
   Paragraph,
   type Table,
   TextRun,
 } from "docx";
-import type { Root } from "mdast";
+import type { Root, RootContent } from "mdast";
 import type {
   BlockNodeChildrenProcessor,
   Definitions,
@@ -28,8 +29,10 @@ import type {
   ISectionProps,
 } from "./utils";
 import {
+  DEFAULT_DOCX_PROPS,
   DEFAULT_SECTION_PROPS,
   DOCX_METADATA_MAP,
+  getDefinitions,
   getTextContent,
   warnOnce,
 } from "./utils";
@@ -181,27 +184,31 @@ export const createInlineProcessor = (
  * @param props - Section properties (optional)
  * @returns A DOCX section representation
  */
-export const toSection = async (
-  node: Root,
+/**
+ * Compiles a flat list of MDAST block nodes (within a single section) into a DOCX section.
+ *
+ * @param children - Block-level MDAST children belonging to this section
+ * @param definitions - Document-wide link definitions map
+ * @param footnoteDefinitions - Document-wide footnote definitions map
+ * @param props - Resolved section properties
+ * @param docxProps - Document-level properties and plugins
+ * @returns A compiled DOCX section object
+ */
+const compileSectionContent = async (
+  children: RootContent[],
   definitions: Definitions,
   footnoteDefinitions: FootnoteDefinitions,
   props?: ISectionProps,
   docxProps?: IDocxProps,
 ): Promise<DocxSection> => {
-  const {
-    plugins,
-    useTitle,
-    trimInnerSpaces,
-    headerAst,
-    footerAst,
-    ...sectionProps
-  } = {
+  const { useTitle, trimInnerSpaces, headerAst, footerAst, ...sectionProps } = {
     ...DEFAULT_SECTION_PROPS,
     ...props,
   } as IDefaultMdastToDocxSectionProps;
 
-  for (const plugin of plugins)
-    await plugin.preprocess?.(node, definitions, docxProps);
+  const plugins = (docxProps?.plugins ?? []).filter(
+    (p): p is NonNullable<typeof p> => Boolean(p),
+  );
 
   const processInlineNodeChildren = createInlineProcessor(
     definitions,
@@ -212,10 +219,10 @@ export const toSection = async (
 
   /** process block node children */
   const processBlockNodeChildren: BlockNodeChildrenProcessor = (
-    node,
+    parent,
     paraProps,
   ) =>
-    node.children?.flatMap((node) => {
+    parent.children?.flatMap((node) => {
       const newParaProps = { ...paraProps };
       const docxNodes = plugins.flatMap(
         (plugin) =>
@@ -404,6 +411,10 @@ export const toSection = async (
     astInput: HeaderAst | FooterAst | undefined,
     Constructor: new (options: { children: (Paragraph | Table)[] }) => T,
   ): Promise<{ default?: T; first?: T; even?: T } | undefined> => {
+    // Ensure no header/footer from previous nodes
+    if (astInput === false) {
+      return { default: new Constructor({ children: [] }) };
+    }
     if (!astInput) return undefined;
     const astMap =
       "type" in astInput ? { default: astInput as Root } : astInput;
@@ -412,11 +423,12 @@ export const toSection = async (
     for (const key of ["default", "first", "even"] as const) {
       const ast = astMap[key];
       if (ast) {
-        const subSection = await toSection(
-          ast,
+        const subSection = await compileSectionContent(
+          ast.children,
           definitions,
           {},
           { ...props, headerAst: undefined, footerAst: undefined },
+          docxProps,
         );
         result[key] = new Constructor({
           children: subSection.children as (Paragraph | Table)[],
@@ -440,6 +452,105 @@ export const toSection = async (
     ...sectionProps,
     ...(Object.keys(headers).length ? { headers } : {}),
     ...(Object.keys(footers).length ? { footers } : {}),
-    children: processBlockNodeChildren(node, props?.footnoteProps || {}),
+    children: processBlockNodeChildren(
+      { type: "root", children },
+      props?.footnoteProps || {},
+    ),
+  };
+};
+
+/**
+ * Converts a single MDAST `Root` tree (which may contain `type: "section"` container nodes,
+ * including nodes wrapped by plugins during `preprocess`) into `IPropertiesOptions`
+ * ready to be passed directly to `new Document(...)`.
+ *
+ * @param root - The root MDAST tree
+ * @param docxProps - Global document properties and plugins
+ * @param sectionProps - Base properties applied to each section (overridden by `SectionNode.data`)
+ * @param footnotes - Optional shared footnotes registry for collision-free merging across calls
+ * @returns Document properties object (`{ ...docProps, footnotes, sections }`)
+ */
+export const toSections = async (
+  root: Root,
+  docxProps: IDocxProps = {},
+  sectionProps: ISectionProps = DEFAULT_SECTION_PROPS,
+  footnotes: Record<number, { children: Paragraph[] }> = {},
+): Promise<IPropertiesOptions> => {
+  const finalDocxProps: IDocxProps = { ...DEFAULT_DOCX_PROPS, ...docxProps };
+  const plugins = finalDocxProps.plugins ?? [];
+  const { definitions, footnoteDefinitions } = getDefinitions(root.children);
+
+  for (const plugin of plugins) {
+    await plugin?.preprocess?.(root, definitions, finalDocxProps);
+  }
+
+  const footnoteOffset = Object.keys(footnotes).length;
+  await Promise.all(
+    Object.values(footnoteDefinitions).map(async (footnote, index) => {
+      const footnoteId = footnoteOffset + index + 1;
+      footnote.id = footnoteId;
+      footnotes[footnoteId] = (await compileSectionContent(
+        footnote.children as RootContent[],
+        definitions,
+        {},
+        { footnoteProps: sectionProps.footnoteProps },
+        finalDocxProps,
+      )) as { children: Paragraph[] };
+    }),
+  );
+
+  const sectionPromises: Promise<DocxSection>[] = [];
+  let looseNodes: RootContent[] = [];
+
+  const flushLoose = () => {
+    if (looseNodes.length === 0) return;
+    sectionPromises.push(
+      compileSectionContent(
+        looseNodes,
+        definitions,
+        footnoteDefinitions,
+        sectionProps,
+        finalDocxProps,
+      ),
+    );
+    looseNodes = [];
+  };
+
+  for (const child of root.children) {
+    if (child.type === "section") {
+      flushLoose();
+      sectionPromises.push(
+        compileSectionContent(
+          child.children ?? [],
+          definitions,
+          footnoteDefinitions,
+          { ...sectionProps, ...(child.data as ISectionProps) },
+          finalDocxProps,
+        ),
+      );
+    } else {
+      looseNodes.push(child);
+    }
+  }
+
+  flushLoose();
+
+  if (sectionPromises.length === 0) {
+    sectionPromises.push(
+      compileSectionContent([], {}, {}, sectionProps, finalDocxProps),
+    );
+  }
+
+  const sections = await Promise.all(sectionPromises);
+
+  for (const plugin of plugins) {
+    await plugin?.postprocess?.(sections);
+  }
+
+  const { plugins: _plugins, ...docProps } = finalDocxProps;
+  return {
+    ...docProps,
+    footnotes,
+    sections,
   };
 };
