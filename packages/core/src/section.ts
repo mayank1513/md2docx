@@ -41,7 +41,7 @@ import {
  * @param imageResolver - Function to resolve image URLs to IImageOptions
  * @returns Function that processes inline node children recursively
  */
-const createInlineProcessor = (
+export const createInlineProcessor = (
   definitions: Definitions,
   footnoteDefinitions: FootnoteDefinitions,
   plugins: IPlugin[],

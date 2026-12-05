@@ -143,14 +143,19 @@ export const listPlugin: (options?: IListPluginOptions) => IPlugin = (
     },
 
     /**
-     * Configures document-level numbering and bullet styles.
+     * Configures document-level numbering and bullet styles during AST preprocessing.
      *
+     * @param _tree - The MDAST root tree (unused).
+     * @param _definitions - Link definitions (unused).
      * @param props - The document properties object.
      */
-    root: (props) => {
+    preprocess: (_tree, _definitions, props) => {
+      if (!props) return;
+      const existing = props.numbering?.config ?? [];
+      if (existing.some((c) => c.reference === numReference)) return;
       props.numbering = {
         config: [
-          ...(props.numbering?.config ?? []),
+          ...existing,
           {
             reference: numReference,
             levels,

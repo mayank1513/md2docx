@@ -262,16 +262,6 @@ export interface IPlugin<T extends Node = EmptyNode> {
   ) => InlineDocxNodes[];
 
   /**
-   * Modifies document-level DOCX properties, such as styles, numbering, headers, or footers.
-   * Useful for applying global formatting customizations.
-   * @deprecated Use `preprocess(tree, definitions, docxProps)` instead.
-   */
-  root?: (
-    props: IDocxProps,
-    astInputs?: Root | { ast: Root; props?: ISectionProps }[],
-  ) => void;
-
-  /**
    * Preprocesses the MDAST tree before the DOCX conversion begins.
    */
   preprocess?: (

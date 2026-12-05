@@ -9,7 +9,7 @@ describe("toDocx with frontmatter", () => {
       postprocess: () => {
         // Postprocess can inspect sections
       },
-      root: (props: any) => {
+      preprocess: (_tree: any, _defs: any, props: any) => {
         capturedProps = props;
       },
     };
@@ -43,7 +43,7 @@ description: "Doc Description"
   it("should allow explicit docxProps to override frontmatter metadata", async () => {
     let capturedProps: any = null;
     const testPlugin = {
-      root: (props: any) => {
+      preprocess: (_tree: any, _defs: any, props: any) => {
         capturedProps = props;
       },
     };

@@ -117,11 +117,6 @@ export const toDocx = async (
     }),
   );
 
-  // Apply global document-level modifications
-  plugins.forEach((plugin) => {
-    plugin?.root?.(finalDocxProps);
-  });
-
   // Convert MDAST trees into document sections (and update docxProps during section traversal)
   const sections = await Promise.all(
     processedAstInputs.map(({ ast, props, definitions, footnoteDefinitions }) =>

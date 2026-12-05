@@ -148,7 +148,7 @@ describe("listPlugin unit tests", () => {
     expect(passedProps.bullet).toEqual({ level: 0 });
   });
 
-  it("configures numbering and bullet styles in root hook", () => {
+  it("configures numbering and bullet styles in preprocess hook", () => {
     const plugin = listPlugin({
       bullets: ["*", "-", "+"],
     });
@@ -156,7 +156,7 @@ describe("listPlugin unit tests", () => {
       numbering: { config: [{ reference: "existing" }] },
     };
 
-    plugin.root?.(docProps);
+    plugin.preprocess?.({ type: "root", children: [] }, {}, docProps);
 
     expect(docProps.numbering.config).toHaveLength(3);
     expect(docProps.numbering.config[0].reference).toBe("existing");
@@ -184,7 +184,7 @@ describe("listPlugin unit tests", () => {
     const plugin = listPlugin({ bulletLevels: customBulletLevels });
     const docProps: any = {};
 
-    plugin.root?.(docProps);
+    plugin.preprocess?.({ type: "root", children: [] }, {}, docProps);
 
     expect(docProps.numbering.config).toHaveLength(2);
     expect(docProps.numbering.config[1].levels).toBe(customBulletLevels);
