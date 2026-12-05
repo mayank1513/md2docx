@@ -293,20 +293,13 @@ export const codeShikiPlugin = (
       await basePlugin.preprocess?.(tree, definitions, docxProps);
     },
 
-    block: (docx, node, paraProps, blockChildren, inlineChildren) => {
+    block: (node, paraProps, blockChildren, inlineChildren) => {
       return (
-        basePlugin.block?.(
-          docx,
-          node,
-          paraProps,
-          blockChildren,
-          inlineChildren,
-        ) ?? []
+        basePlugin.block?.(node, paraProps, blockChildren, inlineChildren) ?? []
       );
     },
 
     inline: (
-      docx,
       node,
       runProps,
       definitions,
@@ -315,7 +308,6 @@ export const codeShikiPlugin = (
     ) => {
       return (
         basePlugin.inline?.(
-          docx,
           node,
           runProps,
           definitions,

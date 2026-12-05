@@ -1,5 +1,5 @@
 import type { EmptyNode, IPlugin } from "@m2d/core";
-import { AlignmentType, BorderStyle } from "docx";
+import { AlignmentType, BorderStyle, Paragraph, TextRun } from "docx";
 import { cleanHex, resolveTheme } from "./themes";
 import { parseCodeLines } from "./tokenizer";
 import type {
@@ -65,14 +65,13 @@ export const getTokenColor = (type: TokenType, theme: ICodeTheme): string => {
  * to significantly reduce Word OpenXML node overhead and document bloat.
  */
 const createRunsForLine = (
-  docx: typeof import("docx"),
   line: CodeLine,
   theme: ICodeTheme,
   fontFamily: string,
   fontSize: number,
   tabSize: number,
   lineBreak = false,
-): import("docx").TextRun[] => {
+): TextRun[] => {
   interface CoalescedRun {
     text: string;
     color: string;
@@ -119,7 +118,7 @@ const createRunsForLine = (
 
   return coalesced.map(
     (item, index) =>
-      new docx.TextRun({
+      new TextRun({
         text: item.text,
         font: { name: fontFamily },
         size: fontSize,
@@ -161,7 +160,7 @@ export const codePlugin: CodePluginFactory = (
   };
 
   return {
-    block: (docx, node, paraProps) => {
+    block: (node, paraProps) => {
       if (node.type !== "code") return [];
 
       // Mark node as handled so md2docx core skips its default code handler
@@ -184,11 +183,10 @@ export const codePlugin: CodePluginFactory = (
         options.tokenizer,
       );
 
-      const children: import("docx").TextRun[] = [];
+      const children: TextRun[] = [];
 
       codeLines.forEach((line, lineIndex) => {
         const lineRuns = createRunsForLine(
-          docx,
           line,
           theme,
           fontFamily,
@@ -199,7 +197,7 @@ export const codePlugin: CodePluginFactory = (
 
         if (lineRuns.length === 0) {
           lineRuns.push(
-            new docx.TextRun({
+            new TextRun({
               text: " ",
               font: { name: fontFamily },
               size: fontSize,
@@ -213,7 +211,7 @@ export const codePlugin: CodePluginFactory = (
       });
 
       return [
-        new docx.Paragraph({
+        new Paragraph({
           border: {
             bottom: { style: BorderStyle.SINGLE, space: 5, size: 1 },
             left: { style: BorderStyle.SINGLE, space: 10, size: 1 },
@@ -229,7 +227,7 @@ export const codePlugin: CodePluginFactory = (
       ];
     },
 
-    inline: (docx, node) => {
+    inline: (node) => {
       if (node.type !== "inlineCode" || !mergedOptions.highlightInline) {
         return [];
       }
@@ -243,7 +241,7 @@ export const codePlugin: CodePluginFactory = (
       );
 
       return [
-        new docx.TextRun({
+        new TextRun({
           text: rawValue,
           font: { name: fontFamily },
           size: fontSize,

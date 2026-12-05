@@ -1,5 +1,4 @@
 import { toDocx } from "@m2d/core";
-import * as docx from "docx";
 import type { Code, Root } from "mdast";
 import { createHighlighter } from "shiki";
 import { describe, expect, test } from "vitest";
@@ -193,8 +192,7 @@ describe("@m2d/code-shiki", () => {
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -321,10 +319,9 @@ describe("@m2d/code-shiki", () => {
       };
 
       const runs = plugin.inline?.(
-        docx,
         inlineNode as unknown as Parameters<
           NonNullable<typeof plugin.inline>
-        >[1],
+        >[0],
         {},
         {},
         {},

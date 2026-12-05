@@ -1,5 +1,4 @@
 import { toDocx } from "@m2d/core";
-import * as docx from "docx";
 import type { Code, Root } from "mdast";
 import { describe, expect, test } from "vitest";
 import {
@@ -155,8 +154,7 @@ describe("@m2d/code-lowlight", () => {
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],

@@ -228,8 +228,7 @@ def calculate(value: int) -> bool:
       const plugin = codePlugin();
       const node = { type: "paragraph", children: [] };
       const result = plugin.block?.(
-        docx,
-        node as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        node as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -247,8 +246,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -268,8 +266,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -290,8 +287,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -310,8 +306,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -329,10 +324,9 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.inline?.(
-        docx,
         inlineNode as unknown as Parameters<
           NonNullable<typeof plugin.inline>
-        >[1],
+        >[0],
         {},
         {},
         {},
@@ -352,10 +346,9 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.inline?.(
-        docx,
         inlineNode as unknown as Parameters<
           NonNullable<typeof plugin.inline>
-        >[1],
+        >[0],
         {},
         {},
         {},
@@ -377,8 +370,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -398,8 +390,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -644,8 +635,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -668,8 +658,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        codeNode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
@@ -693,8 +682,7 @@ def calculate(value: int) -> bool:
       };
 
       const result = plugin.block?.(
-        docx,
-        diffCode as unknown as Parameters<NonNullable<typeof plugin.block>>[1],
+        diffCode as unknown as Parameters<NonNullable<typeof plugin.block>>[0],
         {},
         () => [],
         () => [],
