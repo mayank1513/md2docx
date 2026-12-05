@@ -79,7 +79,12 @@
       ],
       "@m2d/table": ["./packages/table/src", "./packages/table/dist"],
       "@m2d/tiptap": ["./packages/tiptap/src", "./packages/tiptap/dist"],
-      "mdast2docx": ["./packages/mdast2docx/src", "./packages/mdast2docx/dist"]
+      "mdast2docx": ["./packages/mdast2docx/src", "./packages/mdast2docx/dist"],
+      "mdast2docx/plugins": ["./packages/mdast2docx/src/plugins/index.ts"],
+      "mdast2docx/plugins/node": [
+        "./packages/mdast2docx/src/plugins/node/index.ts"
+      ],
+      "mdast2docx/patch": ["./packages/mdast2docx/src/patch.ts"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.d.ts", "vitest.config.ts"],

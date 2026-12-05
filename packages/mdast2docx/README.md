@@ -132,6 +132,8 @@ The `mdast2docx/plugins` subpath provides instant access to all official plugins
 | `htmlPlugin`    | [`@m2d/html`](https://npmjs.com/package/@m2d/html)       | Embedded HTML tag parsing and inline CSS styles                       |
 | `emojiPlugin`   | [`@m2d/emoji`](https://npmjs.com/package/@m2d/emoji)     | GitHub emoji shortcodes to Unicode characters                         |
 
+You can also import `patchDocx` and `detectPlaceholders` from `mdast2docx/patch` (re-exported from `@m2d/patch`) to inject MDAST trees into existing `.docx` templates.
+
 ---
 
 ## 📚 Deep Dive Guides

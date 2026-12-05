@@ -14,6 +14,7 @@ export default defineConfig(
         "./src/utils/cache.ts",
         "./src/plugins/index.ts",
         "./src/plugins/node/index.ts",
+        "./src/patch.ts",
       ],
       sourcemap: false,
       clean: !options.watch,

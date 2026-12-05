@@ -133,6 +133,26 @@
         "default": "./dist/plugins/node/index.js"
       }
     },
+    "./patch": {
+      "import": {
+        "types": "./dist/patch.d.mts",
+        "default": "./dist/patch.mjs"
+      },
+      "require": {
+        "types": "./dist/patch.d.ts",
+        "default": "./dist/patch.js"
+      }
+    },
+    "./dist/patch": {
+      "import": {
+        "types": "./dist/patch.d.mts",
+        "default": "./dist/patch.mjs"
+      },
+      "require": {
+        "types": "./dist/patch.d.ts",
+        "default": "./dist/patch.js"
+      }
+    },
     "./package.json": "./package.json"
   },
   "repository": {
@@ -162,6 +182,7 @@
     "@m2d/list": "workspace:*",
     "@m2d/math": "workspace:*",
     "@m2d/mermaid": "workspace:*",
+    "@m2d/patch": "workspace:*",
     "@m2d/table": "workspace:*",
     "docx": "^9.16.2"
   },
