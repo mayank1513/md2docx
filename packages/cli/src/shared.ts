@@ -7,12 +7,13 @@ import {
   detectPlaceholders,
   type PatchDocxOptions,
   type PatchEntry,
-  patchDocx as patchDocxAst,
+  patchMarkdownDocx,
 } from "@m2d/patch";
 import {
   type Mdast2DocxNodePluginProps,
   remarkDocx,
 } from "@m2d/remark-docx-node";
+import { remarkSection } from "@m2d/remark-section";
 import { createLogger, deepMerge, type LogLevel } from "@turboforge/cli-kit";
 import type { OutputByType, OutputType, PatchDocumentOutputType } from "docx";
 import {
@@ -56,6 +57,7 @@ export const md2docx = async <T extends OutputType = "nodebuffer">(
     remarkGfm,
     remarkMath,
     remarkFrontmatter,
+    remarkSection,
     [remarkDocx, outputType, docxProps, sectionProps, pluginProps],
   ]);
   const res = await processor.process(md);
@@ -83,34 +85,15 @@ const nodeMdParser = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
-  .use(remarkFrontmatter);
+  .use(remarkFrontmatter)
+  .use(remarkSection);
 
-const inferNodePatchType = (ast: Root): AstPatchType => {
-  if (
-    ast.children.length === 0 ||
-    (ast.children.length === 1 && ast.children[0]?.type === "paragraph")
-  ) {
-    return "paragraph";
-  }
-  return "document";
-};
-
-const isNodeMarkdownPatchObj = (
-  val: unknown,
-): val is {
-  markdown: string;
-  type?: AstPatchType;
-  sectionProps?: ISectionProps;
-} =>
-  typeof val === "object" &&
-  val !== null &&
-  "markdown" in val &&
-  typeof (val as { markdown?: unknown }).markdown === "string";
+const parseNodeMarkdown = (md: string): Root =>
+  nodeMdParser.runSync(nodeMdParser.parse(md)) as Root;
 
 const buildDefaultNodePlugins = (
   pluginProps?: Mdast2DocxNodePluginProps,
 ): IPlugin[] => {
-  const list: IPlugin[] = [];
   const entries = [
     [pluginProps?.frontmatter, frontmatterPlugin],
     [pluginProps?.code, codePlugin],
@@ -123,10 +106,9 @@ const buildDefaultNodePlugins = (
     [pluginProps?.image, nodeImagePlugin],
   ] as [unknown, (arg?: unknown) => IPlugin][];
 
-  for (const [prop, plugin] of entries) {
-    if (prop !== false) list.push(plugin(prop));
-  }
-  return list;
+  return entries
+    .filter(([prop]) => prop !== false)
+    .map(([prop, plugin]) => plugin(prop));
 };
 
 /**
@@ -136,91 +118,17 @@ const buildDefaultNodePlugins = (
 export const patchDocx = async <
   T extends PatchDocumentOutputType = "nodebuffer",
 >({
-  data,
-  patches,
   outputType = "nodebuffer" as T,
-  sectionProps,
-  docxProps,
   pluginProps,
-  frontmatter,
-  placeholderDelimiters,
-  trimPlaceholders,
   ...rest
-}: NodePatchDocxOptions<T>): Promise<OutputByType[T]> => {
-  const compiledPatches: Record<string, PatchEntry> = {};
-
-  for (const [key, entry] of Object.entries(patches)) {
-    if (typeof entry === "string") {
-      const ast = nodeMdParser.parse(entry) as Root;
-      compiledPatches[key] = { ast, type: inferNodePatchType(ast) };
-    } else if (isNodeMarkdownPatchObj(entry)) {
-      const ast = nodeMdParser.parse(entry.markdown) as Root;
-      compiledPatches[key] = {
-        ast,
-        type: entry.type ?? inferNodePatchType(ast),
-        sectionProps: entry.sectionProps,
-      };
-    } else {
-      compiledPatches[key] = entry as PatchEntry;
-    }
-  }
-
-  const mergedDocxProps: IDocxProps = { ...docxProps };
-  if (frontmatter) {
-    const fmAst = nodeMdParser.parse(frontmatter) as Root;
-    const firstNode = fmAst.children[0];
-    if (
-      firstNode &&
-      (firstNode.type === "yaml" || (firstNode.type as string) === "toml") &&
-      typeof (firstNode as { value?: unknown }).value === "string"
-    ) {
-      const parsedFm = parseFrontmatter(
-        (firstNode as { value: string }).value,
-        firstNode.type,
-      );
-      if (typeof parsedFm.title === "string" && !mergedDocxProps.title) {
-        mergedDocxProps.title = parsedFm.title;
-      }
-      if (typeof parsedFm.author === "string" && !mergedDocxProps.creator) {
-        mergedDocxProps.creator = parsedFm.author;
-      }
-      const detected = await detectPlaceholders({
-        data,
-        placeholderDelimiters,
-        trimPlaceholders,
-      });
-      for (const key of detected) {
-        if (key in compiledPatches) continue;
-        const val = parsedFm[key];
-        if (
-          typeof val === "string" ||
-          typeof val === "number" ||
-          typeof val === "boolean"
-        ) {
-          const ast = nodeMdParser.parse(String(val)) as Root;
-          compiledPatches[key] = { ast, type: "paragraph" };
-        }
-      }
-    }
-  }
-
-  const defaultPlugins = buildDefaultNodePlugins(pluginProps);
-  const mergedSectionProps: ISectionProps = {
-    ...sectionProps,
-    plugins: [...defaultPlugins, ...(sectionProps?.plugins ?? [])],
-  };
-
-  return patchDocxAst({
-    data,
-    patches: compiledPatches,
-    outputType,
-    sectionProps: mergedSectionProps,
-    docxProps: mergedDocxProps,
-    placeholderDelimiters,
-    trimPlaceholders,
+}: NodePatchDocxOptions<T>): Promise<OutputByType[T]> =>
+  patchMarkdownDocx({
     ...rest,
+    outputType,
+    parseMarkdown: parseNodeMarkdown,
+    parseFrontmatter,
+    defaultPlugins: buildDefaultNodePlugins(pluginProps),
   });
-};
 
 export interface ToDocxFileOptions {
   input?: string;
@@ -315,18 +223,19 @@ export const toDocxFile = async (options: ToDocxFileOptions): Promise<void> => {
     );
   }
 
+  const finalDocxProps: IDocxProps = {
+    ...docxProps,
+    ...(config.plugins?.length > 0 ? { plugins: config.plugins } : {}),
+  };
+
   const sectionProps: ISectionProps = {
     ...config.sectionProps,
-    plugins:
-      config.plugins?.length > 0
-        ? config.plugins
-        : config.sectionProps?.plugins,
   };
 
   if (effectiveLogLevel === "debug") {
-    if (sectionProps.plugins && sectionProps.plugins.length > 0) {
+    if (finalDocxProps.plugins && finalDocxProps.plugins.length > 0) {
       logger.debug(
-        `Registered ${sectionProps.plugins.length} custom AST plugin(s)`,
+        `Registered ${finalDocxProps.plugins.length} custom AST plugin(s)`,
       );
     }
     logger.debug("Compiling Markdown AST to DOCX via @m2d/remark-docx-node...");
@@ -375,7 +284,7 @@ export const toDocxFile = async (options: ToDocxFileOptions): Promise<void> => {
         data: templateBytes,
         patches,
         outputType: "nodebuffer",
-        docxProps,
+        docxProps: finalDocxProps,
         sectionProps,
         pluginProps: config.pluginProps,
         frontmatter: markdown,
@@ -383,7 +292,7 @@ export const toDocxFile = async (options: ToDocxFileOptions): Promise<void> => {
     } else {
       buffer = await md2docx(
         markdown,
-        docxProps,
+        finalDocxProps,
         sectionProps,
         "nodebuffer",
         config.pluginProps,

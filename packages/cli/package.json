@@ -52,6 +52,7 @@
     "@m2d/frontmatter": "workspace:*",
     "@m2d/patch": "workspace:*",
     "@m2d/remark-docx-node": "workspace:*",
+    "@m2d/remark-section": "workspace:*",
     "@turboforge/cli-kit": "latest",
     "docx": "^9.16.2",
     "mdast2docx": "workspace:*",
