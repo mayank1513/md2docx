@@ -62,13 +62,13 @@
     "dev": "tsup --watch"
   },
   "peerDependencies": {
-    "docx": "^9.3.0"
+    "docx": "^9.15.3"
   },
   "devDependencies": {
     "@types/node": "latest",
     "@types/unist": "^3.0.3",
-    "docx": "^9.15.3",
-    "mermaid": "^12.3.0",
+    "docx": "^9.16.2",
+    "mermaid": "^12.4.1",
     "tsup": "latest",
     "typescript": "latest"
   },

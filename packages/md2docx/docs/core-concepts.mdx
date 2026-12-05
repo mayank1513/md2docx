@@ -103,9 +103,9 @@ Every plugin attached to `md2docx` can hook into 4 deterministic lifecycle stage
 
 1. **`preprocess(tree, definitions, docxProps)`**:
    Runs before section conversion begins. Plugins can traverse the AST, replace custom nodes, pre-rasterize SVGs, or mutate document-level metadata (`docxProps.title`, `docxProps.styles`).
-2. **`block(docx, node, paraProps, processChildren)`**:
+2. **`block(node, paraProps, processChildren)`**:
    Transforms custom block AST nodes into Word `Paragraph` or `Table` instances.
-3. **`inline(docx, node, runProps, defs, fnDefs, processChildren)`**:
+3. **`inline(node, runProps, defs, fnDefs, processChildren)`**:
    Transforms custom inline AST nodes into Word `TextRun`, `ImageRun`, or `ExternalHyperlink` instances.
 4. **`postprocess(sections)`**:
    Runs after all document sections are generated, allowing inspection, reordering, or cleanup before ZIP packaging.

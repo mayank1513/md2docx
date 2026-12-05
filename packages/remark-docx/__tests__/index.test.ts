@@ -199,7 +199,7 @@ describe("remarkDocx compiler plugin", () => {
   it("allows clean substitution of default code plugin with custom plugin", async () => {
     const customExecuted = vi.fn();
     const customCodePlugin = {
-      block: (_docx: any, node: any) => {
+      block: (node: any) => {
         if (node.type === "code") {
           customExecuted();
           node.type = "";
