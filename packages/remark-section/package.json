@@ -63,7 +63,9 @@
       "remark-layout",
       "@m2d/remark-layout",
       "@md2docx/remark-section",
-      "@mdast2docx/remark-section"
+      "@mdast2docx/remark-section",
+      "@md2docx/remark-layout",
+      "@mdast2docx/remark-layout"
     ],
     "icon": "LayoutTemplate",
     "description": "Remark plugin for multi-section & page layout boundaries"
