@@ -62,9 +62,12 @@
     "vitest": "^5.1.0"
   },
   "forge": {
-    "aliases": [],
-    "icon": "LibraryBig",
-    "description": ""
+    "aliases": [
+      "@md2docx/patch",
+      "@mdast2docx/patch"
+    ],
+    "icon": "FileEdit",
+    "description": "AST-Driven DOCX Template Patching"
   },
   "funding": [
     {
@@ -78,6 +81,17 @@
   ],
   "keywords": [
     "@m2d/patch",
+    "docx-patcher",
+    "patchDocument",
+    "docx-template",
+    "template-patching",
+    "docx",
+    "markdown-to-docx",
+    "mdast-to-docx",
+    "md2docx",
+    "mdast2docx",
+    "m2d",
+    "mayank1513",
     "turboforge"
   ]
 }

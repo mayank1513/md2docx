@@ -1,0 +1,79 @@
+---
+title: Template Patching
+description: Inject MDAST trees into pre-designed .docx templates using @m2d/patch and docx patchDocument.
+---
+
+# `@m2d/patch`
+
+`@m2d/patch` brings AST-driven Markdown compilation to **pre-designed `.docx` templates**. Instead of generating a Word document from scratch, you start with a branded `.docx` template containing placeholders like `{{company_name}}` or `{{report_body}}` and inject compiled OpenXML nodes directly into those slots.
+
+---
+
+## Design Philosophy: AST-Only
+
+`@m2d/patch` accepts **pre-parsed MDAST `Root` trees** (and native `docx` patches) rather than raw Markdown strings. Keeping Markdown parsing out of `@m2d/patch` avoids bundling `unified`/`remark` for consumers who already have an AST or use a custom parser—higher-level wrappers (`@m2d/md2docx`, `@m2d/cli`) handle string parsing.
+
+---
+
+## Patch Modes
+
+### 1. Document Patch (`type: "document"` — Default)
+Replaces a standalone placeholder paragraph (e.g. `{{report_body}}`) with block-level OpenXML elements (`Paragraph`, `Table`, headings, lists, code blocks, images, diagrams) via `toSection`:
+
+```typescript
+const patched = await patchDocx({
+  data: templateBytes,
+  sectionProps: { plugins: [tablePlugin(), listPlugin()] },
+  patches: {
+    report_body: mdastRoot, // shorthand for { ast: mdastRoot, type: "document" }
+  },
+});
+```
+
+### 2. Inline Paragraph Patch (`type: "paragraph"`)
+Replaces an inline placeholder inside an existing paragraph (e.g. `Prepared for {{client_name}} on {{date}}`) with inline runs (`TextRun`, `ExternalHyperlink`, `Math`, `ImageRun`), preserving the template's surrounding paragraph formatting:
+
+```typescript
+const patched = await patchDocx({
+  data: templateBytes,
+  patches: {
+    client_name: {
+      ast: inlineMdastRoot,
+      type: "paragraph",
+    },
+  },
+});
+```
+
+### 3. Native `docx` Patch Pass-Through
+Any native `docx` `IPatch`, `TableRowsPatch`, or `DrawingPatch` (`ImagePatch`, `ChartDataPatch`) can be mixed directly into `patches`:
+
+```typescript
+import { PatchType, patchDocx } from "@m2d/patch";
+import { TextRun } from "docx";
+
+const patched = await patchDocx({
+  data: templateBytes,
+  patches: {
+    custom_badge: {
+      type: PatchType.PARAGRAPH,
+      children: [new TextRun({ text: "APPROVED", bold: true, color: "16A34A" })],
+    },
+  },
+});
+```
+
+---
+
+## Placeholder Detection
+
+Use `detectPlaceholders` (re-exported from `docx`'s `patchDetector`) to inspect placeholder keys in a template before patching:
+
+```typescript
+import { detectPlaceholders } from "@m2d/patch";
+
+const keys = await detectPlaceholders({
+  data: templateBytes,
+  placeholderDelimiters: { start: "{{", end: "}}" },
+});
+```
