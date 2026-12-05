@@ -65,6 +65,14 @@ export const parseArgs = (args: string[]): Partial<CliOptions> => {
       options.config = args[++i];
     } else if (arg.startsWith("--config=") || arg.startsWith("-c=")) {
       options.config = arg.slice(arg.indexOf("=") + 1);
+    } else if (arg === "--template") {
+      options.template = args[++i];
+    } else if (arg.startsWith("--template=")) {
+      options.template = arg.slice(arg.indexOf("=") + 1);
+    } else if (arg === "--patch-key") {
+      options.patchKey = args[++i];
+    } else if (arg.startsWith("--patch-key=")) {
+      options.patchKey = arg.slice(arg.indexOf("=") + 1);
     } else if (!arg.startsWith("-") && !options.input) {
       options.input = arg;
     }
@@ -84,6 +92,8 @@ Arguments:
 
 Options:
   -o, --output <file>      Output DOCX file path (default: <input>.docx)
+  --template <file>        Patch an existing .docx template with Markdown + frontmatter
+  --patch-key <key>        Placeholder key in template for Markdown body (default: body/content)
   -t, --title <title>      Document title (metadata)
   -a, --author <author>    Document author / creator (metadata)
   -d, --description <desc> Document description (metadata)

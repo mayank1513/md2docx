@@ -54,6 +54,8 @@ Arguments:
 
 Options:
   -o, --output <file>      Output DOCX file path (default: <input>.docx)
+  --template <file>        Patch an existing .docx template with Markdown + frontmatter
+  --patch-key <key>        Placeholder key in template for Markdown body (default: body/content)
   -t, --title <title>      Document title (written to DOCX metadata)
   -a, --author <author>    Document author / creator
   -d, --description <desc> Document description metadata
@@ -74,6 +76,10 @@ $ md2docx release-notes.md -o ./dist/notes.docx --title "v2.0 Release Notes" --a
 
 # Using a custom configuration file
 $ md2docx report.md -c md2docx.config.ts
+
+# Patching an existing branded .docx template (auto-maps frontmatter + body)
+$ md2docx report.md --template brand-template.docx -o out.docx
+$ md2docx report.md --template brand-template.docx --patch-key report_body -o out.docx
 ```
 
 ---

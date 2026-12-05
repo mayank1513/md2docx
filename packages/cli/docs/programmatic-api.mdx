@@ -33,6 +33,29 @@ await fs.writeFile("output.docx", buffer);
 
 ---
 
+## 🧩 Template Patching on Node.js (`patchDocx`)
+
+Use `patchDocx` from `@m2d/cli` to inject Markdown strings, frontmatter metadata, or MDAST trees into an existing `.docx` template with native Sharp/Mermaid rasterization:
+
+```typescript
+import { patchDocx } from "@m2d/cli";
+import fs from "node:fs/promises";
+
+const template = await fs.readFile("brand-template.docx");
+const patched = await patchDocx({
+  data: template,
+  patches: {
+    company_name: "**Acme Corp**",
+    body: "## Summary\n\n- Native Sharp & Mermaid support on Node.js",
+  },
+  frontmatter: "---\nauthor: Engineering Team\n---\n",
+});
+
+await fs.writeFile("patched.docx", patched);
+```
+
+---
+
 ## 📖 Function Signature
 
 ```typescript

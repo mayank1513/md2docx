@@ -80,6 +80,8 @@ Arguments:
 
 Options:
   -o, --output <file>      Output DOCX file path (default: <input>.docx)
+  --template <file>        Patch an existing .docx template with Markdown + frontmatter
+  --patch-key <key>        Placeholder key in template for Markdown body (default: body/content)
   -t, --title <title>      Document title
   -a, --author <author>    Document author
   -d, --description <desc> Document description
@@ -111,6 +113,19 @@ graph TD
 
 const buffer = await md2docx(markdown, { title: "Automated Report" });
 await fs.writeFile("report.docx", buffer);
+
+// Or patch an existing branded .docx template on Node.js
+import { patchDocx } from "@m2d/cli";
+
+const template = await fs.readFile("brand-template.docx");
+const patched = await patchDocx({
+  data: template,
+  patches: {
+    title: "**Q4 Report**",
+    body: markdown,
+  },
+});
+await fs.writeFile("patched-report.docx", patched);
 ```
 
 ---
