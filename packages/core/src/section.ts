@@ -177,39 +177,40 @@ export const createInlineProcessor = (
 };
 
 /**
- * Converts an MDAST tree to a DOCX document section.
- * @param node - The root MDAST node
- * @param definitions - Definitions mapping
- * @param footnoteDefinitions - Footnote definitions mapping
- * @param props - Section properties (optional)
- * @returns A DOCX section representation
+ * Parses flat `key: value` metadata from a YAML frontmatter block into `docxProps`
+ * when the target property is not already set.
  */
+const applyYamlMetadata = (value: string, docxProps?: IDocxProps): void => {
+  if (!docxProps) return;
+  for (const line of value.split(/\r?\n/)) {
+    const colonIdx = line.indexOf(":");
+    if (colonIdx === -1) continue;
+
+    const key = line.slice(0, colonIdx).trim().toLowerCase();
+    const rawValue = line
+      .slice(colonIdx + 1)
+      .trim()
+      .replace(/^(['"])(.*)\1$/, "$2");
+
+    if (!key || !rawValue) continue;
+    const prop = DOCX_METADATA_MAP[key];
+    if (prop && !docxProps[prop]) {
+      docxProps[prop] = rawValue;
+    }
+  }
+};
+
 /**
- * Compiles a flat list of MDAST block nodes (within a single section) into a DOCX section.
- *
- * @param children - Block-level MDAST children belonging to this section
- * @param definitions - Document-wide link definitions map
- * @param footnoteDefinitions - Document-wide footnote definitions map
- * @param props - Resolved section properties
- * @param docxProps - Document-level properties and plugins
- * @returns A compiled DOCX section object
+ * Creates a block-level MDAST children processor for a section.
  */
-const compileSectionContent = async (
-  children: RootContent[],
+const createBlockProcessor = (
   definitions: Definitions,
   footnoteDefinitions: FootnoteDefinitions,
-  props?: ISectionProps,
+  plugins: IPlugin[],
+  trimInnerSpaces: boolean,
+  useTitle: boolean,
   docxProps?: IDocxProps,
-): Promise<DocxSection> => {
-  const { useTitle, trimInnerSpaces, headerAst, footerAst, ...sectionProps } = {
-    ...DEFAULT_SECTION_PROPS,
-    ...props,
-  } as IDefaultMdastToDocxSectionProps;
-
-  const plugins = (docxProps?.plugins ?? []).filter(
-    (p): p is NonNullable<typeof p> => Boolean(p),
-  );
-
+): BlockNodeChildrenProcessor => {
   const processInlineNodeChildren = createInlineProcessor(
     definitions,
     footnoteDefinitions,
@@ -217,7 +218,6 @@ const compileSectionContent = async (
     trimInnerSpaces,
   );
 
-  /** process block node children */
   const processBlockNodeChildren: BlockNodeChildrenProcessor = (
     parent,
     paraProps,
@@ -235,8 +235,6 @@ const compileSectionContent = async (
       );
       Object.assign(newParaProps, node.data);
       switch (node.type) {
-        // case "root":
-        //   return [...docxNodes, ...( processBlockNodeChildren(node, newParaProps))];
         case "paragraph": {
           const preStyles: IParagraphOptions = newParaProps.pre
             ? { alignment: "left" }
@@ -313,18 +311,14 @@ const compileSectionContent = async (
             }),
           ];
         case "list":
+          newParaProps.bullet = {
+            level: (newParaProps.bullet?.level ?? -1) + 1,
+          };
           if (node.ordered) {
-            newParaProps.bullet = {
-              level: (newParaProps.bullet?.level ?? -1) + 1,
-            };
             warnOnce(
               "ordered-list-numbering",
               "Please add numbering plugin to support ordered lists. For now, we use only bullets for both the ordered and the unordered list.",
             );
-          } else {
-            newParaProps.bullet = {
-              level: (newParaProps.bullet?.level ?? -1) + 1,
-            };
           }
           return [
             ...docxNodes,
@@ -372,31 +366,11 @@ const compileSectionContent = async (
           ];
         case "":
           return docxNodes;
-        case "yaml": {
-          if (
-            docxProps &&
-            typeof (node as { value?: unknown }).value === "string"
-          ) {
-            node.value.split(/\r?\n/).forEach((line) => {
-              const colonIdx = line.indexOf(":");
-              if (colonIdx === -1) return;
-
-              const key = line.slice(0, colonIdx).trim().toLowerCase();
-              const value = line
-                .slice(colonIdx + 1)
-                .trim()
-                .replace(/^(['"])(.*)\1$/, "$2");
-
-              if (!key || !value) return;
-              const prop = DOCX_METADATA_MAP[key];
-
-              if (!docxProps[prop]) {
-                docxProps[prop] = value;
-              }
-            });
+        case "yaml":
+          if (typeof (node as { value?: unknown }).value === "string") {
+            applyYamlMetadata((node as { value: string }).value, docxProps);
           }
           return docxNodes;
-        }
         default:
           warnOnce(
             `block:${node.type}`,
@@ -407,44 +381,87 @@ const compileSectionContent = async (
       }
     });
 
-  const compileHeaderFooter = async <T extends Header | Footer>(
-    astInput: HeaderAst | FooterAst | undefined,
-    Constructor: new (options: { children: (Paragraph | Table)[] }) => T,
-  ): Promise<{ default?: T; first?: T; even?: T } | undefined> => {
-    // Ensure no header/footer from previous nodes
-    if (astInput === false) {
-      return { default: new Constructor({ children: [] }) };
-    }
-    if (!astInput) return undefined;
-    const astMap =
-      "type" in astInput ? { default: astInput as Root } : astInput;
-    const result: { default?: T; first?: T; even?: T } = {};
+  return processBlockNodeChildren;
+};
 
-    for (const key of ["default", "first", "even"] as const) {
-      const ast = astMap[key];
-      if (ast) {
-        const subSection = await compileSectionContent(
-          ast.children,
-          definitions,
-          {},
-          { ...props, headerAst: undefined, footerAst: undefined },
-          docxProps,
-        );
-        result[key] = new Constructor({
-          children: subSection.children as (Paragraph | Table)[],
-        });
-      }
+/**
+ * Compiles `headerAst` / `footerAst` into `docx` `Header` / `Footer` slots.
+ * Returns an empty `default` header/footer when `astInput === false` to unlink inheritance.
+ */
+const compileHeaderFooter = async <T extends Header | Footer>(
+  astInput: HeaderAst | FooterAst | undefined,
+  Constructor: new (options: { children: (Paragraph | Table)[] }) => T,
+  definitions: Definitions,
+  props?: ISectionProps,
+  docxProps?: IDocxProps,
+): Promise<{ default?: T; first?: T; even?: T } | undefined> => {
+  if (astInput === false) {
+    return { default: new Constructor({ children: [] }) };
+  }
+  if (!astInput) return undefined;
+
+  const astMap = "type" in astInput ? { default: astInput as Root } : astInput;
+  const result: { default?: T; first?: T; even?: T } = {};
+
+  for (const key of ["default", "first", "even"] as const) {
+    const ast = astMap[key];
+    if (ast) {
+      const subSection = await compileSectionContent(
+        ast.children,
+        definitions,
+        {},
+        { ...props, headerAst: undefined, footerAst: undefined },
+        docxProps,
+      );
+      result[key] = new Constructor({
+        children: subSection.children as (Paragraph | Table)[],
+      });
     }
-    return result;
-  };
+  }
+  return result;
+};
+
+/**
+ * Compiles a flat list of MDAST block nodes (within a single section) into a DOCX section.
+ *
+ * @param children - Block-level MDAST children belonging to this section
+ * @param definitions - Document-wide link definitions map
+ * @param footnoteDefinitions - Document-wide footnote definitions map
+ * @param props - Resolved section properties
+ * @param docxProps - Document-level properties and plugins
+ * @returns A compiled DOCX section object
+ */
+const compileSectionContent = async (
+  children: RootContent[],
+  definitions: Definitions,
+  footnoteDefinitions: FootnoteDefinitions,
+  props?: ISectionProps,
+  docxProps?: IDocxProps,
+): Promise<DocxSection> => {
+  const { useTitle, trimInnerSpaces, headerAst, footerAst, ...sectionProps } = {
+    ...DEFAULT_SECTION_PROPS,
+    ...props,
+  } as IDefaultMdastToDocxSectionProps;
+
+  const plugins = (docxProps?.plugins ?? []).filter(
+    (p): p is NonNullable<typeof p> => Boolean(p),
+  );
+
+  const processBlockNodeChildren = createBlockProcessor(
+    definitions,
+    footnoteDefinitions,
+    plugins,
+    trimInnerSpaces,
+    useTitle,
+    docxProps,
+  );
 
   const [generatedHeaders, generatedFooters] = await Promise.all([
-    compileHeaderFooter(headerAst, Header),
-    compileHeaderFooter(footerAst, Footer),
+    compileHeaderFooter(headerAst, Header, definitions, props, docxProps),
+    compileHeaderFooter(footerAst, Footer, definitions, props, docxProps),
   ]);
 
   const headers = { ...sectionProps.headers, ...generatedHeaders };
-
   const footers = { ...sectionProps.footers, ...generatedFooters };
 
   warnOnce.reset();
