@@ -43,8 +43,11 @@
   },
   "dependencies": {
     "@m2d/core": "workspace:*",
+    "@m2d/frontmatter": "workspace:*",
+    "@m2d/patch": "workspace:*",
     "@m2d/remark-docx": "workspace:*",
     "docx": "^9.16.2",
+    "mdast2docx": "workspace:*",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
@@ -54,6 +57,7 @@
   "devDependencies": {
     "@types/mdast": "^4.0.4",
     "@types/node": "latest",
+    "jszip": "^3.10.2",
     "tsup": "latest",
     "typescript": "latest"
   },
