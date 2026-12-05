@@ -19,14 +19,17 @@
   <img alt="license" src="https://img.shields.io/npm/l/@m2d/remark-section" />
 </p>
 
-> @m2d/remark-section: 
+> `@m2d/remark-section` (alias `remark-layout`): Unified/Remark plugin to split MDAST trees into discrete DOCX `section` container nodes via `~~~section` or `~~~layout` fenced blocks.
 
 ---
 
 ## ✨ Why @m2d/remark-section?
 
-- 
-- 
+- **Dual Fence Syntax (`section` & `layout`)**: Supports both `~~~section` / ` ```section ` and `~~~layout` / ` ```layout ` fenced blocks.
+- **Simple YAML + JSON Support**: Parses simple YAML key-value pairs (zero external YAML deps) and JSON objects (ideal for nested margins and LLM-generated blocks), or accepts a custom `parser`.
+- **Native `@m2d/core` Integration**: Emits `type: "section"` container nodes consumed directly by `toDocx` for per-section orientation, page size, margins, and headers/footers.
+
+> **Note on YAML Support:** By default, `@m2d/remark-section` uses `@m2d/frontmatter`'s lightweight **simple YAML** parser (flat key-value pairs, numbers, booleans, quoted strings, and inline arrays). For nested structures without a custom `parser`, use **JSON** inside the fence (e.g. `{"orientation": "landscape", "margin": {"top": 720}}`) or pass `options.parser` (e.g. `YAML.parse`).
 
 ---
 
@@ -48,6 +51,42 @@ $ npm install @m2d/remark-section
 $ yarn add @m2d/remark-section
 ```
 
+---
+
+## 🚀 Usage
+
+```typescript
+import { toDocx } from "@m2d/core";
+import { remarkSection } from "@m2d/remark-section";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+
+const markdown = `
+# Portrait Introduction
+
+Standard vertical page.
+
+~~~layout
+orientation: landscape
+header: "Appendix — Wide Diagram"
+footer: false
+~~~
+
+Wide tables or Mermaid diagrams go here.
+
+~~~section
+orientation: portrait
+~~~
+
+Back to portrait.
+`;
+
+const processor = unified().use(remarkParse).use(remarkSection);
+const mdast = await processor.run(processor.parse(markdown));
+const docxBlob = await toDocx(mdast);
+```
+
+---
 
 ## License
 
