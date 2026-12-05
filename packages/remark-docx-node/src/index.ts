@@ -89,12 +89,12 @@ export const remarkDocx: Plugin<
 > = function remarkDocxNodePlugin(
   outputType = "blob",
   docxProps = {},
-  sectionProps = { ...DEFAULT_SECTION_PROPS, plugins: undefined },
+  sectionProps = { ...DEFAULT_SECTION_PROPS },
   pluginProps,
 ) {
   // @ts-expect-error -- compiler type does not support Promise
   this.compiler = (node: Root): Promise<OutputByType[OutputType]> => {
-    const userPlugins = sectionProps.plugins ?? [];
+    const userPlugins = docxProps.plugins ?? [];
     const defaultPlugins: IPlugin[] = [];
 
     (
@@ -113,7 +113,10 @@ export const remarkDocx: Plugin<
       if (prop !== false) defaultPlugins.push(plugin(prop));
     });
 
-    sectionProps.plugins = [...defaultPlugins, ...userPlugins];
+    const finalDocxProps: IDocxProps = {
+      ...docxProps,
+      plugins: [...defaultPlugins, ...userPlugins],
+    };
 
     let frontmatterHeader: unknown;
     let frontmatterFooter: unknown;
@@ -161,7 +164,7 @@ export const remarkDocx: Plugin<
       footerAst,
     };
 
-    return toDocx(node as Root, docxProps, finalSectionProps, outputType);
+    return toDocx(node as Root, finalDocxProps, finalSectionProps, outputType);
   };
   return (node) => node;
 };
