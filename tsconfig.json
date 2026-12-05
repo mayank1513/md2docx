@@ -38,6 +38,8 @@
         "./packages/code-shiki/dist"
       ],
       "@m2d/core": ["./packages/core/src", "./packages/core/dist"],
+      "@m2d/core/section": ["./packages/core/src/section"],
+      "@m2d/core/utils": ["./packages/core/src/utils/index"],
       "@m2d/emoji": ["./packages/emoji/src", "./packages/emoji/dist"],
       "@m2d/frontmatter": [
         "./packages/frontmatter/src",
