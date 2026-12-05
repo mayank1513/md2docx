@@ -214,8 +214,8 @@ describe("remarkDocx compiler plugin", () => {
       .use(
         remarkDocx,
         "blob",
-        {},
         { plugins: [customCodePlugin] },
+        {},
         { code: false },
       );
 

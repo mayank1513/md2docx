@@ -116,8 +116,8 @@ import { IDocxProps, ISectionProps } from "mdast2docx";
 
 remarkDocx(
   outputType?: "blob" | "buffer" | "base64" | "uint8array", // Default: "blob"
-  docxProps?: IDocxProps,                                  // Global Word document options (title, styles, definitionsScope: "shared" | "section")
-  sectionProps?: ISectionProps,                            // Section margins, headers, and plugins
+  docxProps?: IDocxProps,                                  // Global Word document options (title, styles, plugins)
+  sectionProps?: ISectionProps,                            // Section margins, headers, footers, and layout options
   pluginProps?: {                                          // Options passed to auto-injected plugins
     table?: TablePluginOptions;
     list?: ListPluginOptions;
