@@ -7,6 +7,8 @@ import {
   type Mdast2DocxNodePluginProps,
   remarkDocx as remarkDocxNode,
 } from "@m2d/remark-docx-node";
+import { remarkSection } from "@m2d/remark-section";
+import type { Root } from "mdast";
 import { toDocx } from "mdast2docx";
 import {
   emojiPlugin,
@@ -31,7 +33,8 @@ const docxProcessor = unified()
   .use(remarkFrontmatter)
   .use(remarkParse)
   .use(remarkGfm)
-  .use(remarkMath);
+  .use(remarkMath)
+  .use(remarkSection);
 
 interface LayoutOptions {
   coverPage?: boolean;
@@ -154,24 +157,27 @@ const generateDocxResponse = async (
     if (pluginsConfig?.image === false) pluginProps.image = false;
     if (pluginsConfig?.emoji === false) pluginProps.emoji = false;
 
-    const sectionProps = customPlugins ? { plugins: customPlugins } : undefined;
+    const docxProps = customPlugins
+      ? { ...fileProps, plugins: customPlugins }
+      : fileProps;
 
     const processor = unified()
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
       .use(remarkFrontmatter)
-      .use(remarkDocxNode, "arraybuffer", fileProps, sectionProps, pluginProps);
+      .use(remarkSection)
+      .use(remarkDocxNode, "arraybuffer", docxProps, undefined, pluginProps);
 
     const res = await processor.process(markdown);
     buffer = await res.result;
   } else {
     // target === "mdast2docx"
-    const mdast = docxProcessor.parse(markdown);
+    const mdast = docxProcessor.runSync(docxProcessor.parse(markdown)) as Root;
     buffer = await toDocx(
       mdast,
-      fileProps,
       {
+        ...fileProps,
         plugins: (await getServerPlugins(
           pluginsConfig,
           layoutOptions,
@@ -179,6 +185,7 @@ const generateDocxResponse = async (
           // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
         )) as any,
       },
+      undefined,
       "arraybuffer",
     );
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { detectPlaceholders, patchDocx } from "@m2d/patch";
+import { remarkSection } from "@m2d/remark-section";
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import { Download, FileUp, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import type { Root } from "mdast";
@@ -22,7 +23,8 @@ const mdParser = unified()
   .use(remarkParse)
   .use(remarkGfm)
   .use(remarkMath)
-  .use(remarkFrontmatter);
+  .use(remarkFrontmatter)
+  .use(remarkSection);
 
 const DEFAULT_ENABLED_PLUGINS: Record<PluginId, boolean> = {
   frontmatter: true,
@@ -249,7 +251,7 @@ export const PatchDemo = () => {
           const entry = patchValues[key];
           if (!entry) continue;
           patches[key] = {
-            ast: mdParser.parse(entry.content) as Root,
+            ast: mdParser.runSync(mdParser.parse(entry.content)) as Root,
             type: entry.mode,
           };
         }
@@ -268,7 +270,7 @@ export const PatchDemo = () => {
             end: activeDelimiters.end,
           },
           trimPlaceholders,
-          sectionProps: {
+          docxProps: {
             // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
             plugins: plugins as any,
           },
@@ -327,7 +329,7 @@ export const PatchDemo = () => {
     Object.values(enabledPlugins).filter(Boolean).length;
 
   return (
-    <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+    <section className="w-full px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 p-4 rounded-xl border border-border/60 bg-card">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="font-mono text-xs">

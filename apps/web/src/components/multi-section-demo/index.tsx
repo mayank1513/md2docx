@@ -162,32 +162,34 @@ export const MultiSectionDemo = () => {
     const start = performance.now();
 
     try {
-      // 1. Parse each discrete section markdown into an independent MDAST tree
-      const astInputs = sections.map((sec) => ({
-        ast: parser.parse(sec.markdown) as Root,
-        props: {
-          properties: {
-            page: {
-              size: {
-                orientation:
-                  sec.orientation === "landscape"
-                    ? PageOrientation.LANDSCAPE
-                    : PageOrientation.PORTRAIT,
+      // 1. Parse each discrete section markdown into a unified Root with SectionNode children
+      const unifiedAst: Root = {
+        type: "root",
+        children: sections.map((sec) => ({
+          type: "section" as const,
+          data: {
+            properties: {
+              page: {
+                size: {
+                  orientation:
+                    sec.orientation === "landscape"
+                      ? PageOrientation.LANDSCAPE
+                      : PageOrientation.PORTRAIT,
+                },
               },
             },
           },
-        },
-      }));
+          // biome-ignore lint/suspicious/noExplicitAny: RootContent union includes SectionNode
+          children: (parser.parse(sec.markdown) as Root).children as any,
+        })),
+      };
 
       // 2. Compile all sections into a single unified Word document via toDocx
       const blob = (await toDocx(
-        astInputs,
+        unifiedAst,
         {
           title: docTitle,
           creator: "md2docx Multi-AST Compiler",
-          definitionsScope,
-        },
-        {
           plugins: [
             tablePlugin(),
             mathPlugin(),
@@ -197,6 +199,7 @@ export const MultiSectionDemo = () => {
             // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
           ] as any,
         },
+        undefined,
         "blob",
       )) as Blob;
 
@@ -210,7 +213,7 @@ export const MultiSectionDemo = () => {
     } finally {
       setIsCompiling(false);
     }
-  }, [sections, definitionsScope, docTitle]);
+  }, [sections, docTitle]);
 
   // Initial compilation on mount
   useEffect(() => {
@@ -288,7 +291,7 @@ ${sections
   };
 
   return (
-    <div className="flex flex-col flex-1 w-full max-w-7xl mx-auto px-4 py-8">
+    <div className="flex flex-col flex-1 w-full px-4 sm:px-6 lg:px-8 py-6">
       {/* Deprecation Warning Callout Banner */}
       <div className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-start gap-3 shadow-xs">
         <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />

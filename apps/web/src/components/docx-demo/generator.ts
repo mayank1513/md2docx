@@ -4,6 +4,7 @@ import { createCodeShikiPlugin } from "@m2d/code-shiki";
 import { frontmatterPlugin } from "@m2d/frontmatter";
 import { md2docx } from "@m2d/md2docx";
 import { type Mdast2DocxPluginProps, remarkDocx } from "@m2d/remark-docx";
+import { remarkSection } from "@m2d/remark-section";
 import type { Root } from "mdast";
 import { toDocx } from "mdast2docx";
 import {
@@ -151,13 +152,15 @@ export const generateDocxBlob = async ({
     if (enabledPlugins?.math === false) pluginProps.math = false;
     if (enabledPlugins?.emoji === false) pluginProps.emoji = false;
 
-    const sectionProps = customPlugins ? { plugins: customPlugins } : undefined;
+    const finalDocxProps = customPlugins
+      ? { ...docxProps, plugins: customPlugins }
+      : docxProps;
 
     if (target === "md2docx") {
       return (await md2docx(
         markdown,
-        docxProps,
-        sectionProps,
+        finalDocxProps,
+        undefined,
         "blob",
         pluginProps,
       )) as Blob;
@@ -168,7 +171,8 @@ export const generateDocxBlob = async ({
       .use(remarkGfm)
       .use(remarkMath)
       .use(remarkFrontmatter)
-      .use(remarkDocx, "blob", docxProps, sectionProps, pluginProps);
+      .use(remarkSection)
+      .use(remarkDocx, "blob", finalDocxProps, undefined, pluginProps);
     const res = await processor.process(markdown);
     return (await res.result) as Blob;
   }
@@ -183,13 +187,14 @@ export const generateDocxBlob = async ({
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath)
-    .use(remarkFrontmatter);
-  const ast = processor.parse(markdown) as Root;
+    .use(remarkFrontmatter)
+    .use(remarkSection);
+  const ast = processor.runSync(processor.parse(markdown)) as Root;
   return (await toDocx(
     ast,
-    docxProps,
     // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-    { plugins: plugins as any },
+    { ...docxProps, plugins: plugins as any },
+    undefined,
     "blob",
   )) as Blob;
 };
