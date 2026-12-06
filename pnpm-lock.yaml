@@ -1096,6 +1096,9 @@ importers:
 
   packages/mermaid-node:
     dependencies:
+      '@m2d/cache':
+        specifier: workspace:*
+        version: link:../cache
       '@m2d/core':
         specifier: workspace:*
         version: link:../core
