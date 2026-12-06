@@ -43,16 +43,17 @@
   },
   "dependencies": {
     "@m2d/code": "workspace:*",
-    "@m2d/core": "workspace:*",
-    "shiki": "^4.6.0"
+    "@m2d/core": "workspace:*"
   },
   "peerDependencies": {
-    "docx": "^9.15.3"
+    "docx": "^9.15.3",
+    "shiki": "^4.6.0"
   },
   "devDependencies": {
     "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.11",
     "docx": "^9.16.2",
+    "shiki": "^4.6.0",
     "tsup": "latest",
     "typescript": "latest"
   },

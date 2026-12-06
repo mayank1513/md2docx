@@ -43,15 +43,16 @@
   },
   "dependencies": {
     "@m2d/cache": "workspace:*",
-    "@m2d/core": "workspace:*",
-    "mermaid": "^12.4.1"
+    "@m2d/core": "workspace:*"
   },
   "peerDependencies": {
-    "docx": "^9.15.3"
+    "docx": "^9.15.3",
+    "mermaid": "^12.4.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "docx": "^9.16.2",
+    "mermaid": "^12.4.1",
     "remark-parse": "^11.0.0",
     "tsup": "latest",
     "typescript": "latest",

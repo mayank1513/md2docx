@@ -64,7 +64,6 @@
     "unified": "^11.0.5"
   },
   "peerDependencies": {
-    "docx": "^9.15.3",
     "unified": "^11.0.0"
   },
   "forge": {
