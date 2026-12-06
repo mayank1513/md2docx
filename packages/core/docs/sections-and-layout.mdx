@@ -19,8 +19,10 @@ By default, `@m2d/core` enables `useTitle: true`:
 If you prefer standard 1:1 mapping (where `# Heading` maps directly to Word's **Heading 1**), set:
 
 ```typescript
-await toDocx(mdast, {}, {
-  useTitle: false,
+await toDocx(mdast, {
+  sectionProps: {
+    useTitle: false,
+  },
 });
 ```
 
@@ -94,8 +96,8 @@ import { Document, Packer } from "docx";
 import { toSections } from "@m2d/core/section";
 
 const footnotes = {};
-const res1 = await toSections(doc1Ast, { plugins: [] }, {}, footnotes);
-const res2 = await toSections(doc2Ast, { plugins: [] }, {}, footnotes);
+const res1 = await toSections(doc1Ast, { plugins: [] }, footnotes);
+const res2 = await toSections(doc2Ast, { plugins: [] }, footnotes);
 
 const doc = new Document({
   ...res1,
@@ -154,7 +156,42 @@ const docxBlob = await toDocx(
     { ast: section3, props: { properties: { page: { size: { orientation: PageOrientation.PORTRAIT } } } } },
   ]),
   {
-    title: "Quarterly Performance Report",
+    docxProps: {
+      title: "Quarterly Performance Report",
+    },
   },
 );
 ```
+
+---
+
+## Adaptive Page Layout (`autoLayout`)
+
+For documents containing wide multi-column tables or large diagrams, you can opt into `autoLayout` globally via `toDocx` or per-plugin (`tablePlugin({ layout })`, `imagePlugin({ layout })`):
+
+```typescript
+import { toDocx } from "@m2d/core";
+import { tablePlugin } from "@m2d/table";
+import { imagePlugin } from "@m2d/image";
+
+const docxBlob = await toDocx(mdast, {
+  plugins: [
+    tablePlugin({
+      // Partial plugin overrides merge over root autoLayout
+      layout: { autoScaleFont: { minScale: 0.65 } },
+    }),
+    imagePlugin({ maxW: 14 }),
+  ],
+  autoLayout: {
+    enabled: true,
+    autoScaleFont: true,
+    autoRotate: true,
+    autoResize: true,
+  },
+});
+```
+
+1. **`autoScaleFont`:** Shrinks cell font sizes down to `minScale` (default `0.75`) to fit on Portrait pages.
+2. **`autoRotate`:** Wraps still-overflowing blocks in a **Landscape** `SectionNode` (splitting enclosing `SectionNode`s if needed).
+3. **`autoResize`:** Expands page dimensions to **A3** if content still overflows in Landscape.
+4. **`headerAst` / `footerAst` & `computeSectionProps`:** Suppress/override headers & footers or compute custom `ISectionProps` dynamically.

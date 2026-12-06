@@ -30,7 +30,7 @@
 - 📑 **Section & Layout Control**: Multi-section documents with individual page sizes, orientation (Portrait/Landscape), margins, headers, and footers.
 - 🔌 **Extensible Plugin Pipeline**: Rich lifecycle hooks (`preprocess`, `inline`, `block`, `postprocess`) for images, diagrams, math equations, and HTML.
 - 🛡️ **Defensive & Resilient**: Built-in warning deduplication (`warnOnce`), safe error fallbacks, and non-mutating option handling.
-- 💾 **Persistent Caching Engine**: Multi-tiered cache (`@m2d/core/cache`) using IndexedDB and in-memory caches with timestamped TTL and lock-free concurrency.
+- 💾 **Persistent Caching Engine**: Multi-tiered cache (`@m2d/cache`) using IndexedDB and in-memory caches with timestamped TTL and lock-free concurrency.
 
 ---
 
@@ -70,8 +70,10 @@ const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
 // 2. Convert MDAST to a DOCX Blob (or 'buffer' on server)
 const docxBlob = await toDocx(mdast, {
-  title: "Project Overview",
-  creator: "md2docx",
+  docxProps: {
+    title: "Project Overview",
+    creator: "md2docx",
+  },
 });
 
 // 3. In the browser, trigger download or save
@@ -117,14 +119,12 @@ const docxBlob = await toDocx(mdast, {
 
 ## 📜 API Reference
 
-### `toDocx(astInput, docxProps?, sectionProps?, outputType?)`
+### `toDocx(astInput, options?)`
 
 ```typescript
 function toDocx(
   astInput: Root,
-  docxProps?: IDocxProps,
-  sectionProps?: ISectionProps,
-  outputType?: "blob" | "buffer" | "arraybuffer",
+  options?: ToDocxOptions,
 ): Promise<Blob | Buffer | ArrayBuffer | Uint8Array>;
 ```
 
@@ -132,15 +132,16 @@ function toDocx(
 
 - **`astInput`**: A single MDAST `Root` node (which may contain `type: "section"` [`SectionNode`] container children for multi-section layouts).
   > **Migrating from v1**: Passing `{ ast: Root, props?: ISectionProps }[]` directly to `toDocx` has been removed. Use `@m2d/remark-section` (`~~~section` / `~~~layout`) or `mergeSections` from `@m2d/core/utils` to build a single multi-section `Root`.
-- **`docxProps`** _(optional)_: Global document properties passed to `docx.Document`:
-  - `title`, `creator`, `description`, `subject`, `keywords`, `styles`, etc.
-  - `plugins` _(IPlugin[])_: Array of conversion plugins applied across the document.
-- **`sectionProps`** _(optional)_: Base layout and conversion configuration applied to sections (overridden by `SectionNode.data`):
-  - `useTitle` _(boolean, default: `true`)_: Maps top-level `# Heading` to Word's `Title` style and demotes nested headings proportionally.
-  - `trimInnerSpaces` _(boolean, default: `true`)_: Normalizes repeated whitespace in text runs.
-  - `headerAst` / `footerAst` _(`HeaderAst` | `FooterAst`)_: Pre-parsed MDAST `Root`, per-page `{ default?, first?, even? }` object, or `false`. **Note:** In Word (`.docx`), sections inherit headers and footers from the previous section when omitted; to suppress a header or footer for a specific section, you **must** explicitly pass `false`.
-  - Plus standard `docx` `ISectionOptions` (margins, paper size, orientation, headers, footers).
-- **`outputType`** _(optional, default: `'blob'`)_: Target binary format (`"blob"`, `"buffer"`, or `"arraybuffer"`).
+- **`options`** _(optional, `ToDocxOptions`)_:
+  - **`plugins`** _(`IPlugin[]`)_: Array of conversion plugins applied across the document.
+  - **`docxProps`** _(`IDocxProps`)_: Pure `docx.Document` options (`title`, `creator`, `description`, `subject`, `keywords`, `styles`, `numbering`, etc.).
+  - **`sectionProps`** _(`ISectionProps`)_: Base layout and conversion configuration applied to sections (overridden by `SectionNode.data`):
+    - `useTitle` _(boolean, default: `true`)_: Maps top-level `# Heading` to Word's `Title` style and demotes nested headings proportionally.
+    - `trimInnerSpaces` _(boolean, default: `true`)_: Normalizes repeated whitespace in text runs.
+    - `headerAst` / `footerAst` _(`HeaderAst` | `FooterAst`)_: Pre-parsed MDAST `Root`, per-page `{ default?, first?, even? }` object, or `false`. **Note:** In Word (`.docx`), sections inherit headers and footers from the previous section when omitted; to suppress a header or footer for a specific section, you **must** explicitly pass `false`.
+    - Plus standard `docx` `ISectionOptions` (margins, paper size, orientation, headers, footers).
+  - **`autoLayout`** _(`AutoLayoutOptions`)_: Opt-in adaptive layout configuration (`enabled`, `autoScaleFont`, `autoRotate`, `autoResize`, `headerAst`/`footerAst`, `computeSectionProps`) shared across plugins.
+  - **`outputType`** _(default: `'blob'`)_: Target binary format (`"blob"`, `"buffer"`, `"arraybuffer"`, `"uint8array"`, etc.).
 
 ---
 
@@ -221,7 +222,7 @@ const unifiedAst = mergeSections([
 
 // 5. Compile into a single unified Word document
 const docxBlob = await toDocx(unifiedAst, {
-  title: "System Evaluation",
+  docxProps: { title: "System Evaluation" },
   plugins: [tablePlugin()],
 });
 ```
@@ -229,7 +230,7 @@ const docxBlob = await toDocx(unifiedAst, {
 ### Definitions, Footnotes & Merging Independent Documents
 
 1. **Single-AST Document Scope**: Within a single `Root` (including `SectionNode`s), link definitions (`[ref]: url`) and footnotes (`[^fn]: note`) resolve across the entire document per CommonMark/GFM rules, with case-insensitive identifier matching.
-2. **Independent Documents via `toSections`**: If you need to combine separate Markdown documents with isolated `[ref]` definitions, call `toSections(doc, docxProps, sectionProps, footnotes)` from `@m2d/core/section` for each document using a shared `footnotes = {}` map — `toSections` returns `IPropertiesOptions` (`{ ...docProps, footnotes, sections }`) ready for `new Document(...)`, and footnote IDs automatically increment from `Object.keys(footnotes).length` so they never collide.
+2. **Independent Documents via `toSections`**: If you need to combine separate Markdown documents with isolated `[ref]` definitions, call `toSections(doc, options, footnotes)` from `@m2d/core/section` for each document using a shared `footnotes = {}` map — `toSections` returns `IPropertiesOptions` (`{ ...docProps, footnotes, sections }`) ready for `new Document(...)`, and footnote IDs automatically increment from `Object.keys(footnotes).length` so they never collide.
 3. **Defensive Reference Handling**: Dangling footnote references (`[^missing]`) and undefined reference links (`[missing][undef]`) render cleanly as text without throwing unhandled runtime exceptions.
 
 ---
@@ -240,7 +241,8 @@ Explore our dedicated documentation guides for advanced configurations and inter
 
 - ⚡ **[Caching Architecture Guide](./docs/caching.mdx)**: Multi-tiered cache design, why TTL avoids write-amplification, lock-free IndexedDB concurrency, and `shouldCache` validation.
 - 🔌 **[Plugin Authoring Guide](./docs/plugin-authoring.mdx)**: How to create custom plugins, hook into `preprocess`, `block`, `inline`, and `postprocess` lifecycles, and handle errors.
-- 📑 **[Sections & Layout Guide](./docs/sections-and-layout.mdx)**: Crafting multi-section documents, landscape pages, custom margins, and heading hierarchy.
+- 📑 **[Sections & Layout Guide](./docs/sections-and-layout.mdx)**: Crafting multi-section documents, landscape pages, adaptive `autoLayout`, custom margins, and heading hierarchy.
+- 🚀 **[v2 Migration Guide](./docs/migration-v2.mdx)**: Step-by-step upgrade guide from `v1` (`ToDocxOptions`, `SectionNode`, `@m2d/cache`, `peerDependencies`, and `IPlugin` hooks).
 
 ---
 
