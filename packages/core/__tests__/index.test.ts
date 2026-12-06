@@ -59,11 +59,10 @@ describe("toDocx", () => {
   it("should convert a basic Markdown string to a DOCX Blob", async () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBlob = await toDocx(
-      mdast,
-      { title: "Test Document" },
-      { useTitle: false },
-    );
+    const docxBlob = await toDocx(mdast, {
+      docxProps: { title: "Test Document" },
+      sectionProps: { useTitle: false },
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -71,7 +70,7 @@ describe("toDocx", () => {
   it("should return a buffer if outputType is 'buffer'", async () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBuffer = await toDocx(mdast, {}, {}, "arraybuffer");
+    const docxBuffer = await toDocx(mdast, { outputType: "arraybuffer" });
 
     expect(docxBuffer).toBeInstanceOf(ArrayBuffer);
   });
@@ -80,7 +79,7 @@ describe("toDocx", () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
     const docxBlob = await toDocx(mdast, {
-      title: "Custom Title",
+      docxProps: { title: "Custom Title" },
       plugins: [htmlPlugin(), listPlugin()],
     });
 
@@ -91,11 +90,9 @@ describe("toDocx", () => {
     const md1 = unified().use(remarkParse).parse("# First Section");
     const md2 = unified().use(remarkParse).parse("## Second Section");
 
-    const docxBlob = await toDocx(
-      mergeSections([{ ast: md1 }, { ast: md2 }]),
-      { title: "Multi-section Doc" },
-      {},
-    );
+    const docxBlob = await toDocx(mergeSections([{ ast: md1 }, { ast: md2 }]), {
+      docxProps: { title: "Multi-section Doc" },
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -104,7 +101,7 @@ describe("toDocx", () => {
     try {
       // Passing an invalid AST
       // skipcq: JS-0323
-      await toDocx(null as any, {}, {});
+      await toDocx(null as any, {});
     } catch (error) {
       expect(error).toBeDefined();
     }
@@ -115,7 +112,7 @@ describe("toDocx", () => {
       // @ts-expect-error -- testing unknown type
       { type: "root", children: [{ type: "unknown" }] },
       {
-        title: "Test Document",
+        docxProps: { title: "Test Document" },
         plugins: [{ inline: () => [], block: () => [] }],
       },
     );
@@ -127,16 +124,14 @@ describe("toDocx", () => {
     const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
     const docxBlob = await toDocx(mdast, {
-      title: "Test Document",
+      docxProps: { title: "Test Document" },
       plugins: [{ inline: () => [], block: () => [] }],
     });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
-  it("should not mutate docxProps.plugins array in place", async ({
-    expect,
-  }) => {
+  it("should not mutate plugins array in place", async ({ expect }) => {
     const plugins: any[] = [];
     const mdast = { type: "root", children: [] } as any;
     await toDocx(mdast, { plugins });
@@ -311,8 +306,8 @@ describe("definitions and footnotes across sections", () => {
       .parse("Doc 2[^1]\n\n[^1]: Note 2");
 
     const footnotes: Record<number, any> = {};
-    const { sections: sections1 } = await toSections(doc1, {}, {}, footnotes);
-    const { sections: sections2 } = await toSections(doc2, {}, {}, footnotes);
+    const { sections: sections1 } = await toSections(doc1, {}, footnotes);
+    const { sections: sections2 } = await toSections(doc2, {}, footnotes);
 
     expect(sections1).toHaveLength(1);
     expect(sections2).toHaveLength(1);

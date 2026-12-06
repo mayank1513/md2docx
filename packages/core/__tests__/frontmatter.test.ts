@@ -59,7 +59,7 @@ description: "Doc Description"
     };
 
     await toDocx(ast as any, {
-      title: "Explicit Override",
+      docxProps: { title: "Explicit Override" },
       plugins: [testPlugin],
     });
 

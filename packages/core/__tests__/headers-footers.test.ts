@@ -37,14 +37,12 @@ describe("headers and footers via toSections and toDocx", () => {
 
     const {
       sections: [section],
-    } = await toSections(
-      rootNode,
-      {},
-      {
+    } = await toSections(rootNode, {
+      sectionProps: {
         headerAst: sampleHeaderAst,
         footerAst: sampleFooterAst,
       },
-    );
+    });
 
     expect(section.headers?.default).toBeDefined();
     expect(section.footers?.default).toBeDefined();
@@ -63,17 +61,15 @@ describe("headers and footers via toSections and toDocx", () => {
 
     const {
       sections: [section],
-    } = await toSections(
-      rootNode,
-      {},
-      {
+    } = await toSections(rootNode, {
+      sectionProps: {
         headerAst: {
           default: sampleHeaderAst,
           first: sampleHeaderAst,
           even: sampleHeaderAst,
         },
       },
-    );
+    });
 
     expect(section.headers?.default).toBeDefined();
     expect(section.headers?.first).toBeDefined();
@@ -96,15 +92,14 @@ describe("headers and footers via toSections and toDocx", () => {
       ],
     };
 
-    const blob = await toDocx(
-      rootNode,
-      { title: "Quarterly Report" },
-      {
+    const blob = await toDocx(rootNode, {
+      docxProps: { title: "Quarterly Report" },
+      sectionProps: {
         headerAst: sampleHeaderAst,
         footerAst: sampleFooterAst,
       },
-      "blob",
-    );
+      outputType: "blob",
+    });
 
     expect(blob).toBeDefined();
     expect(blob instanceof Blob).toBe(true);

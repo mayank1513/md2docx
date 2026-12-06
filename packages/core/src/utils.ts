@@ -135,21 +135,31 @@ export const DEFAULT_SECTION_PROPS: IDefaultMdastToDocxSectionProps = {
 };
 
 /**
- * Defines document properties, excluding sections and footnotes (which are managed internally).
+ * Pure `docx.Document` options, excluding sections and footnotes (which are managed internally).
  */
 export type IDocxProps = Omit<
   Mutable<IPropertiesOptions>,
   "sections" | "footnotes"
-> & {
-  /**
-   * List of plugins to extend conversion functionality across the document.
-   */
+>;
+
+/** Alias for pure `docx.Document` options. */
+export type IDocxDocumentProps = IDocxProps;
+
+/**
+ * Configuration options for `toDocx` and `toSections`.
+ */
+export interface ToDocxOptions {
+  /** Plugins to extend MDAST-to-DOCX conversion. */
   plugins?: Array<Optional<IPlugin>>;
-  /**
-   * Default adaptive layout / auto-scaling configuration shared across plugins.
-   */
+  /** Pure `docx.Document` options (`title`, `creator`, `styles`, `numbering`, etc.). */
+  docxProps?: IDocxProps;
+  /** Base section properties applied to each section (overridden by `SectionNode.data`). */
+  sectionProps?: ISectionProps;
+  /** Default adaptive layout / auto-scaling configuration shared across plugins. */
   autoLayout?: AutoLayoutOptions;
-};
+  /** Desired output format (`"blob"`, `"buffer"`, `"base64"`, etc.). @default "blob" */
+  outputType?: DOCX.OutputType;
+}
 
 export const DEFAULT_DOCX_PROPS: IDocxProps = {
   styles: {
@@ -169,7 +179,6 @@ export const DEFAULT_DOCX_PROPS: IDocxProps = {
       heading6: { paragraph: { spacing: { before: 350 } } },
     },
   },
-  plugins: [],
 };
 
 /**
@@ -265,6 +274,7 @@ export interface IPlugin<T extends Node = EmptyNode> {
     tree: Root,
     definitions: Definitions,
     docxProps?: IDocxProps,
+    autoLayout?: AutoLayoutOptions,
   ) => void | Promise<void>;
 
   /**
@@ -579,12 +589,11 @@ export const applyAutoLayout = <TNode extends RootContent>(
       }
     | undefined,
   options?: AutoLayoutOptions<TNode>,
-  docxProps?: IDocxProps,
+  _docxProps?: IDocxProps,
   onScaleFont?: (node: TNode, scale: number) => void,
 ): void => {
-  const mergedOptions: AutoLayoutOptions<TNode> | undefined =
-    options ?? (docxProps?.autoLayout as AutoLayoutOptions<TNode> | undefined);
-  if (!mergedOptions?.enabled) return;
+  if (!options?.enabled) return;
+  const mergedOptions = options;
 
   const defaultPrintableW = getSectionPrintableWidth();
 
