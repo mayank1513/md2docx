@@ -5,7 +5,7 @@ import path from "node:path";
 import { toDocx } from "@m2d/core";
 import { htmlPlugin } from "@m2d/html";
 import { mermaidPlugin } from "@m2d/mermaid";
-import { TextRun } from "docx";
+import { PageOrientation, TextRun } from "docx";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -138,5 +138,31 @@ describe.concurrent("toDocx", () => {
     const pluginSilent = imagePlugin({ mermaidFallback: "silent" });
     const silentRuns = (pluginSilent.inline as any)(createMermaidNode(), {});
     expect(silentRuns).toEqual([]);
+  });
+
+  it("rotates wide images into landscape sections when layout.autoRotate is enabled", async ({
+    expect,
+  }) => {
+    const mdast = unified()
+      .use(remarkParse)
+      .parse("![wide](https://example.com/wide.png)");
+
+    const plugin = imagePlugin({
+      maxW: 12,
+      imageResolver: async () => ({
+        data: new ArrayBuffer(8),
+        type: "png",
+        transformation: { width: 1200, height: 400 },
+      }),
+      layout: { enabled: true, autoRotate: true },
+    });
+
+    await plugin.preprocess?.(mdast as any, {});
+
+    expect(mdast.children[0]?.type).toBe("section");
+    const sectionNode = mdast.children[0] as any;
+    expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
+      PageOrientation.LANDSCAPE,
+    );
   });
 });

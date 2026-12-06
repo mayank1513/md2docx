@@ -161,23 +161,7 @@ vi.mock("@m2d/mermaid", () => {
   };
 });
 
-vi.mock("@m2d/core/dist/utils/cache", () => {
-  return {
-    __esModule: true,
-    createPersistentCache: (mermaidProcessor: Function) => mermaidProcessor,
-    simpleCleanup: () => null,
-  };
-});
-
-vi.mock("@m2d/core/utils/cache", () => {
-  return {
-    __esModule: true,
-    createPersistentCache: (mermaidProcessor: Function) => mermaidProcessor,
-    simpleCleanup: () => null,
-  };
-});
-
-vi.mock("@m2d/core/cache", () => {
+vi.mock("@m2d/cache", () => {
   return {
     __esModule: true,
     createPersistentCache: (mermaidProcessor: Function) => mermaidProcessor,

@@ -16,7 +16,12 @@ import type {
   RootContent,
   SVG,
 } from "@m2d/core";
-import type { Definitions } from "@m2d/core/utils";
+import {
+  type AutoLayoutOptions,
+  applyAutoLayout,
+  type Definitions,
+  type IDocxProps,
+} from "@m2d/core/utils";
 import type { IImageOptions } from "docx";
 import { fixGeneratedSvg, handleSvg } from "./svg-utils";
 import {
@@ -154,6 +159,9 @@ export interface IDefaultImagePluginOptions {
 
   // biome-ignore lint/suspicious/noExplicitAny: ok - coming from mermaid
   fixGeneratedSvg: (svg: string, metadata: any) => string;
+
+  /** Adaptive layout options for overflowing images/diagrams. */
+  layout?: AutoLayoutOptions<Image | SVG>;
 }
 
 /**
@@ -428,7 +436,11 @@ export const imagePlugin: (options?: IImagePluginOptions) => IPlugin = (
   );
 
   /** Preprocess step: resolves all image references in the MDAST. */
-  const preprocess = async (root: Root, definitions: Definitions) => {
+  const preprocess = async (
+    root: Root,
+    definitions: Definitions,
+    docxProps?: IDocxProps,
+  ) => {
     const promises: Promise<void>[] = [];
 
     const preprocessInternal = (
@@ -494,6 +506,45 @@ export const imagePlugin: (options?: IImagePluginOptions) => IPlugin = (
 
     preprocessInternal(root);
     await Promise.all(promises);
+
+    const layoutOptions =
+      options.layout ??
+      (docxProps?.autoLayout as AutoLayoutOptions<Image | SVG> | undefined);
+    if (layoutOptions?.enabled) {
+      applyAutoLayout<Image | SVG>(
+        root,
+        (node) => {
+          const imgNode =
+            node.type === "image" || node.type === "svg"
+              ? node
+              : node.type === "paragraph" &&
+                  node.children.length === 1 &&
+                  (node.children[0].type === "image" ||
+                    node.children[0].type === "svg")
+                ? node.children[0]
+                : undefined;
+          if (!imgNode) return undefined;
+
+          const transformation = (
+            imgNode.data as
+              | { transformation?: { width?: number; height?: number } }
+              | undefined
+          )?.transformation;
+          if (typeof transformation?.width !== "number") return undefined;
+
+          const widthTwips = (transformation.width / options.dpi) * 1440;
+          const aspectRatio = transformation.height
+            ? transformation.width / transformation.height
+            : undefined;
+          return {
+            node: imgNode,
+            metrics: { widthTwips, aspectRatio },
+          };
+        },
+        layoutOptions,
+        docxProps,
+      );
+    }
   };
 
   let cleanupDone = false;
