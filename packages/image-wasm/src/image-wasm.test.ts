@@ -1,9 +1,129 @@
-/** biome-ignore-all lint/suspicious/noExplicitAny: Use of any is ok for test files */
+/** biome-ignore-all lint/suspicious/noExplicitAny: required for testing */
+import { toDocx } from "@m2d/core";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createWasmSvgRasterizer,
+  decodeBase64DataUrl,
+  imageWasmPlugin,
+  parseRasterDimensions,
+  type ResvgWasmModule,
+  wasmImagePlugin,
+} from "./index";
 
-import { describe, test } from "vitest";
+const SAMPLE_PNG_BASE64 =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFklEQVQYV2NkYGD4z0AEYBxVSFUwCgAA/gIBBf4V2aAAAAAASUVORK5CYII=";
 
-describe("m2dImageWasm", () => {
-  test("should pass", ({ expect }) => {
-    expect(true).toBe(true);
+describe("raster-utils", () => {
+  it("parses PNG dimensions from binary header", () => {
+    const decoded = decodeBase64DataUrl(SAMPLE_PNG_BASE64);
+    expect(decoded?.mimeType).toBe("png");
+    if (!decoded) throw new Error("Expected decoded data URL");
+    const dims = parseRasterDimensions(decoded.bytes);
+    expect(dims).toEqual({ width: 10, height: 10 });
+  });
+
+  it("parses GIF and BMP dimensions from binary headers", () => {
+    const gif = new Uint8Array([
+      0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x20, 0x00, 0x10, 0x00,
+    ]);
+    expect(parseRasterDimensions(gif)).toEqual({ width: 32, height: 16 });
+
+    const bmp = new Uint8Array(26);
+    bmp[0] = 0x42;
+    bmp[1] = 0x4d;
+    const view = new DataView(bmp.buffer);
+    view.setInt32(18, 120, true);
+    view.setInt32(22, 64, true);
+    expect(parseRasterDimensions(bmp)).toEqual({ width: 120, height: 64 });
+  });
+
+  it("parses JPEG SOF0 dimensions", () => {
+    const jpg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x40, 0x00, 0x80,
+    ]);
+    expect(parseRasterDimensions(jpg)).toEqual({ width: 128, height: 64 });
+  });
+
+  it("returns undefined for unrecognized or short buffers", () => {
+    expect(parseRasterDimensions(new Uint8Array([1, 2, 3]))).toBeUndefined();
+    expect(parseRasterDimensions(new Uint8Array(32))).toBeUndefined();
+  });
+});
+
+describe("wasmImagePlugin", () => {
+  const createMockResvg = (): ResvgWasmModule => {
+    const initWasm = vi.fn(async () => {});
+    class MockResvg {
+      width = 240;
+      height = 120;
+      render() {
+        return {
+          width: 240,
+          height: 120,
+          asPng: () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]),
+        };
+      }
+    }
+    return { initWasm, Resvg: MockResvg as any };
+  };
+
+  it("exports imageWasmPlugin as alias", () => {
+    expect(imageWasmPlugin).toBe(wasmImagePlugin);
+  });
+
+  it("rasterizes SVG via resvg-wasm and warns on foreignObject", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const resvg = createMockResvg();
+    const rasterizer = createWasmSvgRasterizer({ resvg });
+
+    const res1 = await rasterizer(
+      "<svg><foreignObject><div>hi</div></foreignObject></svg>",
+      { format: "png", scale: 2, quality: 0.9 },
+    );
+    const res2 = await rasterizer("<svg><rect/></svg>", {
+      format: "png",
+      scale: 2,
+      quality: 0.9,
+    });
+
+    expect(res1.width).toBe(240);
+    expect(res1.height).toBe(120);
+    expect(res1.data.byteLength).toBe(8);
+    expect(res2.data.byteLength).toBe(8);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
+
+  it("compiles Markdown with base64 PNG and inline SVG into DOCX in headless mode", async () => {
+    const resvg = createMockResvg();
+    const mdast = unified()
+      .use(remarkParse)
+      .parse(`# WASM Images\n\n![Dot](${SAMPLE_PNG_BASE64})\n`);
+
+    (mdast.children as any[]).push({
+      type: "paragraph",
+      children: [
+        {
+          type: "svg",
+          value:
+            '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect/></svg>',
+        },
+      ],
+    });
+
+    const buffer = (await toDocx(mdast as any, {
+      plugins: [
+        wasmImagePlugin({
+          resvg,
+          cacheConfig: { cacheMode: "memory" },
+        }),
+      ],
+      outputType: "uint8array",
+    })) as Uint8Array;
+
+    expect(buffer).toBeInstanceOf(Uint8Array);
+    expect(buffer.byteLength).toBeGreaterThan(1000);
   });
 });

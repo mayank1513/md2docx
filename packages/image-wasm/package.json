@@ -7,7 +7,7 @@
     "access": "public",
     "provenance": true
   },
-  "description": "",
+  "description": "Universal WebAssembly image and SVG rasterization plugin for @m2d/core powered by @resvg/resvg-wasm. Works in browsers, Edge Workers, and Node.js without native sharp or DOM dependencies.",
   "license": "MIT",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -41,15 +41,30 @@
     "clean": "rm -rf dist",
     "dev": "tsup --watch"
   },
+  "dependencies": {
+    "@m2d/core": "workspace:*",
+    "@m2d/image": "workspace:*"
+  },
+  "peerDependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "docx": "^9.15.3"
+  },
   "devDependencies": {
-    "@types/node": "latest",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "@types/node": "^26.6.11",
+    "docx": "^9.16.2",
+    "remark-parse": "^11.0.0",
     "tsup": "latest",
-    "typescript": "latest"
+    "typescript": "latest",
+    "unified": "^11.0.5"
   },
   "forge": {
-    "aliases": [],
-    "icon": "LibraryBig",
-    "description": ""
+    "aliases": [
+      "@md2docx/image-wasm",
+      "@mdast2docx/image-wasm"
+    ],
+    "icon": "Cpu",
+    "description": "Universal WASM Image & SVG Plugin"
   },
   "funding": [
     {
@@ -63,6 +78,19 @@
   ],
   "keywords": [
     "@m2d/image-wasm",
-    "turboforge"
+    "resvg",
+    "resvg-wasm",
+    "wasm",
+    "webassembly",
+    "svg",
+    "image",
+    "mermaid",
+    "edge-runtime",
+    "cloudflare-workers",
+    "mdast",
+    "markdown",
+    "docx",
+    "md2docx",
+    "mdast2docx"
   ]
 }
