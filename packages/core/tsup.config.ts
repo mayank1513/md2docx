@@ -7,12 +7,7 @@ export default defineConfig(
       target: "es2022",
       tsconfig: "../../tsconfig.build.json",
       dts: !process.env.VERCEL && !process.env.NO_DTS,
-      entry: [
-        "./src/index.ts",
-        "./src/section.ts",
-        "./src/utils/index.ts",
-        "./src/utils/cache.ts",
-      ],
+      entry: ["./src/index.ts", "./src/section.ts", "./src/utils.ts"],
       sourcemap: false,
       clean: !options.watch,
       bundle: true,

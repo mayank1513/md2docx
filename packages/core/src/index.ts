@@ -26,4 +26,10 @@ export const toDocx = async (
 };
 
 export type * from "@m2d/mdast";
-export type { IDocxProps, IPlugin, ISectionProps } from "./utils";
+export type {
+  AutoLayoutOptions,
+  ContentLayoutMetrics,
+  IDocxProps,
+  IPlugin,
+  ISectionProps,
+} from "./utils";

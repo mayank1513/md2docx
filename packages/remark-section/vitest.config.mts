@@ -10,7 +10,7 @@ export default defineConfig({
       ),
       "@m2d/core/utils": path.resolve(
         import.meta.dirname,
-        "../core/src/utils/index.ts",
+        "../core/src/utils.ts",
       ),
       "@m2d/core": path.resolve(import.meta.dirname, "../core/src/index.ts"),
       "@m2d/frontmatter": path.resolve(

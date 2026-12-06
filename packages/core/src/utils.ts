@@ -27,6 +27,8 @@ import type {
 
 export { convertInchesToTwip, convertMillimetersToTwip } from "docx";
 
+import { PageOrientation } from "docx";
+
 /** Type representing definition mappings */
 export type Definitions = Record<string, string>;
 
@@ -143,6 +145,10 @@ export type IDocxProps = Omit<
    * List of plugins to extend conversion functionality across the document.
    */
   plugins?: Array<Optional<IPlugin>>;
+  /**
+   * Default adaptive layout / auto-scaling configuration shared across plugins.
+   */
+  autoLayout?: AutoLayoutOptions;
 };
 
 export const DEFAULT_DOCX_PROPS: IDocxProps = {
@@ -370,3 +376,286 @@ export const mergeSections = (
 
 /** Alias for {@link mergeSections}. */
 export const toMultiSectionAst = mergeSections;
+
+const DEFAULT_PAGE_WIDTH_TWIPS = 11906; // A4 width
+const DEFAULT_PAGE_HEIGHT_TWIPS = 16838; // A4 height
+const A3_PAGE_WIDTH_TWIPS = 16838;
+const A3_PAGE_HEIGHT_TWIPS = 23811;
+const DEFAULT_MARGIN_TWIPS = 1440; // 1 inch
+
+/**
+ * Measured geometry of a block node used by {@link resolveAutoLayout}.
+ */
+export interface ContentLayoutMetrics {
+  /** Estimated natural width of the block in twips (1440 twips = 1 inch). */
+  widthTwips?: number;
+  /** Natural aspect ratio (`width / height`) when applicable. */
+  aspectRatio?: number;
+  /** Column count for tables. */
+  columns?: number;
+  /** Maximum line length in characters for code blocks. */
+  maxLineLength?: number;
+  /** Printable width of the enclosing section in twips. */
+  availableWidthTwips: number;
+}
+
+/**
+ * Uniform adaptive layout & scaling configuration supported by `@m2d/*` plugins.
+ */
+export interface AutoLayoutOptions<TNode extends RootContent = RootContent> {
+  /** Master toggle (default: `false` to prevent unexpected page breaks). */
+  enabled?: boolean;
+  /** Scale font sizes down (default `minScale: 0.75`) when content overflows before rotating. */
+  autoScaleFont?: boolean | { minScale?: number };
+  /** Wrap overflowing content in a Landscape `SectionNode`. */
+  autoRotate?: boolean;
+  /** Step up page dimensions (e.g. A4 → A3) if Landscape still overflows. */
+  autoResize?: boolean;
+  /** Override or suppress (`false`) the header on any generated `SectionNode`. */
+  headerAst?: HeaderAst;
+  /** Override or suppress (`false`) the footer on any generated `SectionNode`. */
+  footerAst?: FooterAst;
+  /** Custom hook to compute or override `ISectionProps` for the wrapped `SectionNode`. */
+  computeSectionProps?: (
+    ctx: ContentLayoutMetrics & {
+      node: TNode;
+      currentSectionProps: ISectionProps;
+      suggestedProps?: ISectionProps;
+    },
+  ) => ISectionProps | undefined;
+}
+
+/**
+ * Result returned by {@link resolveAutoLayout}.
+ */
+export interface AutoLayoutResolution {
+  /** Recommended font scale factor in `(0, 1]` when `autoScaleFont` applies. */
+  fontScale?: number;
+  /** New `ISectionProps` to wrap the node in a `SectionNode`, or `undefined` if no wrap is needed. */
+  sectionProps?: ISectionProps;
+}
+
+const toMarginTwips = (val: unknown, fallback: number): number =>
+  typeof val === "number" && Number.isFinite(val) ? val : fallback;
+
+/**
+ * Computes the printable content width (in twips) for a section's page geometry.
+ */
+export const getSectionPrintableWidth = (
+  sectionProps?: ISectionProps,
+): number => {
+  const page = sectionProps?.properties?.page;
+  const rawW =
+    typeof page?.size?.width === "number"
+      ? page.size.width
+      : DEFAULT_PAGE_WIDTH_TWIPS;
+  const rawH =
+    typeof page?.size?.height === "number"
+      ? page.size.height
+      : DEFAULT_PAGE_HEIGHT_TWIPS;
+  const isLandscape = page?.size?.orientation === PageOrientation.LANDSCAPE;
+  const pageW = isLandscape ? Math.max(rawW, rawH) : rawW;
+  const left = toMarginTwips(page?.margin?.left, DEFAULT_MARGIN_TWIPS);
+  const right = toMarginTwips(page?.margin?.right, DEFAULT_MARGIN_TWIPS);
+  return Math.max(1440, pageW - left - right);
+};
+
+/**
+ * Resolves font scaling and/or `SectionNode` rotation/resize props for overflowing content.
+ */
+export const resolveAutoLayout = <TNode extends RootContent>(
+  node: TNode,
+  metrics: ContentLayoutMetrics,
+  options?: AutoLayoutOptions<TNode>,
+  currentSectionProps: ISectionProps = {},
+): AutoLayoutResolution => {
+  const effective = options;
+  if (!effective?.enabled) return {};
+
+  const { widthTwips, availableWidthTwips } = metrics;
+  const overflows =
+    typeof widthTwips === "number" && widthTwips > availableWidthTwips;
+
+  let fontScale: number | undefined;
+  let remainingWidth = widthTwips ?? availableWidthTwips;
+
+  if (overflows && effective.autoScaleFont) {
+    const minScale =
+      typeof effective.autoScaleFont === "object" &&
+      typeof effective.autoScaleFont.minScale === "number"
+        ? Math.max(0.4, Math.min(1, effective.autoScaleFont.minScale))
+        : 0.75;
+    const neededScale = availableWidthTwips / remainingWidth;
+    fontScale = Math.max(minScale, neededScale);
+    remainingWidth = remainingWidth * fontScale;
+  }
+
+  let suggestedProps: ISectionProps | undefined;
+  const stillOverflows = remainingWidth > availableWidthTwips;
+  const alreadyLandscape =
+    currentSectionProps.properties?.page?.size?.orientation ===
+    PageOrientation.LANDSCAPE;
+
+  if (stillOverflows && (effective.autoRotate || effective.autoResize)) {
+    const page = currentSectionProps.properties?.page;
+    const baseW =
+      typeof page?.size?.width === "number"
+        ? page.size.width
+        : DEFAULT_PAGE_WIDTH_TWIPS;
+    const baseH =
+      typeof page?.size?.height === "number"
+        ? page.size.height
+        : DEFAULT_PAGE_HEIGHT_TWIPS;
+    const left = toMarginTwips(page?.margin?.left, DEFAULT_MARGIN_TWIPS);
+    const right = toMarginTwips(page?.margin?.right, DEFAULT_MARGIN_TWIPS);
+
+    let targetW = Math.min(baseW, baseH);
+    let targetH = Math.max(baseW, baseH);
+    let orientation = page?.size?.orientation;
+
+    if (effective.autoRotate && !alreadyLandscape) {
+      orientation = PageOrientation.LANDSCAPE;
+    }
+
+    const rotatedPrintable =
+      (orientation === PageOrientation.LANDSCAPE ? targetH : targetW) -
+      left -
+      right;
+
+    if (effective.autoResize && remainingWidth > rotatedPrintable) {
+      targetW = Math.max(targetW, A3_PAGE_WIDTH_TWIPS);
+      targetH = Math.max(targetH, A3_PAGE_HEIGHT_TWIPS);
+    }
+
+    suggestedProps = {
+      ...(effective.headerAst !== undefined
+        ? { headerAst: effective.headerAst }
+        : {}),
+      ...(effective.footerAst !== undefined
+        ? { footerAst: effective.footerAst }
+        : {}),
+      properties: {
+        ...currentSectionProps.properties,
+        page: {
+          ...page,
+          size: {
+            width: targetW,
+            height: targetH,
+            ...(orientation ? { orientation } : {}),
+          },
+        },
+      },
+    };
+  }
+
+  const finalSectionProps = effective.computeSectionProps
+    ? effective.computeSectionProps({
+        ...metrics,
+        node,
+        currentSectionProps,
+        suggestedProps,
+      })
+    : suggestedProps;
+
+  return {
+    ...(fontScale !== undefined ? { fontScale } : {}),
+    ...(finalSectionProps ? { sectionProps: finalSectionProps } : {}),
+  };
+};
+
+/**
+ * Applies adaptive layout across a `Root` tree (skipping `SectionNode` nesting
+ * when a node is already inside a `SectionNode`).
+ */
+export const applyAutoLayout = <TNode extends RootContent>(
+  tree: Root,
+  measure: (
+    node: RootContent,
+    availableWidthTwips: number,
+  ) =>
+    | {
+        node: TNode;
+        metrics: Omit<ContentLayoutMetrics, "availableWidthTwips">;
+      }
+    | undefined,
+  options?: AutoLayoutOptions<TNode>,
+  docxProps?: IDocxProps,
+  onScaleFont?: (node: TNode, scale: number) => void,
+): void => {
+  const mergedOptions: AutoLayoutOptions<TNode> | undefined =
+    options ?? (docxProps?.autoLayout as AutoLayoutOptions<TNode> | undefined);
+  if (!mergedOptions?.enabled) return;
+
+  const defaultPrintableW = getSectionPrintableWidth();
+
+  const nextChildren: RootContent[] = [];
+  for (const child of tree.children) {
+    if (child.type === "section") {
+      const secProps = child.data as ISectionProps | undefined;
+      const secPrintableW = getSectionPrintableWidth(secProps);
+      let pending: Exclude<RootContent, { type: "section" }>[] = [];
+      const flushPending = () => {
+        if (pending.length > 0) {
+          nextChildren.push({
+            type: "section",
+            ...(secProps ? { data: secProps } : {}),
+            children: pending,
+          });
+          pending = [];
+        }
+      };
+
+      for (const inner of child.children) {
+        const measured = measure(inner, secPrintableW);
+        if (!measured) {
+          pending.push(inner);
+          continue;
+        }
+        const { fontScale, sectionProps } = resolveAutoLayout(
+          measured.node,
+          { ...measured.metrics, availableWidthTwips: secPrintableW },
+          mergedOptions,
+          secProps,
+        );
+        if (fontScale !== undefined) onScaleFont?.(measured.node, fontScale);
+        if (sectionProps) {
+          flushPending();
+          nextChildren.push({
+            type: "section",
+            data: sectionProps,
+            children: [inner],
+          });
+        } else {
+          pending.push(inner);
+        }
+      }
+      flushPending();
+      continue;
+    }
+
+    const measured = measure(child, defaultPrintableW);
+    if (!measured) {
+      nextChildren.push(child);
+      continue;
+    }
+
+    const { fontScale, sectionProps } = resolveAutoLayout(
+      measured.node,
+      { ...measured.metrics, availableWidthTwips: defaultPrintableW },
+      mergedOptions,
+    );
+    if (fontScale !== undefined) onScaleFont?.(measured.node, fontScale);
+
+    if (sectionProps) {
+      nextChildren.push({
+        type: "section",
+        data: sectionProps,
+        children: [child as Exclude<RootContent, { type: "section" }>],
+      } as unknown as RootContent);
+    } else {
+      nextChildren.push(child);
+    }
+  }
+
+  tree.children = nextChildren;
+};
