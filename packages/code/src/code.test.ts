@@ -437,14 +437,10 @@ def calculate(value: int) -> bool:
         ],
       };
 
-      const docxOutput = await toDocx(
-        ast,
-        {
-          plugins: [codePlugin({ theme: "github-dark", lineNumbers: true })],
-        },
-        {},
-        "uint8array",
-      );
+      const docxOutput = await toDocx(ast, {
+        plugins: [codePlugin({ theme: "github-dark", lineNumbers: true })],
+        outputType: "uint8array",
+      });
 
       expect(docxOutput).toBeInstanceOf(Uint8Array);
       expect((docxOutput as Uint8Array).byteLength).toBeGreaterThan(1000);

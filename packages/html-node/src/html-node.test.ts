@@ -18,12 +18,10 @@ describe("html-node", () => {
       '<div style="border: 2px solid red; color: blue;">Content with <span style="font-weight: bold;">bold text</span></div>';
     const ast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
-    const docxBlob = (await toDocx(
-      ast,
-      { plugins: [nodeHtmlPlugin()] },
-      {},
-      "uint8array",
-    )) as Uint8Array;
+    const docxBlob = (await toDocx(ast, {
+      plugins: [nodeHtmlPlugin()],
+      outputType: "uint8array",
+    })) as Uint8Array;
     expect(docxBlob).toBeInstanceOf(Uint8Array);
     expect(docxBlob.length).toBeGreaterThan(0);
   });
@@ -33,12 +31,10 @@ describe("html-node", () => {
       '<table style="border: 1px solid black;"><tr><td>Cell A</td><td>Cell B</td></tr></table>';
     const ast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
-    const docxBlob = (await toDocx(
-      ast,
-      { plugins: [htmlNodePlugin()] },
-      {},
-      "uint8array",
-    )) as Uint8Array;
+    const docxBlob = (await toDocx(ast, {
+      plugins: [htmlNodePlugin()],
+      outputType: "uint8array",
+    })) as Uint8Array;
     expect(docxBlob).toBeInstanceOf(Uint8Array);
     expect(docxBlob.length).toBeGreaterThan(0);
   });
@@ -93,12 +89,10 @@ describe("html-node", () => {
       | undefined;
     expect(cellShading?.fill).toBe("f2f2f2");
 
-    const docxBlob = (await toDocx(
-      ast,
-      { plugins: [plugin] },
-      {},
-      "uint8array",
-    )) as Uint8Array;
+    const docxBlob = (await toDocx(ast, {
+      plugins: [plugin],
+      outputType: "uint8array",
+    })) as Uint8Array;
     expect(docxBlob).toBeInstanceOf(Uint8Array);
     expect(docxBlob.length).toBeGreaterThan(0);
   });

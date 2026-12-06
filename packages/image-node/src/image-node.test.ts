@@ -131,12 +131,10 @@ describe("nodeImagePlugin", () => {
     const markdown = `# Document with Image\n\n![Sample Image](${SAMPLE_BASE64_PNG})\n`;
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBlob = (await toDocx(
-      mdast,
-      { plugins: [nodeImagePlugin()] },
-      {},
-      "blob",
-    )) as Blob;
+    const docxBlob = (await toDocx(mdast, {
+      plugins: [nodeImagePlugin()],
+      outputType: "blob",
+    })) as Blob;
 
     expect(docxBlob).toBeInstanceOf(Blob);
     expect(docxBlob.size).toBeGreaterThan(1000);
