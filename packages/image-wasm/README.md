@@ -111,8 +111,7 @@ const docxBuffer = await toDocx(mdast, {
 
 ## 📚 Documentation
 
-- 📖 **[Overview & Architecture](./docs/overview.mdx)**
-- 📜 **[API Reference](./docs/api.mdx)**
+- 📖 **[WASM Runtime & Fonts Guide](./docs/wasm-runtime-and-fonts.mdx)**
 
 ---
 

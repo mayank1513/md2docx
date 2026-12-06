@@ -1,0 +1,99 @@
+---
+title: Overview & Architecture
+description: Universal WebAssembly SVG and image rasterization across browsers, Edge Workers, and Node.js using @resvg/resvg-wasm.
+---
+
+# Overview & Architecture
+
+`@m2d/image-wasm` provides deterministic, zero-native-binary SVG-to-PNG rasterization powered by `@resvg/resvg-wasm`. It runs identically in browsers, Edge runtimes (Cloudflare Workers, Vercel Edge, Deno), and Node.js without `sharp` or DOM `<canvas>`.
+
+---
+
+## Runtime Pipeline
+
+`wasmImagePlugin` (alias `imageWasmPlugin`) wraps `@m2d/image` and adapts its resolution strategy based on the execution environment:
+
+```mermaid
+flowchart TD
+    A["Image / SVG Node"] --> B{"typeof document !== 'undefined'?"}
+    B -->|Browser| C["@m2d/image pipeline + createWasmSvgRasterizer (useWorker: false)"]
+    B -->|Headless / Edge / Node| D{"Source Type"}
+    D -->|"SVG node / .svg URL / data:image/svg+xml"| E["createWasmSvgRasterizer → PNG"]
+    D -->|"PNG / JPEG / GIF / BMP (data: or fetch)"| F["parseRasterDimensions (binary header)"]
+    C --> G["fitImageDimensions (maxW/maxH, size hints, autoLayout)"]
+    E --> G
+    F --> G
+```
+
+---
+
+## WASM Initialization
+
+By default, `@m2d/image-wasm` lazily imports `@resvg/resvg-wasm` and fetches its `.wasm` binary from CDN (`unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm`) on first SVG render.
+
+For air-gapped environments, Cloudflare Workers (static `.wasm` imports), or custom builds:
+
+```typescript
+import { wasmImagePlugin } from "@m2d/image-wasm";
+import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
+
+const plugin = wasmImagePlugin({
+  wasm: resvgWasm,
+});
+```
+
+If your host application already calls `initWasm(...)`, set `skipInit: true`:
+
+```typescript
+const plugin = wasmImagePlugin({
+  skipInit: true,
+});
+```
+
+---
+
+## Fonts & `<text>` Rendering in WASM
+
+WASM sandboxes cannot access operating system fonts. When rendering SVGs containing `<text>` elements (such as Mermaid diagrams):
+
+- **Default CDN font:** When `fontBuffers` is omitted and `fetch` is available, `@m2d/image-wasm` fetches Roboto Regular as a fallback font (disable with `skipDefaultFont: true`).
+- **Bundled fonts (recommended for production/Edge):** Pass `.ttf` or `.otf` `Uint8Array` buffers via `fontBuffers` and optionally set `defaultFontFamily`:
+
+```typescript
+const plugin = wasmImagePlugin({
+  fontBuffers: [interRegularBytes],
+  defaultFontFamily: "Inter",
+  skipDefaultFont: true,
+});
+```
+
+- **Node.js system fonts:** Set `loadSystemFonts: true` if running exclusively on Node.js with OS fonts installed.
+
+---
+
+## Mermaid `<foreignObject>` Compatibility
+
+`resvg-wasm` ignores HTML `<foreignObject>` elements. When pairing `@m2d/image-wasm` with `@m2d/mermaid`, configure Mermaid to emit standard SVG `<text>` elements:
+
+```typescript
+import { mermaidPlugin } from "@m2d/mermaid";
+import { wasmImagePlugin } from "@m2d/image-wasm";
+
+const plugins = [
+  mermaidPlugin({
+    mermaidConfig: { flowchart: { htmlLabels: false } },
+  }),
+  wasmImagePlugin(),
+];
+```
+
+If an SVG containing `<foreignObject>` is encountered, `@m2d/image-wasm` emits a deduplicated `warnOnce` diagnostic.
+
+---
+
+## Headless Raster Support
+
+In headless environments (`typeof document === "undefined"`):
+- **Supported raster formats:** `png`, `jpg`/`jpeg`, `gif`, and `bmp` (both `data:;base64,...` URLs and `fetch()` responses). Intrinsic dimensions are read directly from binary headers via `parseRasterDimensions`.
+- **Supported SVG data URLs:** Both `;base64,` and inline UTF-8 / URI-encoded `data:image/svg+xml,...` URLs.
+- **Dimension constraints:** Markdown size hints (`![alt|400x200](...)`, `title="w=5in"`), `maxW`/`maxH` clamping, and `naturalTransformation` (for `autoLayout`) behave identically to `@m2d/image` in the browser.
