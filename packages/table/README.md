@@ -30,6 +30,7 @@
 - 🎨 **Rich Cell Styling**: Style headers and data cells with background fills (`shading`), custom typography (fonts, sizes, colors), and paragraph spacing via the `data` option.
 - 🖌️ **Dynamic AST & CSS Styling**: Automatically respects cell-level and table-level `shading`, `borders`, `margins` (cell padding), and `alignment` metadata passed via `cell.data` and `node.data` (e.g. from embedded `<style>` blocks or raw HTML attributes processed by `@m2d/html`).
 - 📄 **Multi-Page Header Repetition**: Automatically repeats header rows across page breaks (`tableHeader: true`).
+- 📐 **Adaptive Page Layout (`layout`)**: Opt-in font scaling (`autoScaleFont`), Landscape rotation (`autoRotate`), and A3 page resizing (`autoResize`) for wide multi-column tables.
 - 🧱 **Block Content in Cells**: Seamlessly accommodates nested paragraphs, lists, code snippets, and blockquotes inside table cells (ideal when paired with `@m2d/html`).
 
 ---
@@ -117,6 +118,14 @@ tablePlugin({
     preferMdData: true,
     defaultHorizontalAlign: AlignmentType.LEFT,
     defaultVerticalAlign: VerticalAlignTable.CENTER,
+  },
+
+  // Opt-in adaptive layout for overflowing tables
+  layout: {
+    enabled: true,
+    autoScaleFont: { minScale: 0.7 },
+    autoRotate: true,
+    autoResize: true,
   },
 });
 ```

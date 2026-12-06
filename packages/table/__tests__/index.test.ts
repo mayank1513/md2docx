@@ -3,7 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { toDocx } from "@m2d/core";
 import { htmlPlugin } from "@m2d/html";
-import { AlignmentType, ShadingType, Table, WidthType } from "docx";
+import {
+  AlignmentType,
+  PageOrientation,
+  ShadingType,
+  Table,
+  WidthType,
+} from "docx";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -145,5 +151,45 @@ describe("toDocx integration with tablePlugin", () => {
     });
 
     expect(docxBlob).toBeInstanceOf(Blob);
+  });
+
+  it("rotates wide tables into landscape sections when layout.autoRotate is enabled", async () => {
+    const cols = Array.from({ length: 12 }, (_, i) => `Column_${i + 1}`);
+    const md = `| ${cols.join(" | ")} |\n| ${cols.map(() => "---").join(" | ")} |\n| ${cols.map(() => "LongValueData").join(" | ")} |`;
+    const mdast = unified().use(remarkParse).use(remarkGfm).parse(md);
+
+    const plugin = tablePlugin({
+      layout: { enabled: true, autoRotate: true, autoScaleFont: false },
+    });
+    await plugin.preprocess?.(mdast as any, {});
+
+    expect(mdast.children[0]?.type).toBe("section");
+    const sectionNode = mdast.children[0] as any;
+    expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
+      PageOrientation.LANDSCAPE,
+    );
+  });
+
+  it("scales cell font size when layout.autoScaleFont is enabled", async () => {
+    const cols = Array.from({ length: 9 }, (_, i) => `Col${i + 1}`);
+    const md = `| ${cols.join(" | ")} |\n| ${cols.map(() => "---").join(" | ")} |\n| ${cols.map(() => "MediumVal").join(" | ")} |`;
+    const mdast = unified().use(remarkParse).use(remarkGfm).parse(md);
+
+    const plugin = tablePlugin({
+      layout: { enabled: true, autoScaleFont: { minScale: 0.5 } },
+    });
+    await plugin.preprocess?.(mdast as any, {});
+
+    const tableNode = mdast.children[0] as any;
+    expect(tableNode.type).toBe("table");
+    expect(tableNode.data?.__autoFontScale).toBeUndefined();
+
+    const blockChildrenProcessor = vi
+      .fn()
+      .mockImplementation((cellNode) => [cellNode]);
+    // @ts-expect-error -- testing block hook
+    plugin.block?.(tableNode, {}, blockChildrenProcessor);
+    const firstCallRunProps = blockChildrenProcessor.mock.calls[0]?.[1];
+    expect(firstCallRunProps?.size).toBeLessThan(22);
   });
 });
