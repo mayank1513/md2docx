@@ -192,4 +192,30 @@ describe("toDocx integration with tablePlugin", () => {
     const firstCallRunProps = blockChildrenProcessor.mock.calls[0]?.[1];
     expect(firstCallRunProps?.size).toBeLessThan(22);
   });
+
+  it("merges partial plugin layout overrides over root docxProps.autoLayout", async () => {
+    const cols = Array.from({ length: 12 }, (_, i) => `Column_${i + 1}`);
+    const md = `| ${cols.join(" | ")} |\n| ${cols.map(() => "---").join(" | ")} |\n| ${cols.map(() => "LongValueData").join(" | ")} |`;
+    const mdast = unified().use(remarkParse).use(remarkGfm).parse(md);
+
+    const plugin = tablePlugin({
+      layout: { autoScaleFont: false },
+    });
+    await plugin.preprocess?.(
+      mdast as any,
+      {},
+      {},
+      {
+        enabled: true,
+        autoRotate: true,
+        autoScaleFont: { minScale: 0.5 },
+      },
+    );
+
+    expect(mdast.children[0]?.type).toBe("section");
+    const sectionNode = mdast.children[0] as any;
+    expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
+      PageOrientation.LANDSCAPE,
+    );
+  });
 });

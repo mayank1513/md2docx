@@ -222,7 +222,12 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
   const autoFontScales = new WeakMap<MdTable, number>();
 
   return {
-    preprocess: (tree: Root, _definitions, docxProps?: IDocxProps) => {
+    preprocess: (
+      tree: Root,
+      _definitions,
+      _docxProps?: IDocxProps,
+      autoLayout?: AutoLayoutOptions,
+    ) => {
       const clearScales = (node: Root | RootContent) => {
         if (node.type === "table") autoFontScales.delete(node);
         if ("children" in node && Array.isArray(node.children)) {
@@ -231,9 +236,10 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
       };
       clearScales(tree);
 
-      const layoutOptions =
-        options?.layout ??
-        (docxProps?.autoLayout as AutoLayoutOptions<MdTable> | undefined);
+      const layoutOptions = mergeOptions<AutoLayoutOptions<MdTable>>(
+        options?.layout,
+        autoLayout as AutoLayoutOptions<MdTable> | undefined,
+      );
       if (!layoutOptions?.enabled) return;
 
       applyAutoLayout<MdTable>(
@@ -246,7 +252,7 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
           };
         },
         layoutOptions,
-        docxProps,
+        undefined,
         (tableNode, scale) => {
           if (Number.isFinite(scale) && scale > 0 && scale < 1) {
             autoFontScales.set(tableNode, scale);
