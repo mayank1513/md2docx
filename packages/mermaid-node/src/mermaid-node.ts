@@ -1,3 +1,4 @@
+import { type CacheConfigType, createPersistentCache } from "@m2d/cache";
 import type {
   IPlugin,
   Parent,
@@ -6,7 +7,6 @@ import type {
   RootContent,
   SVG,
 } from "@m2d/core";
-import { type CacheConfigType, createPersistentCache } from "@m2d/core/cache";
 import {
   type RenderOptions,
   renderMermaidSVGAsync,
