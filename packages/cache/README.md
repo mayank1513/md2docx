@@ -70,6 +70,18 @@ const fetchWithCache = createPersistentCache(
 const data = await fetchWithCache("https://api.example.com/data");
 ```
 
+### Purging the In-Memory Cache
+
+Use `clearInMemoryCache()` to clear the shared in-memory deduplication map (for example, between document conversions or when toggling cache settings):
+
+```typescript
+import { clearInMemoryCache } from "@m2d/cache";
+
+clearInMemoryCache();
+```
+
+> **IndexedDB v2:** `@m2d/cache` uses `m2d-cache` IndexedDB schema version `2` and automatically clears stale `v1` entries during database upgrade.
+
 ---
 
 ## License

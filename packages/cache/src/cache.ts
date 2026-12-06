@@ -46,10 +46,12 @@ const openCacheDatabase = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(CACHE_DB_NAME, CACHE_DB_VERSION);
 
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
       if (!db.objectStoreNames.contains(CACHE_STORE_NAME)) {
         db.createObjectStore(CACHE_STORE_NAME, { keyPath: "id" });
+      } else if (event.oldVersion > 0 && event.oldVersion < CACHE_DB_VERSION) {
+        request.transaction?.objectStore(CACHE_STORE_NAME).clear();
       }
     };
 
