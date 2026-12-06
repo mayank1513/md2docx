@@ -1,8 +1,10 @@
 import { codePlugin } from "@m2d/code";
 import {
+  type AutoLayoutOptions,
   type IDocxProps,
   type IPlugin,
   type ISectionProps,
+  type Optional,
   toDocx,
 } from "@m2d/core";
 import { DEFAULT_SECTION_PROPS, warnOnce } from "@m2d/core/utils";
@@ -42,6 +44,10 @@ export interface Mdast2DocxPluginProps {
   html?: false;
   math?: Parameters<typeof mathPlugin>[0] | false;
   frontmatter?: Parameters<typeof frontmatterPlugin>[0] | false;
+  /** Additional custom plugins appended after the built-in plugins. */
+  plugins?: Array<Optional<IPlugin>>;
+  /** Adaptive layout / auto-scaling configuration shared across plugins. */
+  autoLayout?: AutoLayoutOptions;
 }
 
 /**
@@ -93,7 +99,9 @@ export const remarkDocx: Plugin<
 ) {
   // @ts-expect-error -- compiler type does not support Promise
   this.compiler = (node: Root): Promise<OutputByType[OutputType]> => {
-    const userPlugins = docxProps.plugins ?? [];
+    const userPlugins = (pluginProps?.plugins ?? []).filter((p): p is IPlugin =>
+      Boolean(p),
+    );
     const defaultPlugins: IPlugin[] = [];
 
     (
@@ -125,11 +133,6 @@ export const remarkDocx: Plugin<
         if (prop !== false) defaultPlugins.push(plugin(prop));
       });
     }
-
-    const finalDocxProps: IDocxProps = {
-      ...docxProps,
-      plugins: [...defaultPlugins, ...userPlugins],
-    };
 
     let frontmatterHeader: unknown;
     let frontmatterFooter: unknown;
@@ -177,7 +180,13 @@ export const remarkDocx: Plugin<
       footerAst,
     };
 
-    return toDocx(node as Root, finalDocxProps, finalSectionProps, outputType);
+    return toDocx(node as Root, {
+      plugins: [...defaultPlugins, ...userPlugins],
+      docxProps,
+      sectionProps: finalSectionProps,
+      autoLayout: pluginProps?.autoLayout,
+      outputType,
+    });
   };
   return (node) => node;
 };

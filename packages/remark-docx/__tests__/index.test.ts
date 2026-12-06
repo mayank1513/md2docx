@@ -214,9 +214,9 @@ describe("remarkDocx compiler plugin", () => {
       .use(
         remarkDocx,
         "blob",
-        { plugins: [customCodePlugin] },
         {},
-        { code: false },
+        {},
+        { code: false, plugins: [customCodePlugin] },
       );
 
     await processor.process(md).then((res) => res.result);
