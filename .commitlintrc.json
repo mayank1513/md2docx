@@ -19,6 +19,7 @@
         "@m2d/image",
         "@m2d/image-node",
         "@m2d/image-wasm",
+        "@m2d/image-wasm",
         "@m2d/list",
         "@m2d/math",
         "@m2d/md2docx",
