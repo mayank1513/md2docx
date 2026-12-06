@@ -126,4 +126,51 @@ describe("wasmImagePlugin", () => {
     expect(buffer).toBeInstanceOf(Uint8Array);
     expect(buffer.byteLength).toBeGreaterThan(1000);
   });
+
+  it("handles inline utf8 SVG data URLs and enforces maxW clamping and size hints in headless mode", async () => {
+    const resvg = createMockResvg();
+    const wideResvg: typeof resvg = {
+      ...resvg,
+      Resvg: class {
+        width = 1600;
+        height = 400;
+        render() {
+          return {
+            asPng: () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+            width: 1600,
+            height: 400,
+            free: () => {},
+          };
+        }
+        free() {}
+      },
+    };
+    const svgDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="400"><rect/></svg>',
+    )}`;
+    const mdast = unified()
+      .use(remarkParse)
+      .parse(
+        `![Wide SVG](${svgDataUrl})\n\n![Hinted|400x200](${SAMPLE_PNG_BASE64})\n`,
+      );
+
+    const plugin = wasmImagePlugin({
+      resvg: wideResvg,
+      maxW: 5,
+      cacheConfig: { cacheMode: "memory" },
+    });
+
+    await plugin.preprocess?.(mdast as any, {});
+
+    const svgImgNode = (mdast.children[0] as any).children[0];
+    expect(svgImgNode.data.naturalTransformation).toEqual({
+      width: 1600,
+      height: 400,
+    });
+    expect(svgImgNode.data.transformation.width).toBeCloseTo(480, 1);
+    expect(svgImgNode.data.transformation.height).toBeCloseTo(120, 1);
+
+    const hintedNode = (mdast.children[1] as any).children[0];
+    expect(hintedNode.data.transformation).toEqual({ width: 400, height: 200 });
+  });
 });

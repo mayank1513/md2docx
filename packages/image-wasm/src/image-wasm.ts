@@ -8,7 +8,11 @@ import {
 } from "@m2d/image";
 import { getImageMimeType } from "@m2d/image/utils";
 import type { IImageOptions } from "docx";
-import { decodeBase64DataUrl, parseRasterDimensions } from "./raster-utils";
+import {
+  decodeBase64DataUrl,
+  fitImageDimensions,
+  parseRasterDimensions,
+} from "./raster-utils";
 
 const SUPPORTED_DOCX_RASTER_TYPES = new Set([
   "png",
@@ -89,7 +93,8 @@ const DEFAULT_WASM_CDN_URL =
 const DEFAULT_FONT_CDN_URL =
   "https://cdn.jsdelivr.net/npm/roboto-font@0.1.0/fonts/Roboto/roboto-regular-webfont.ttf";
 
-let cachedInitPromise: Promise<ResvgWasmModule> | null = null;
+let cachedModulePromise: Promise<ResvgWasmModule> | null = null;
+let wasmInitPromise: Promise<void> | null = null;
 let cachedDefaultFontPromise: Promise<Uint8Array[]> | null = null;
 
 const getDefaultFontBuffers = async (
@@ -106,51 +111,56 @@ const getDefaultFontBuffers = async (
         return res.arrayBuffer();
       })
       .then((buf) => [new Uint8Array(buf)])
-      .catch(() => []);
+      .catch(() => {
+        cachedDefaultFontPromise = null;
+        return [];
+      });
   }
   const buffers = await cachedDefaultFontPromise;
   return buffers.length > 0 ? buffers : undefined;
 };
 
-const getInitializedResvg = (
+const initResvgModule = (
+  mod: ResvgWasmModule,
+  wasmInput: unknown,
+): Promise<void> =>
+  mod.initWasm(wasmInput).catch((err) => {
+    if (!String(err).toLowerCase().includes("already initialized")) {
+      throw err;
+    }
+  });
+
+const getInitializedResvg = async (
   options: IImageWasmPluginOptions,
 ): Promise<ResvgWasmModule> => {
   if (options.resvg) {
-    if (options.skipInit) return Promise.resolve(options.resvg);
-    return options.resvg
-      .initWasm(options.wasm)
-      .catch((err) => {
-        if (!String(err).toLowerCase().includes("already initialized")) {
-          throw err;
-        }
-      })
-      .then(() => options.resvg as ResvgWasmModule);
+    if (!options.skipInit) {
+      await initResvgModule(options.resvg, options.wasm);
+    }
+    return options.resvg;
   }
 
-  if (!cachedInitPromise) {
-    cachedInitPromise = (async () => {
-      const mod = (await import(
-        "@resvg/resvg-wasm"
-      )) as unknown as ResvgWasmModule;
-      if (!options.skipInit) {
-        const wasmInput =
-          options.wasm ??
-          (typeof fetch === "function"
-            ? fetch(DEFAULT_WASM_CDN_URL)
-            : undefined);
-        try {
-          await mod.initWasm(wasmInput);
-        } catch (err) {
-          if (!String(err).toLowerCase().includes("already initialized")) {
-            cachedInitPromise = null;
-            throw err;
-          }
-        }
-      }
-      return mod;
-    })();
+  if (!cachedModulePromise) {
+    cachedModulePromise = import(
+      "@resvg/resvg-wasm"
+    ) as unknown as Promise<ResvgWasmModule>;
   }
-  return cachedInitPromise;
+  const mod = await cachedModulePromise;
+
+  if (!options.skipInit) {
+    if (!wasmInitPromise) {
+      const wasmInput =
+        options.wasm ??
+        (typeof fetch === "function" ? fetch(DEFAULT_WASM_CDN_URL) : undefined);
+      wasmInitPromise = initResvgModule(mod, wasmInput).catch((err) => {
+        wasmInitPromise = null;
+        throw err;
+      });
+    }
+    await wasmInitPromise;
+  }
+
+  return mod;
 };
 
 /**
@@ -225,6 +235,21 @@ const toDocxType = (
   return undefined;
 };
 
+const extractInlineSvgDataUrl = (src: string): string | undefined => {
+  const commaIdx = src.indexOf(",");
+  if (commaIdx === -1) return undefined;
+  const header = src.slice(0, commaIdx).toLowerCase();
+  if (!header.startsWith("data:image/svg+xml") || header.includes(";base64")) {
+    return undefined;
+  }
+  const payload = src.slice(commaIdx + 1);
+  try {
+    return decodeURIComponent(payload);
+  } catch {
+    return payload;
+  }
+};
+
 /**
  * Universal WebAssembly image & SVG plugin for `@m2d/core` powered by `@resvg/resvg-wasm`.
  * Works across browsers, Edge Workers (Cloudflare, Vercel, Deno), and Node.js without `sharp` or DOM Canvas.
@@ -251,6 +276,8 @@ export const wasmImagePlugin: (options?: IImageWasmPluginOptions) => IPlugin = (
     useWorker: false,
     imageResolver: async (src, resolvedOpts, node) => {
       try {
+        let imgOptions: IImageOptions;
+
         if (node?.type === "svg") {
           const svgNode = node as SVG;
           const raw =
@@ -263,79 +290,102 @@ export const wasmImagePlugin: (options?: IImageWasmPluginOptions) => IPlugin = (
             scale: resolvedOpts.scale,
             quality: resolvedOpts.quality,
           });
-          return {
+          imgOptions = {
             type: "png",
             data,
             transformation: { width, height },
           };
-        }
-
-        if (src.startsWith("data:")) {
-          const decoded = decodeBase64DataUrl(src);
-          if (!decoded) throw new Error("Unsupported data URL format");
-          if (decoded.mimeType === "svg") {
-            const svgText = new TextDecoder().decode(decoded.bytes);
+        } else if (src.startsWith("data:")) {
+          const inlineSvg = extractInlineSvgDataUrl(src);
+          if (inlineSvg !== undefined) {
+            const { data, width, height } = await svgRasterizer(inlineSvg, {
+              format: "png",
+              scale: resolvedOpts.scale,
+              quality: resolvedOpts.quality,
+            });
+            imgOptions = {
+              type: "png",
+              data,
+              transformation: { width, height },
+            };
+          } else {
+            const decoded = decodeBase64DataUrl(src);
+            if (!decoded) throw new Error("Unsupported data URL format");
+            if (decoded.mimeType === "svg") {
+              const svgText = new TextDecoder().decode(decoded.bytes);
+              const { data, width, height } = await svgRasterizer(svgText, {
+                format: "png",
+                scale: resolvedOpts.scale,
+                quality: resolvedOpts.quality,
+              });
+              imgOptions = {
+                type: "png",
+                data,
+                transformation: { width, height },
+              };
+            } else {
+              const docxType = toDocxType(decoded.mimeType);
+              if (!docxType) {
+                throw new Error(
+                  `Unsupported raster format "${decoded.mimeType}" in headless WASM mode`,
+                );
+              }
+              const dims = parseRasterDimensions(decoded.bytes) ?? {
+                width: 300,
+                height: 150,
+              };
+              const arrayBuffer = decoded.bytes.buffer.slice(
+                decoded.bytes.byteOffset,
+                decoded.bytes.byteOffset + decoded.bytes.byteLength,
+              ) as ArrayBuffer;
+              imgOptions = {
+                type: docxType,
+                data: arrayBuffer,
+                transformation: dims,
+              };
+            }
+          }
+        } else {
+          const response = await fetch(src);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} fetching image: ${src}`);
+          }
+          if (
+            /(svg|xml)/.test(response.headers.get("content-type") ?? "") ||
+            src.endsWith(".svg")
+          ) {
+            const svgText = await response.text();
             const { data, width, height } = await svgRasterizer(svgText, {
               format: "png",
               scale: resolvedOpts.scale,
               quality: resolvedOpts.quality,
             });
-            return { type: "png", data, transformation: { width, height } };
+            imgOptions = {
+              type: "png",
+              data,
+              transformation: { width, height },
+            };
+          } else {
+            const arrayBuffer = await response.arrayBuffer();
+            const detected = getImageMimeType(arrayBuffer) ?? "png";
+            if (!SUPPORTED_DOCX_RASTER_TYPES.has(detected)) {
+              throw new Error(
+                `Unsupported raster format "${detected}" in headless WASM mode`,
+              );
+            }
+            const dims = parseRasterDimensions(arrayBuffer) ?? {
+              width: 300,
+              height: 150,
+            };
+            imgOptions = {
+              type: detected,
+              data: arrayBuffer,
+              transformation: dims,
+            } satisfies IImageOptions;
           }
-          const docxType = toDocxType(decoded.mimeType);
-          if (!docxType) {
-            throw new Error(
-              `Unsupported raster format "${decoded.mimeType}" in headless WASM mode`,
-            );
-          }
-          const dims = parseRasterDimensions(decoded.bytes) ?? {
-            width: 300,
-            height: 150,
-          };
-          const arrayBuffer = decoded.bytes.buffer.slice(
-            decoded.bytes.byteOffset,
-            decoded.bytes.byteOffset + decoded.bytes.byteLength,
-          ) as ArrayBuffer;
-          return {
-            type: docxType,
-            data: arrayBuffer,
-            transformation: dims,
-          };
         }
 
-        const response = await fetch(src);
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} fetching image: ${src}`);
-        }
-        if (
-          /(svg|xml)/.test(response.headers.get("content-type") ?? "") ||
-          src.endsWith(".svg")
-        ) {
-          const svgText = await response.text();
-          const { data, width, height } = await svgRasterizer(svgText, {
-            format: "png",
-            scale: resolvedOpts.scale,
-            quality: resolvedOpts.quality,
-          });
-          return { type: "png", data, transformation: { width, height } };
-        }
-
-        const arrayBuffer = await response.arrayBuffer();
-        const detected = getImageMimeType(arrayBuffer) ?? "png";
-        if (!SUPPORTED_DOCX_RASTER_TYPES.has(detected)) {
-          throw new Error(
-            `Unsupported raster format "${detected}" in headless WASM mode`,
-          );
-        }
-        const dims = parseRasterDimensions(arrayBuffer) ?? {
-          width: 300,
-          height: 150,
-        };
-        return {
-          type: detected,
-          data: arrayBuffer,
-          transformation: dims,
-        } satisfies IImageOptions;
+        return fitImageDimensions(imgOptions, resolvedOpts, node);
       } catch (error) {
         if (resolvedOpts.errorMode === "throw") throw error;
         const errData: ImageErrorData = {
