@@ -10,7 +10,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, it, vi } from "vitest";
-import { imagePlugin } from "../src";
+import { imagePlugin, type SvgRasterizer } from "../src";
 import { getImageMimeType, getPlaceHolderImage } from "../src/utils";
 
 const markdown = fs.readFileSync(
@@ -199,5 +199,91 @@ describe.concurrent("toDocx", () => {
     expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
       PageOrientation.LANDSCAPE,
     );
+  });
+
+  it("supports custom svgRasterizer without mutating scale on gantt diagrams", async ({
+    expect,
+  }) => {
+    const svgRasterizer = vi.fn<SvgRasterizer>(async () => ({
+      data: new ArrayBuffer(16),
+      width: 400,
+      height: 200,
+    }));
+
+    const mdast = {
+      type: "root",
+      children: [
+        {
+          type: "svg",
+          value: Promise.resolve({
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200"/></svg>',
+            diagramType: "gantt",
+          }),
+        },
+      ],
+    };
+
+    const plugin = imagePlugin({
+      scale: 3,
+      svgRasterizer,
+      cacheConfig: { cacheMode: "memory" },
+    });
+    await plugin.preprocess?.(mdast as any, {});
+
+    expect(svgRasterizer).toHaveBeenCalledTimes(1);
+    expect(svgRasterizer.mock.calls[0]?.[1]).toMatchObject({
+      format: "png",
+      scale: 3,
+    });
+    expect((mdast.children[0] as any).data?.transformation).toEqual({
+      width: 400,
+      height: 200,
+    });
+  });
+
+  it("expands wide gantt svg to 9in landscape printable width when autoLayout rotates it", async ({
+    expect,
+  }) => {
+    const svgRasterizer = vi.fn<SvgRasterizer>(async () => ({
+      data: new ArrayBuffer(16),
+      width: 784,
+      height: 180,
+    }));
+
+    const mdast = {
+      type: "root",
+      children: [
+        {
+          type: "svg",
+          value: Promise.resolve({
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 180" width="100%" height="180"><rect width="784" height="180"/></svg>',
+            diagramType: "gantt",
+          }),
+        },
+      ],
+    };
+
+    const plugin = imagePlugin({
+      scale: 3,
+      svgRasterizer,
+      cacheConfig: { cacheMode: "memory" },
+    });
+    await plugin.preprocess?.(
+      mdast as any,
+      {},
+      {},
+      {
+        enabled: true,
+        autoRotate: true,
+      },
+    );
+
+    expect(mdast.children[0]?.type).toBe("section");
+    const sectionNode = mdast.children[0] as any;
+    expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
+      PageOrientation.LANDSCAPE,
+    );
+    const svgNode = sectionNode.children[0];
+    expect(svgNode.data?.transformation?.width).toBeCloseTo(9.0 * 96, 1);
   });
 });
