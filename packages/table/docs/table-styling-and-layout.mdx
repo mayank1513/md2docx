@@ -91,3 +91,22 @@ const plugin = tablePlugin({
   },
 });
 ```
+
+---
+
+## Adaptive Auto-Layout (`layout`)
+
+Wide matrices or multi-column tables can overflow standard A4/Letter portrait margins. Enable `layout` (or pass global `autoLayout` to `toDocx`) to automatically scale cell font sizes down, rotate overflowing tables into a Landscape `SectionNode`, or step up to A3:
+
+```typescript
+const plugin = tablePlugin({
+  layout: {
+    enabled: true,
+    autoScaleFont: { minScale: 0.75 },
+    autoRotate: true,
+    autoResize: true,
+  },
+});
+```
+
+Plugin-level `layout` options are deeply merged over root `autoLayout` from `toDocx` (including `{ enabled: false }` to opt out for tables).
