@@ -372,6 +372,61 @@ const parseImageSizeHints = (
 };
 
 /**
+ * Applies Markdown/node size hints, preserves aspect ratio, enforces `maxW`/`maxH`,
+ * and records `naturalTransformation` for adaptive auto-layout.
+ */
+export const fitImageDimensions = (
+  imgOptions: IImageOptions,
+  options: Pick<IDefaultImagePluginOptions, "maxW" | "maxH" | "dpi">,
+  node?: Image | SVG,
+): IImageOptions => {
+  const { width: origW, height: origH } =
+    (
+      imgOptions as IImageOptions & {
+        naturalTransformation?: { width: number; height: number };
+      }
+    ).naturalTransformation ?? imgOptions.transformation;
+  const nodeData = (node as Image)?.data ?? {};
+  const sizeHints = parseImageSizeHints(node);
+  let width = nodeData.width ?? sizeHints.width;
+  let height = nodeData.height ?? sizeHints.height;
+
+  /* v8 ignore start */
+  if (width && !height) {
+    height = (origH * width) / origW;
+  } else if (!width && height) {
+    width = (origW * height) / origH;
+  } else if (!width && !height) {
+    width = origW;
+    height = origH;
+  }
+  /* v8 ignore end */
+
+  const scale = Math.min(
+    // skipcq: JS-0339
+    (options.maxW * options.dpi) / width!,
+    // skipcq: JS-0339
+    (options.maxH * options.dpi) / height!,
+    1,
+  );
+
+  // @ts-expect-error -- mutating transformation
+  imgOptions.transformation = {
+    width: width! * scale,
+    height: height! * scale,
+  };
+  (
+    imgOptions as IImageOptions & {
+      naturalTransformation?: { width: number; height: number };
+    }
+  ).naturalTransformation = {
+    width: width!,
+    height: height!,
+  };
+  return imgOptions;
+};
+
+/**
  * The default image resolver.
  * Detects source type and invokes the correct handler (SVG, base64, remote).
  * Computes final dimensions while respecting maxW/maxH and DPI.
@@ -384,52 +439,7 @@ const defaultImageResolver: ImageResolver = async (src, options, node) => {
         ? handleDataUrls(src, options)
         : handleNonDataUrls(src, options));
 
-    const { width: origW, height: origH } =
-      (
-        imgOptions as IImageOptions & {
-          naturalTransformation?: { width: number; height: number };
-        }
-      ).naturalTransformation ?? imgOptions.transformation;
-    const nodeData = (node as Image)?.data ?? {};
-    const sizeHints = parseImageSizeHints(node);
-    let width = nodeData.width ?? sizeHints.width;
-    let height = nodeData.height ?? sizeHints.height;
-
-    /* v8 ignore start */
-    // Fill in missing dimensions using aspect ratio
-    if (width && !height) {
-      height = (origH * width) / origW;
-    } else if (!width && height) {
-      width = (origW * height) / origH;
-    } else if (!width && !height) {
-      width = origW;
-      height = origH;
-    }
-    /* v8 ignore end */
-
-    // Enforce maxW/maxH constraints using DPI
-    const scale = Math.min(
-      // skipcq: JS-0339
-      (options.maxW * options.dpi) / width!,
-      // skipcq: JS-0339
-      (options.maxH * options.dpi) / height!,
-      1,
-    );
-
-    // @ts-expect-error -- mutating transformation
-    imgOptions.transformation = {
-      width: width! * scale,
-      height: height! * scale,
-    };
-    (
-      imgOptions as IImageOptions & {
-        naturalTransformation?: { width: number; height: number };
-      }
-    ).naturalTransformation = {
-      width: width!,
-      height: height!,
-    };
-    return imgOptions;
+    return fitImageDimensions(imgOptions, options, node);
   } catch (error) {
     if (options.errorMode === "throw") {
       throw error;
