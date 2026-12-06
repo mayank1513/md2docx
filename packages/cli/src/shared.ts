@@ -225,18 +225,20 @@ export const toDocxFile = async (options: ToDocxFileOptions): Promise<void> => {
 
   const finalDocxProps: IDocxProps = {
     ...docxProps,
-    ...(config.plugins?.length > 0 ? { plugins: config.plugins } : {}),
   };
 
   const sectionProps: ISectionProps = {
     ...config.sectionProps,
   };
 
+  const pluginProps =
+    config.plugins?.length > 0
+      ? { ...config.pluginProps, plugins: config.plugins }
+      : config.pluginProps;
+
   if (effectiveLogLevel === "debug") {
-    if (finalDocxProps.plugins && finalDocxProps.plugins.length > 0) {
-      logger.debug(
-        `Registered ${finalDocxProps.plugins.length} custom AST plugin(s)`,
-      );
+    if (config.plugins?.length > 0) {
+      logger.debug(`Registered ${config.plugins.length} custom AST plugin(s)`);
     }
     logger.debug("Compiling Markdown AST to DOCX via @m2d/remark-docx-node...");
   }
@@ -286,7 +288,7 @@ export const toDocxFile = async (options: ToDocxFileOptions): Promise<void> => {
         outputType: "nodebuffer",
         docxProps: finalDocxProps,
         sectionProps,
-        pluginProps: config.pluginProps,
+        pluginProps,
         frontmatter: markdown,
       });
     } else {
@@ -295,7 +297,7 @@ export const toDocxFile = async (options: ToDocxFileOptions): Promise<void> => {
         finalDocxProps,
         sectionProps,
         "nodebuffer",
-        config.pluginProps,
+        pluginProps,
       );
     }
   } catch (err) {
