@@ -115,7 +115,7 @@ const getServerPlugins = async (
 const generateDocxResponse = async (
   markdown: string,
   filename: string,
-  fileProps: Parameters<typeof toDocx>[1] = {},
+  fileProps: NonNullable<Parameters<typeof toDocx>[1]>["docxProps"] = {},
   pluginsConfig?: Record<string, boolean>,
   layoutOptions?: LayoutOptions,
   target = "md2docx",
@@ -157,9 +157,9 @@ const generateDocxResponse = async (
     if (pluginsConfig?.image === false) pluginProps.image = false;
     if (pluginsConfig?.emoji === false) pluginProps.emoji = false;
 
-    const docxProps = customPlugins
-      ? { ...fileProps, plugins: customPlugins }
-      : fileProps;
+    if (customPlugins) {
+      pluginProps.plugins = customPlugins;
+    }
 
     const processor = unified()
       .use(remarkParse)
@@ -167,27 +167,23 @@ const generateDocxResponse = async (
       .use(remarkMath)
       .use(remarkFrontmatter)
       .use(remarkSection)
-      .use(remarkDocxNode, "arraybuffer", docxProps, undefined, pluginProps);
+      .use(remarkDocxNode, "arraybuffer", fileProps, undefined, pluginProps);
 
     const res = await processor.process(markdown);
     buffer = await res.result;
   } else {
     // target === "mdast2docx"
     const mdast = docxProcessor.runSync(docxProcessor.parse(markdown)) as Root;
-    buffer = await toDocx(
-      mdast,
-      {
-        ...fileProps,
-        plugins: (await getServerPlugins(
-          pluginsConfig,
-          layoutOptions,
-          codeEngine,
-          // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-        )) as any,
-      },
-      undefined,
-      "arraybuffer",
-    );
+    buffer = await toDocx(mdast, {
+      docxProps: fileProps,
+      plugins: (await getServerPlugins(
+        pluginsConfig,
+        layoutOptions,
+        codeEngine,
+        // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
+      )) as any,
+      outputType: "arraybuffer",
+    });
   }
 
   const renderTimeMs = Math.round(performance.now() - start);

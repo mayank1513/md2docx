@@ -185,23 +185,21 @@ export const MultiSectionDemo = () => {
       };
 
       // 2. Compile all sections into a single unified Word document via toDocx
-      const blob = (await toDocx(
-        unifiedAst,
-        {
+      const blob = (await toDocx(unifiedAst, {
+        docxProps: {
           title: docTitle,
           creator: "md2docx Multi-AST Compiler",
-          plugins: [
-            tablePlugin(),
-            mathPlugin(),
-            listPlugin(),
-            htmlPlugin(),
-            emojiPlugin(),
-            // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-          ] as any,
         },
-        undefined,
-        "blob",
-      )) as Blob;
+        plugins: [
+          tablePlugin(),
+          mathPlugin(),
+          listPlugin(),
+          htmlPlugin(),
+          emojiPlugin(),
+          // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
+        ] as any,
+        outputType: "blob",
+      })) as Blob;
 
       setDocxBlob(blob);
       setCompileTimeMs(Math.round(performance.now() - start));

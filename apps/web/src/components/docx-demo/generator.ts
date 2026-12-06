@@ -142,7 +142,6 @@ export const generateDocxBlob = async ({
   const docxProps = {
     title,
     creator: creator ?? `${target} Browser Engine`,
-    ...(autoLayout ? { autoLayout } : {}),
   };
 
   if (target === "md2docx" || target === "remark-docx") {
@@ -155,15 +154,13 @@ export const generateDocxBlob = async ({
 
     // Handle code engine:
     // If code is disabled, pass false in pluginProps.
-    // If non-default engine (lowlight or shiki), disable built-in code and pass the engine via sectionProps.plugins
-    // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-    let customPlugins: Array<any> | undefined;
+    // If non-default engine (lowlight or shiki), disable built-in code and pass the engine via pluginProps.plugins
     if (enabledPlugins?.code === false) {
       pluginProps.code = false;
     } else if (codeEngine !== "code") {
       pluginProps.code = false;
       const activeCodePlugin = await resolveCodePlugin(codeEngine);
-      customPlugins = [activeCodePlugin];
+      pluginProps.plugins = [activeCodePlugin];
     }
 
     if (enabledPlugins?.mermaid === false) pluginProps.mermaid = false;
@@ -181,15 +178,12 @@ export const generateDocxBlob = async ({
     if (enabledPlugins?.list === false) pluginProps.list = false;
     if (enabledPlugins?.math === false) pluginProps.math = false;
     if (enabledPlugins?.emoji === false) pluginProps.emoji = false;
-
-    const finalDocxProps = customPlugins
-      ? { ...docxProps, plugins: customPlugins }
-      : docxProps;
+    if (autoLayout) pluginProps.autoLayout = autoLayout;
 
     if (target === "md2docx") {
       return (await md2docx(
         markdown,
-        finalDocxProps,
+        docxProps,
         undefined,
         "blob",
         pluginProps,
@@ -202,7 +196,7 @@ export const generateDocxBlob = async ({
       .use(remarkMath)
       .use(remarkFrontmatter)
       .use(remarkSection)
-      .use(remarkDocx, "blob", finalDocxProps, undefined, pluginProps);
+      .use(remarkDocx, "blob", docxProps, undefined, pluginProps);
     const res = await processor.process(markdown);
     return (await res.result) as Blob;
   }
@@ -221,11 +215,12 @@ export const generateDocxBlob = async ({
     .use(remarkFrontmatter)
     .use(remarkSection);
   const ast = processor.runSync(processor.parse(markdown)) as Root;
-  return (await toDocx(
-    ast,
+  const { autoLayout: _autoLayout, ...pureDocxProps } = docxProps;
+  return (await toDocx(ast, {
+    docxProps: pureDocxProps,
     // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-    { ...docxProps, plugins: plugins as any },
-    undefined,
-    "blob",
-  )) as Blob;
+    plugins: plugins as any,
+    autoLayout,
+    outputType: "blob",
+  })) as Blob;
 };

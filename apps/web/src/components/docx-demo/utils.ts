@@ -195,16 +195,13 @@ const mdast = unified()
   .parse(markdown);
 ${preInit}
 ${outComment}
-const ${outVar} = await toDocx(
-  mdast,
-  { title: "${outDocTitle}" },
-  {
-    plugins: [
-      ${invocations.join(",\n      ")}
-    ]
-  },
-  ${outFormat}
-);${saveCall}`;
+const ${outVar} = await toDocx(mdast, {
+  docxProps: { title: "${outDocTitle}" },
+  plugins: [
+    ${invocations.join(",\n    ")}
+  ],
+  outputType: ${outFormat},
+});${saveCall}`;
 };
 
 /**
