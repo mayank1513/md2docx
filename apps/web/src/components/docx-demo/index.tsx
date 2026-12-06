@@ -31,6 +31,8 @@ export const DocxDemo = () => {
     toggleInfoBox,
     codeEngine,
     setCodeEngine,
+    imageEngine,
+    setImageEngine,
     enabledPlugins,
     togglePlugin,
     setAllPlugins,
@@ -39,7 +41,8 @@ export const DocxDemo = () => {
     serverLoading,
     timing,
     errorMsg,
-    cacheCleared,
+    enableIdbCache,
+    setEnableIdbCache,
     handleClearCache,
     handleResetText,
     handleExportDocx,
@@ -75,10 +78,12 @@ export const DocxDemo = () => {
           enabledPlugins={enabledPlugins}
           activePluginCount={activePluginCount}
           codeEngine={codeEngine}
+          imageEngine={imageEngine}
           coverPage={coverPage}
           infoBox={infoBox}
           onTogglePlugin={togglePlugin}
           onSelectCodeEngine={setCodeEngine}
+          onSelectImageEngine={setImageEngine}
           onSetAllPlugins={setAllPlugins}
           onToggleCoverPage={toggleCoverPage}
           onToggleInfoBox={toggleInfoBox}
@@ -92,7 +97,9 @@ export const DocxDemo = () => {
             isPresetActive={isPresetActive}
             loadingSample={loadingSample}
             viewMode={viewMode}
-            cacheCleared={cacheCleared}
+            cacheRefreshTrigger={liveBlob}
+            enableIdbCache={enableIdbCache}
+            onToggleIdbCache={setEnableIdbCache}
             selectedTarget={selectedTarget}
             onSelectPreset={handleSelectPreset}
             onChangeViewMode={setViewMode}

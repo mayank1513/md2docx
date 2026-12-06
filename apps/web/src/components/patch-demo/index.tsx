@@ -270,10 +270,8 @@ export const PatchDemo = () => {
             end: activeDelimiters.end,
           },
           trimPlaceholders,
-          docxProps: {
-            // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-            plugins: plugins as any,
-          },
+          // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
+          plugins: plugins as any,
           patches,
         });
 

@@ -3,21 +3,24 @@ import {
   Check,
   Code2,
   FileText,
+  ImageIcon,
   LayoutTemplate,
   Sparkles,
 } from "lucide-react";
 import { Badge } from "../ui/badge";
-import { AVAILABLE_PLUGINS, CODE_ENGINES } from "./constants";
-import type { CodeEngine, PluginId } from "./types";
+import { AVAILABLE_PLUGINS, CODE_ENGINES, IMAGE_ENGINES } from "./constants";
+import type { CodeEngine, ImageEngine, PluginId } from "./types";
 
 interface PluginPipelineProps {
   enabledPlugins: Record<PluginId, boolean>;
   activePluginCount: number;
   codeEngine: CodeEngine;
+  imageEngine?: ImageEngine;
   coverPage: boolean;
   infoBox: boolean;
   onTogglePlugin: (id: PluginId) => void;
   onSelectCodeEngine: (engine: CodeEngine) => void;
+  onSelectImageEngine?: (engine: ImageEngine) => void;
   onSetAllPlugins: (enable: boolean) => void;
   onToggleCoverPage: () => void;
   onToggleInfoBox: () => void;
@@ -31,10 +34,12 @@ export const PluginPipeline = ({
   enabledPlugins,
   activePluginCount,
   codeEngine,
+  imageEngine = "worker",
   coverPage,
   infoBox,
   onTogglePlugin,
   onSelectCodeEngine,
+  onSelectImageEngine,
   onSetAllPlugins,
   onToggleCoverPage,
   onToggleInfoBox,
@@ -80,7 +85,9 @@ export const PluginPipeline = ({
           const engineMeta =
             plugin.id === "code"
               ? CODE_ENGINES.find((e) => e.id === codeEngine)
-              : null;
+              : plugin.id === "image"
+                ? IMAGE_ENGINES.find((e) => e.id === imageEngine)
+                : null;
           const displayName = engineMeta?.badge || plugin.name;
           const displayDesc = engineMeta?.desc || plugin.desc;
           return (
@@ -154,6 +161,38 @@ export const PluginPipeline = ({
                 title={engine.desc}
               >
                 {engine.name} ({engine.badge})
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Image & SVG Rasterization Engine sub-bar */}
+      {enabledPlugins.image && onSelectImageEngine && (
+        <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <ImageIcon className="w-3.5 h-3.5 text-primary" />
+            <span className="font-semibold text-foreground">
+              Graphics & SVG Rasterizer:
+            </span>
+            <span className="hidden sm:inline">
+              Choose Worker OffscreenCanvas, Main-Thread Canvas, or Rust WASM
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 bg-muted/50 p-0.5 rounded-lg border border-border/60">
+            {IMAGE_ENGINES.map((engine) => (
+              <button
+                key={engine.id}
+                type="button"
+                onClick={() => onSelectImageEngine(engine.id)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                  imageEngine === engine.id
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+                title={engine.desc}
+              >
+                {engine.name}
               </button>
             ))}
           </div>

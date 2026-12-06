@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type {
   CodeEngineOption,
+  ImageEngineOption,
   PluginDefinition,
   PluginId,
   TargetOption,
@@ -460,6 +461,30 @@ export const CODE_ENGINES: CodeEngineOption[] = [
     badge: "@m2d/code-shiki",
     pkg: "@m2d/code-shiki",
     desc: "VS Code TextMate high-fidelity grammar engine",
+  },
+];
+
+export const IMAGE_ENGINES: ImageEngineOption[] = [
+  {
+    id: "worker",
+    name: "OffscreenCanvas Worker",
+    badge: "@m2d/image (Worker)",
+    pkg: "@m2d/image",
+    desc: "Non-blocking Web Worker OffscreenCanvas with 4096px clamping",
+  },
+  {
+    id: "main",
+    name: "Main-Thread Canvas",
+    badge: "@m2d/image (Main)",
+    pkg: "@m2d/image",
+    desc: "Synchronous HTML5 Canvas fallback (blocks UI on heavy SVG batches)",
+  },
+  {
+    id: "wasm",
+    name: "Resvg WASM",
+    badge: "@m2d/image-wasm",
+    pkg: "@m2d/image-wasm",
+    desc: "Deterministic Rust resvg-wasm SVG rasterizer + Canvas fallback",
   },
 ];
 

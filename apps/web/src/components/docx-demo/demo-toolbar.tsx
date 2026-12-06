@@ -8,10 +8,10 @@ import {
   RotateCcw,
   ShieldCheck,
   Sliders,
-  Trash2,
 } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { CachePill } from "./cache-pill";
 import { PRESETS, TARGETS } from "./constants";
 import type { PresetId, TargetId, ViewMode } from "./types";
 
@@ -20,7 +20,9 @@ interface DemoToolbarProps {
   isPresetActive: boolean;
   loadingSample: boolean;
   viewMode: ViewMode;
-  cacheCleared: boolean;
+  cacheRefreshTrigger?: unknown;
+  enableIdbCache?: boolean;
+  onToggleIdbCache?: (enabled: boolean) => void;
   selectedTarget: TargetId;
   onSelectPreset: (id: PresetId) => void;
   onChangeViewMode: (mode: ViewMode) => void;
@@ -34,7 +36,9 @@ export const DemoToolbar = ({
   isPresetActive,
   loadingSample,
   viewMode,
-  cacheCleared,
+  cacheRefreshTrigger,
+  enableIdbCache,
+  onToggleIdbCache,
   selectedTarget,
   onSelectPreset,
   onChangeViewMode,
@@ -244,26 +248,12 @@ export const DemoToolbar = ({
             <RotateCcw className="w-3.5 h-3.5" />
           </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onClearCache}
-            className="h-7 px-2 gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-            title={
-              cacheCleared
-                ? "Cache Cleared!"
-                : "Clear browser IndexedDB diagram/image cache"
-            }
-          >
-            <Trash2
-              className={`w-3.5 h-3.5 ${cacheCleared ? "text-emerald-500" : ""}`}
-            />
-            {cacheCleared && (
-              <span className="text-[11px] text-emerald-500 font-medium">
-                Cleared!
-              </span>
-            )}
-          </Button>
+          <CachePill
+            refreshTrigger={cacheRefreshTrigger}
+            enableIdbCache={enableIdbCache}
+            onToggleIdbCache={onToggleIdbCache}
+            onCacheCleared={onClearCache}
+          />
         </div>
       </div>
     </div>
