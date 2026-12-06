@@ -1,7 +1,7 @@
 ---
 "@m2d/core": major
 "@m2d/mdast": major
-"@m2d/remark-section": minor
+"@m2d/remark-section": major
 "@m2d/patch": major
 "@m2d/remark-docx": major
 "@m2d/remark-docx-node": major
