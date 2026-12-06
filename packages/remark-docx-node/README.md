@@ -55,6 +55,11 @@ $ npm install @m2d/remark-docx-node docx unified remark-parse remark-gfm
 $ yarn add @m2d/remark-docx-node docx unified remark-parse remark-gfm
 ```
 
+> **Peer Dependencies Note:** `@m2d/remark-docx-node` includes [`@m2d/image-node`](https://www.npmjs.com/package/@m2d/image-node), which declares [`sharp`](https://www.npmjs.com/package/sharp) as a `peerDependency` so you can match your Node/container ABI and upgrade independently:
+> ```bash
+> $ pnpm add sharp
+> ```
+
 ---
 
 ## 🚀 Quick Start

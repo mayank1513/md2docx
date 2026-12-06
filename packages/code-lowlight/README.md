@@ -79,19 +79,15 @@ server.listen(3000);
 
 const ast = unified().use(remarkParse).parse(markdown);
 
-const docxBlob = await toDocx(
-  ast,
-  {},
-  {
-    plugins: [
-      codeLowlightPlugin({
-        theme: "github-dark",
-        lineNumbers: true,
-      }),
-    ],
-  },
-  "blob",
-);
+const docxBlob = await toDocx(ast, {
+  plugins: [
+    codeLowlightPlugin({
+      theme: "github-dark",
+      lineNumbers: true,
+    }),
+  ],
+  outputType: "blob",
+});
 ```
 
 ---

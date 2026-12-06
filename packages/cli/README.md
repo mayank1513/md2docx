@@ -54,6 +54,8 @@ $ npm install -g @m2d/cli
 $ pnpm add @m2d/cli
 ```
 
+> **Peer Dependencies Note:** `@m2d/cli` uses [`@m2d/remark-docx-node`](https://www.npmjs.com/package/@m2d/remark-docx-node) and [`@m2d/image-node`](https://www.npmjs.com/package/@m2d/image-node), which declare [`sharp`](https://www.npmjs.com/package/sharp) as a `peerDependency` for native image/SVG rasterization. If your package manager doesn't auto-install peers, add `sharp` alongside `@m2d/cli`.
+
 ---
 
 ## 🚀 CLI Usage

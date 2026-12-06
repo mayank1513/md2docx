@@ -51,6 +51,11 @@ $ npm install @m2d/remark-docx docx unified remark-parse remark-gfm
 $ yarn add @m2d/remark-docx docx unified remark-parse remark-gfm
 ```
 
+> **Peer Dependencies Note:** `@m2d/remark-docx` includes [`@m2d/mermaid`](https://www.npmjs.com/package/@m2d/mermaid), which declares [`mermaid`](https://www.npmjs.com/package/mermaid) as a `peerDependency` for independent upgrades. Install `mermaid` in your project if you render Mermaid diagrams:
+> ```bash
+> $ pnpm add mermaid
+> ```
+
 ---
 
 ## 🚀 Quick Start

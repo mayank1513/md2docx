@@ -41,9 +41,12 @@ pnpm add @m2d/md2docx
 # or npm
 npm install @m2d/md2docx
 
+```bash
 # or yarn
 yarn add @m2d/md2docx
 ```
+
+> **Peer Dependencies Note:** `@m2d/md2docx` includes [`@m2d/remark-docx`](https://www.npmjs.com/package/@m2d/remark-docx) and [`@m2d/mermaid`](https://www.npmjs.com/package/@m2d/mermaid), which declare [`mermaid`](https://www.npmjs.com/package/mermaid) as a `peerDependency` for independent upgrades. Install `mermaid` if your app renders Mermaid diagrams.
 
 ---
 
@@ -83,10 +86,10 @@ md2docx(
 | Param                 | Description                                                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `md`                  | Markdown string input.                                                                                              |
-| `docxProps`           | Passed directly to `@m2d/core` → document metadata (`title`, `creator`), `styles`, and `plugins`.                   |
+| `docxProps`           | Passed directly to `@m2d/core` → pure `docx.Document` metadata (`title`, `creator`), `styles`, and `numbering`.     |
 | `defaultSectionProps` | Defaults for sections — page size, margins, orientation, `headerAst` / `footerAst` (including `false` to suppress). |
 | `outputType`          | `"blob"` (browser default) — or `"buffer"`, `"base64"`, `"stream"`.                                                 |
-| `pluginProps`         | Optional config passed to specific `@m2d/*` plugins.                                                                |
+| `pluginProps`         | Optional config passed to specific `@m2d/*` plugins, plus custom `plugins` and `autoLayout`.                        |
 
 ---
 

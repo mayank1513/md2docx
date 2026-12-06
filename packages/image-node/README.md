@@ -67,23 +67,20 @@ graph TD
 
 const mdast = unified().use(remarkParse).parse(markdown);
 
-const docxBuffer = await toDocx(
-  mdast,
-  { title: "Server Document" },
-  {
-    plugins: [
-      mermaidNodePlugin(), // Generates SVG AST nodes
-      nodeImagePlugin({
-        // Rasterizes SVGs and resolves local/remote images
-        pathPrefix: "./public",
-        fallbackImageType: "png",
-        maxW: 6.5,
-        maxH: 9,
-      }),
-    ],
-  },
-  "buffer",
-);
+const docxBuffer = await toDocx(mdast, {
+  docxProps: { title: "Server Document" },
+  plugins: [
+    mermaidNodePlugin(), // Generates SVG AST nodes
+    nodeImagePlugin({
+      // Rasterizes SVGs and resolves local/remote images
+      pathPrefix: "./public",
+      fallbackImageType: "png",
+      maxW: 6.5,
+      maxH: 9,
+    }),
+  ],
+  outputType: "buffer",
+});
 ```
 
 > ⚠️ **Plugin Ordering**: When combining with diagram plugins like `@m2d/mermaid-node`, place `nodeImagePlugin()` **after** them in the `plugins` array.

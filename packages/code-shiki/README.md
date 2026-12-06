@@ -82,19 +82,15 @@ server.listen(8080);
 
 const ast = unified().use(remarkParse).parse(markdown);
 
-const docxBlob = await toDocx(
-  ast,
-  {},
-  {
-    plugins: [
-      codeShikiPlugin({
-        theme: "github-dark",
-        lineNumbers: true,
-      }),
-    ],
-  },
-  "blob",
-);
+const docxBlob = await toDocx(ast, {
+  plugins: [
+    codeShikiPlugin({
+      theme: "github-dark",
+      lineNumbers: true,
+    }),
+  ],
+  outputType: "blob",
+});
 ```
 
 ### Pre-Warmed Factory
@@ -109,7 +105,10 @@ const shikiPlugin = await createCodeShiki({
   langs: ["typescript", "python", "rust"],
 });
 
-const docxBlob = await toDocx(ast, {}, { plugins: [shikiPlugin] }, "blob");
+const docxBlob = await toDocx(ast, {
+  plugins: [shikiPlugin],
+  outputType: "blob",
+});
 ```
 
 ---

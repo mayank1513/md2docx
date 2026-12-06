@@ -30,6 +30,7 @@
 - 🛡️ **Configurable Error Policies**: Supports `"warn"`, `"silent"`, `"throw"`, and `"placeholder"` modes on image load or network failures.
 - 📊 **Diagram Code Fallbacks**: Automatically transforms failed Mermaid diagrams and raw SVGs into authentic Word code blocks with borders and Consolas styling.
 - 📂 **Collapsible Headings in Word**: Injects collapsible `H6` headings (Word `Heading 5`) above fallback code blocks without cluttering standard 1–3 level Tables of Contents.
+- 📐 **Adaptive Page Layout (`layout`)**: Opt-in automatic Landscape rotation and A3 page resizing for wide images/diagrams via `AutoLayoutOptions`.
 - 💾 **IndexedDB & Memory Caching**: Lock-free multi-tier caching prevents duplicate image fetches and canvas conversions.
 
 > 💡 **Looking for server-side (Node.js) image resolution?** Use [`@m2d/image-node`](https://npmjs.com/package/@m2d/image-node) powered by `sharp`.
@@ -78,16 +79,12 @@ graph TD
 
 const mdast = unified().use(remarkParse).parse(markdown);
 
-const docxBlob = await toDocx(
-  mdast,
-  {},
-  {
-    plugins: [
-      mermaidPlugin(), // Generates SVG nodes
-      imagePlugin(), // Converts images and diagram SVGs to DOCX ImageRuns
-    ],
-  },
-);
+const docxBlob = await toDocx(mdast, {
+  plugins: [
+    mermaidPlugin(), // Generates SVG nodes
+    imagePlugin(), // Converts images and diagram SVGs to DOCX ImageRuns
+  ],
+});
 ```
 
 > ⚠️ **Plugin Ordering**: When combining with diagram plugins like `@m2d/mermaid` or HTML plugins like `@m2d/html`, place `imagePlugin()` **after** them in the `plugins` array.

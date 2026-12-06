@@ -79,20 +79,16 @@ async function generate() {
 
 const ast = unified().use(remarkParse).parse(markdown);
 
-const docxBlob = await toDocx(
-  ast,
-  {},
-  {
-    plugins: [
-      codePlugin({
-        theme: "github-light",
-        lineNumbers: true,
-        fontFamily: "Consolas",
-      }),
-    ],
-  },
-  "blob",
-);
+const docxBlob = await toDocx(ast, {
+  plugins: [
+    codePlugin({
+      theme: "github-light",
+      lineNumbers: true,
+      fontFamily: "Consolas",
+    }),
+  ],
+  outputType: "blob",
+});
 ```
 
 ---

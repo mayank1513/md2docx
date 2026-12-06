@@ -24,7 +24,7 @@ Pass the theme name to `codePlugin`:
 import { toDocx } from "@m2d/core";
 import { codePlugin } from "@m2d/code";
 
-const docx = await toDocx(ast, {}, {
+const docx = await toDocx(ast, {
   plugins: [
     codePlugin({
       theme: "monokai",
