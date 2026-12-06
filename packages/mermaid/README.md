@@ -105,6 +105,34 @@ export interface IMermaidPluginOptions {
 
 ---
 
+## 📏 Controlling Diagram Dimensions (AI & Markdown Friendly)
+
+Authors and AI generators can specify explicit dimensions on any Mermaid fenced code block via the info-string `meta` metadata. `@m2d/mermaid` parses these hints and forwards them to downstream image plugins (`@m2d/image`, `@m2d/image-wasm`, `@m2d/image-node`):
+
+````markdown
+```mermaid width=500
+graph TD
+  A[Start] --> B[End]
+```
+
+```mermaid w=6in h=2.5in
+gantt
+  title Timeline
+  section Phase 1
+  Task A :a1, 2025-10-08, 3d
+```
+
+```mermaid {"width": 600, "height": 320}
+sequenceDiagram
+  Client->>Server: Request
+```
+````
+
+- **Supported formats**: `width=500`, `w=500 h=300`, `width=5.5in`, or JSON (`{"width": 600, "height": 320}` / `{"width": "6in"}`).
+- **Units**: Unitless numbers or `px` are treated as pixels; `in` is converted to pixels at 96 DPI. Providing only one dimension preserves the diagram's natural aspect ratio.
+
+---
+
 ## 📚 Deep Dive Guides
 
 - 📊 **[Diagram Syntax & Theming Guide](./docs/diagram-syntax-and-theming.mdx)**: Comprehensive list of supported diagram types and custom theme configurations.

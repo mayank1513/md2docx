@@ -152,8 +152,50 @@ export interface IImagePluginOptions {
   /** Cache configuration or sharing across instances */
   cache?: Record<string, Promise<unknown>>;
   maxAgeMinutes?: number; // default: 10080 (7 days)
+
+  /**
+   * Target font size in points for SVG diagrams to harmonize typography
+   * with Word body text (default: 9.5; pass false to disable).
+   */
+  targetFontSize?: number | false;
+
+  /** Offload SVG rasterization to an OffscreenCanvas Web Worker (default: true) */
+  useWorker?: boolean;
 }
 ```
+
+---
+
+## 📏 Controlling Image Dimensions (AI & Markdown Friendly)
+
+Both human authors and AI generators can specify explicit image dimensions directly in Markdown or HTML without custom plugins:
+
+### 1. Markdown Alt-Text Pipe Syntax (Obsidian-style)
+
+```markdown
+![Architecture Diagram|500](https://example.com/arch.png)
+![Architecture Diagram|500x300](https://example.com/arch.png)
+![Wide Chart|5.5in](https://example.com/chart.png)
+![Wide Chart|5.5inx2.5in](https://example.com/chart.png)
+```
+
+### 2. Markdown Title Attribute
+
+```markdown
+![Architecture Diagram](https://example.com/arch.png "width=500")
+![Architecture Diagram](https://example.com/arch.png "w=500 h=300")
+![Wide Chart](https://example.com/chart.png "width=5in height=2.5in")
+```
+
+### 3. HTML `<img>` Attributes
+
+```html
+<img src="https://example.com/arch.png" width="500" height="300" />
+```
+
+- **Units**: Unitless numbers or `px` are treated as pixels (at 96 DPI); `in` values are converted to pixels (`inches * 96`).
+- **Aspect Ratio**: Providing only `width` or only `height` automatically preserves the image's natural aspect ratio.
+- **Safety Clamping**: Final dimensions are clamped to `maxW` / `maxH` (or expanded up to `9.0in` printable width when `layout.autoRotate` rotates a wide panoramic diagram to Landscape).
 
 ---
 

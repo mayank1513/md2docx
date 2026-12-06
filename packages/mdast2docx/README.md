@@ -52,6 +52,7 @@ $ yarn add mdast2docx docx
 ```
 
 > **Peer Dependencies Note:** `mdast2docx` bundles [`@m2d/mermaid`](https://www.npmjs.com/package/@m2d/mermaid), which declares [`mermaid`](https://www.npmjs.com/package/mermaid) as a `peerDependency` so you can upgrade it independently. If you use Mermaid diagrams (or Node.js plugins like [`@m2d/image-node`](https://www.npmjs.com/package/@m2d/image-node) with [`sharp`](https://www.npmjs.com/package/sharp)), install those peers alongside `mdast2docx`:
+>
 > ```bash
 > $ pnpm add mermaid
 > ```

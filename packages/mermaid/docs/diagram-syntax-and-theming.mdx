@@ -56,3 +56,30 @@ const plugin = mermaidPlugin({
   },
 });
 ```
+
+---
+
+## Controlling Diagram Dimensions (AI & Markdown Friendly)
+
+You (or an AI assistant generating Markdown) can control the rendered size of any Mermaid diagram directly in the fenced code block's `meta` string using either `key=value` pairs or JSON:
+
+````markdown
+```mermaid width=500
+graph TD
+  A[Start] --> B[Finish]
+```
+
+```mermaid w=5.5in h=2.5in
+sequenceDiagram
+  Client->>Server: POST /api/docx
+  Server-->>Client: 200 OK
+```
+
+```mermaid {"width": 600, "height": 320}
+classDiagram
+  DocumentConverter o-- IPlugin
+```
+````
+
+- Unitless numbers and `px` values are interpreted as pixels; `in` values are converted at 96 DPI.
+- Specifying only `width` or only `height` automatically scales the other axis to preserve the diagram's aspect ratio, while `@m2d/image` still enforces `maxW` / `maxH` page bounds.
