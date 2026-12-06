@@ -1,4 +1,11 @@
-import type { ISectionProps, Parent, Root, RootContent } from "@m2d/core";
+import type {
+  AutoLayoutOptions,
+  ISectionProps,
+  Optional,
+  Parent,
+  Root,
+  RootContent,
+} from "@m2d/core";
 import { createInlineProcessor, toSections } from "@m2d/core/section";
 import {
   DEFAULT_DOCX_PROPS,
@@ -73,8 +80,12 @@ export interface PatchDocxOptions<T extends PatchDocumentOutputType = "blob"> {
   readonly outputType?: T;
   /** Default section/plugin options applied when compiling MDAST patches. */
   readonly sectionProps?: ISectionProps;
-  /** Global DOCX properties (styles, numbering, metadata) merged with plugin `root` hooks. */
+  /** Global DOCX properties (styles, numbering, metadata) merged with plugin `preprocess` hooks. */
   readonly docxProps?: IDocxProps;
+  /** Plugins to extend MDAST-to-DOCX patch compilation. */
+  readonly plugins?: Array<Optional<IPlugin>>;
+  /** Adaptive layout / auto-scaling configuration shared across plugins. */
+  readonly autoLayout?: AutoLayoutOptions;
   /** Preserve original formatting of replaced placeholder text (default: `true`). */
   readonly keepOriginalStyles?: boolean;
   /** Custom placeholder delimiters (default: `{{` and `}}`). */
@@ -120,17 +131,16 @@ const compileInlinePatch = async (
   footnoteDefinitions: FootnoteDefinitions,
   sectionProps: ISectionProps,
   docxProps: IDocxProps,
+  plugins: IPlugin[],
+  autoLayout?: AutoLayoutOptions,
 ): Promise<IPatch> => {
   const { trimInnerSpaces } = {
     ...DEFAULT_SECTION_PROPS,
     ...sectionProps,
   } as IDefaultMdastToDocxSectionProps;
-  const plugins = (docxProps.plugins ?? []).filter(
-    (p): p is NonNullable<typeof p> => Boolean(p),
-  );
 
   for (const plugin of plugins) {
-    await plugin.preprocess?.(ast, definitions, docxProps);
+    await plugin.preprocess?.(ast, definitions, docxProps, autoLayout);
   }
 
   const processInline = createInlineProcessor(
@@ -195,11 +205,17 @@ const compileDocumentPatch = async (
   sectionProps: ISectionProps,
   docxProps: IDocxProps,
   compiledFootnotes: Record<number, { children: Paragraph[] }>,
+  plugins: IPlugin[],
+  autoLayout?: AutoLayoutOptions,
 ): Promise<IPatch> => {
   const { sections = [] } = await toSections(
     ast,
-    docxProps,
-    sectionProps,
+    {
+      plugins,
+      docxProps,
+      sectionProps,
+      autoLayout,
+    },
     compiledFootnotes,
   );
   const typedSections = sections as DocxSection[];
@@ -231,6 +247,8 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
   outputType = "blob" as T,
   sectionProps = DEFAULT_SECTION_PROPS,
   docxProps = {},
+  plugins: rawPlugins = [],
+  autoLayout,
   keepOriginalStyles,
   placeholderDelimiters,
   recursive,
@@ -242,6 +260,7 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
   properties,
 }: PatchDocxOptions<T>): Promise<OutputByType[T]> => {
   const mergedDocxProps: IDocxProps = { ...DEFAULT_DOCX_PROPS, ...docxProps };
+  const activePlugins = rawPlugins.filter((p): p is IPlugin => Boolean(p));
   const compiledFootnotes: Record<number, { children: Paragraph[] }> = {};
 
   const compiledPatches: Record<string, NativeDocxPatch> = {};
@@ -272,8 +291,12 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
           fnDef.id = id;
           const { sections = [] } = await toSections(
             { type: "root", children: fnDef.children as RootContent[] },
-            mergedDocxProps,
-            patchSectionProps,
+            {
+              plugins: activePlugins,
+              docxProps: mergedDocxProps,
+              sectionProps: patchSectionProps,
+              autoLayout,
+            },
           );
           compiledFootnotes[id] = {
             children: ((sections[0] as DocxSection | undefined)?.children ??
@@ -288,6 +311,8 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
         footnoteDefinitions,
         patchSectionProps,
         mergedDocxProps,
+        activePlugins,
+        autoLayout,
       );
     } else {
       compiledPatches[key] = await compileDocumentPatch(
@@ -295,6 +320,8 @@ export const patchDocx = async <T extends PatchDocumentOutputType = "blob">({
         patchSectionProps,
         mergedDocxProps,
         compiledFootnotes,
+        activePlugins,
+        autoLayout,
       );
     }
   }
@@ -465,15 +492,14 @@ export const patchMarkdownDocx = async <
     }
   }
 
+  const { plugins: userPlugins = [], ...restWithoutPlugins } = rest;
   return patchDocx({
     data,
     patches: compiledPatches,
-    docxProps: {
-      ...mergedDocxProps,
-      plugins: [...defaultPlugins, ...(mergedDocxProps.plugins ?? [])],
-    },
+    docxProps: mergedDocxProps,
+    plugins: [...defaultPlugins, ...userPlugins],
     placeholderDelimiters,
     trimPlaceholders,
-    ...rest,
+    ...restWithoutPlugins,
   });
 };

@@ -57,9 +57,7 @@ describe("@m2d/patch", () => {
     const patched = await patchDocx({
       data: template,
       outputType: "nodebuffer",
-      docxProps: {
-        plugins: [tablePlugin(), listPlugin()],
-      },
+      plugins: [tablePlugin(), listPlugin()],
       patches: {
         project_name: {
           ast: parseMd("**Md2Docx** *v2*"),
