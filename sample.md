@@ -464,6 +464,40 @@ gantt
     Plugins 1-6 Migration     :2026-10-16, 5d
 ```
 
+```mermaid
+gantt
+    title Q4 Enterprise Platform Release Roadmap
+    dateFormat YYYY-MM-DD
+    section Architecture & RFCs
+    System Design & RFCs      :done, rfc, 2026-10-01, 5d
+    AST Schema Stabilization  :done, ast, after rfc, 4d
+    Security & Compliance     :done, sec, after rfc, 6d
+    section Core Runtime
+    Parser & Section Engine   :active, eng, after ast, 7d
+    Worker SVG Rasterizer     :active, wrk, after ast, 6d
+    Resvg WASM Integration    :wasm, after wrk, 5d
+    IndexedDB L2 Cache        :cache, after eng, 4d
+    section Plugin Ecosystem
+    Mermaid & Math Plugins    :plg1, after eng, 6d
+    Tables & AutoLayout       :plg2, after plg1, 5d
+    CLI & Node Pipelines      :cli, after plg1, 6d
+    section QA & Rollout
+    Benchmark Suite           :qa1, after plg2, 4d
+    Cross-Platform PDF Audit  :qa2, after cli, 4d
+    Production Release        :milestone, rel, after qa2, 1d
+```
+
+```mermaid
+gantt
+    dateFormat YYYY-MM-DD
+    section Section
+        A task          :a1, 2014-01-01, 30d
+        Another task    :after a1, 20d
+    section Another
+        Task in Another :2014-01-12, 12d
+        another task    :24d
+```
+
 ### Pie Charts
 
 ```mermaid
