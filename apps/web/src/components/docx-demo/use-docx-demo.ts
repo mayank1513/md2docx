@@ -160,6 +160,15 @@ export const useDocxDemo = () => {
       setLiveBlobError(null);
       const start = performance.now();
       try {
+        const autoLayout =
+          selectedPreset === "auto-layout" || selectedPreset === "full"
+            ? {
+                enabled: true,
+                autoScaleFont: { minScale: 0.7 },
+                autoRotate: true,
+                autoResize: true,
+              }
+            : undefined;
         const blob = await generateDocxBlob({
           markdown,
           target: selectedTarget,
@@ -167,6 +176,7 @@ export const useDocxDemo = () => {
           coverPage,
           infoBox,
           codeEngine,
+          autoLayout,
           title:
             selectedPreset === "full"
               ? "Markdown Syntax Showcase"
@@ -218,6 +228,15 @@ export const useDocxDemo = () => {
         creator: `${selectedTarget} Browser Engine`,
       };
 
+      const autoLayout =
+        selectedPreset === "auto-layout" || selectedPreset === "full"
+          ? {
+              enabled: true,
+              autoScaleFont: { minScale: 0.7 },
+              autoRotate: true,
+              autoResize: true,
+            }
+          : undefined;
       const docxBlob = await generateDocxBlob({
         markdown,
         target: selectedTarget,
@@ -225,6 +244,7 @@ export const useDocxDemo = () => {
         coverPage,
         infoBox,
         codeEngine,
+        autoLayout,
         title: docxProps.title,
         creator: docxProps.creator,
       });

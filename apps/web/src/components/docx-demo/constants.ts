@@ -284,8 +284,65 @@ Acme Corporation delivered exceptional financial and operational performance in 
 > **Strategic Directive**: Accelerate cloud migration incentives to convert remaining on-premise accounts to annual enterprise SaaS contracts before fiscal close.
 `;
 
+export const AUTO_LAYOUT_SAMPLE = `---
+title: "Adaptive Page Layout & Auto-Scaling Showcase"
+author: "md2docx Layout Engine"
+description: "Demonstrates automatic font scaling, landscape rotation, and A3 page resizing for wide tables and diagrams."
+---
+
+# Adaptive Page Layout & Auto-Scaling
+
+With \`autoLayout\` enabled, \`@m2d/core\`, \`@m2d/table\`, and \`@m2d/image\` measure content width against the current section's printable width and progressively apply:
+
+1. **Font Scaling (\`autoScaleFont\`)** — shrinks dense tables slightly (down to \`minScale\`) to keep them on Portrait pages.
+2. **Orientation Rotation (\`autoRotate\`)** — isolates overflowing blocks into a **Landscape** \`SectionNode\` automatically.
+3. **Page Resizing (\`autoResize\`)** — expands to **A3** dimensions when Landscape is still too narrow.
+
+## 1. Compact Table (Fits Portrait — No Scaling Needed)
+
+| Package | Role | Status |
+| :--- | :--- | :---: |
+| \`@m2d/core\` | Adaptive layout resolver | Stable |
+| \`@m2d/table\` | Column-width estimator & font scaler | Active |
+| \`@m2d/image\` | Image & SVG dimension adapter | Active |
+
+## 2. Medium-Wide Table (Triggers Font Scaling on Portrait)
+
+| Service | Region | Tier | P50 | P95 | P99 | Throughput | Errors | Status |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| \`gateway\` | us-east-1 | prod | 2ms | 6ms | 11ms | 14.2k/s | 0.00% | Healthy |
+| \`compiler\` | eu-west-1 | prod | 4ms | 9ms | 15ms | 8.6k/s | 0.01% | Healthy |
+| \`renderer\` | ap-south-1 | prod | 5ms | 12ms | 19ms | 5.4k/s | 0.00% | Healthy |
+
+## 3. Ultra-Wide Telemetry Matrix (Auto-Rotates to Landscape / A3)
+
+| Service | Region | Env | Cluster | P50 (ms) | P95 (ms) | P99 (ms) | Throughput (rps) | Error Rate | CPU (%) | Memory (MB) | Queue Depth | Retries | SLA Target | Owner Team |
+| :--- | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| \`ast-parser\` | \`us-east-1\` | prod | \`eks-core-01\` | 1.1 | 2.4 | 4.8 | 18,400 | 0.00% | 28% | 256 | 0 | 0 | 99.99% | Core AST |
+| \`docx-compiler\` | \`eu-west-1\` | prod | \`eks-eu-03\` | 3.4 | 7.2 | 12.1 | 9,250 | 0.01% | 46% | 512 | 4 | 1 | 99.95% | Platform |
+| \`template-patch\` | \`ap-south-1\` | prod | \`eks-ap-02\` | 4.9 | 9.8 | 16.5 | 6,100 | 0.00% | 39% | 384 | 1 | 0 | 99.99% | Enterprise |
+
+## 4. Wide Architecture Pipeline (Mermaid + Image Auto-Layout)
+
+\`\`\`mermaid
+graph LR
+    A["Markdown Input"] --> B["Remark Parser"]
+    B --> C["Extended MDAST"]
+    C --> D["Measure Content Width"]
+    D --> E{"Fits Portrait?"}
+    E -->|Yes| F["Keep Portrait"]
+    E -->|No| G["Scale Font (minScale)"]
+    G --> H{"Still Overflows?"}
+    H -->|Yes| I["Auto-Rotate Landscape / A3"]
+    H -->|No| F
+    I --> J["Compile DOCX Sections"]
+    F --> J
+\`\`\`
+`;
+
 export const PRESETS = [
   { id: "all", label: "Showcase (All Plugins)", sample: ALL_PLUGINS_SAMPLE },
+  { id: "auto-layout", label: "Auto Layout", sample: AUTO_LAYOUT_SAMPLE },
   { id: "tech-spec", label: "Architecture Spec", sample: TECH_SPEC_SAMPLE },
   { id: "academic", label: "Academic Paper", sample: ACADEMIC_SAMPLE },
   { id: "executive", label: "Executive Brief", sample: EXECUTIVE_BRIEF_SAMPLE },
@@ -420,6 +477,17 @@ export const PRESET_PLUGINS: Record<
     list: true,
     html: true,
     emoji: true,
+  },
+  "auto-layout": {
+    code: true,
+    frontmatter: true,
+    math: false,
+    mermaid: true,
+    image: true,
+    table: true,
+    list: true,
+    html: true,
+    emoji: false,
   },
   "tech-spec": {
     code: true,

@@ -23,6 +23,10 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import type { CodeEngine, PluginId, TargetId } from "./types";
 
+export type DemoAutoLayoutOptions = NonNullable<
+  Parameters<typeof toDocx>[1]
+>["autoLayout"];
+
 export interface GenerateDocxOptions {
   markdown: string;
   target?: TargetId;
@@ -30,6 +34,7 @@ export interface GenerateDocxOptions {
   coverPage?: boolean;
   infoBox?: boolean;
   codeEngine?: CodeEngine;
+  autoLayout?: DemoAutoLayoutOptions;
   title?: string;
   creator?: string;
 }
@@ -81,6 +86,7 @@ export const getActiveClientPlugins = async (
     coverPage?: boolean;
     infoBox?: boolean;
     codeEngine?: CodeEngine;
+    autoLayout?: DemoAutoLayoutOptions;
   },
 ) => {
   const list = [];
@@ -99,9 +105,23 @@ export const getActiveClientPlugins = async (
   if (enabledPlugins?.html !== false) list.push(htmlPlugin());
   if (enabledPlugins?.list !== false) list.push(listPlugin());
   if (enabledPlugins?.math !== false) list.push(mathPlugin());
-  if (enabledPlugins?.table !== false) list.push(tablePlugin());
+  if (enabledPlugins?.table !== false) {
+    list.push(
+      tablePlugin(
+        options?.autoLayout ? { layout: options.autoLayout } : undefined,
+      ),
+    );
+  }
   if (enabledPlugins?.emoji !== false) list.push(emojiPlugin());
-  if (enabledPlugins?.image !== false) list.push(imagePlugin());
+  if (enabledPlugins?.image !== false) {
+    list.push(
+      imagePlugin(
+        options?.autoLayout
+          ? { layout: options.autoLayout, maxW: 14 }
+          : undefined,
+      ),
+    );
+  }
   return list;
 };
 
@@ -115,12 +135,14 @@ export const generateDocxBlob = async ({
   coverPage = false,
   infoBox = true,
   codeEngine = "code",
+  autoLayout,
   title = "Md2Docx Document",
   creator,
 }: GenerateDocxOptions): Promise<Blob> => {
   const docxProps = {
     title,
     creator: creator ?? `${target} Browser Engine`,
+    ...(autoLayout ? { autoLayout } : {}),
   };
 
   if (target === "md2docx" || target === "remark-docx") {
@@ -145,9 +167,17 @@ export const generateDocxBlob = async ({
     }
 
     if (enabledPlugins?.mermaid === false) pluginProps.mermaid = false;
-    if (enabledPlugins?.image === false) pluginProps.image = false;
+    if (enabledPlugins?.image === false) {
+      pluginProps.image = false;
+    } else if (autoLayout) {
+      pluginProps.image = { layout: autoLayout, maxW: 14 };
+    }
     if (enabledPlugins?.html === false) pluginProps.html = false;
-    if (enabledPlugins?.table === false) pluginProps.table = false;
+    if (enabledPlugins?.table === false) {
+      pluginProps.table = false;
+    } else if (autoLayout) {
+      pluginProps.table = { layout: autoLayout };
+    }
     if (enabledPlugins?.list === false) pluginProps.list = false;
     if (enabledPlugins?.math === false) pluginProps.math = false;
     if (enabledPlugins?.emoji === false) pluginProps.emoji = false;
@@ -182,6 +212,7 @@ export const generateDocxBlob = async ({
     coverPage,
     infoBox,
     codeEngine,
+    autoLayout,
   });
   const processor = unified()
     .use(remarkParse)
