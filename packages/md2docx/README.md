@@ -42,6 +42,7 @@ pnpm add @m2d/md2docx
 ```bash
 # or npm
 npm install @m2d/md2docx
+```
 
 ```bash
 # or yarn

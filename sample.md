@@ -741,11 +741,11 @@ This content continues on the same page (`type: continuous`) before returning to
 
 > Enable `autoLayout: { enabled: true, autoScaleFont: true, autoRotate: true, autoResize: true }` (via `docxProps.autoLayout` or `tablePlugin({ layout })`) to automatically scale font size, rotate to Landscape, or resize to A3 when a table exceeds the printable width.
 
-| Service | Region | Env | P50 (ms) | P95 (ms) | P99 (ms) | RPS | Error % | CPU % | Mem (MB) | Queue | Retries | SLA | Owner |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `ast-parser` | `us-east-1` | prod | 1.1 | 2.4 | 4.8 | 18,400 | 0.00% | 28% | 256 | 0 | 0 | 99.99% | Core |
-| `docx-compiler` | `eu-west-1` | prod | 3.4 | 7.2 | 12.1 | 9,250 | 0.01% | 46% | 512 | 4 | 1 | 99.95% | Platform |
-| `template-patch` | `ap-south-1` | prod | 4.9 | 9.8 | 16.5 | 6,100 | 0.00% | 39% | 384 | 1 | 0 | 99.99% | Enterprise |
+| Service          | Region       | Env  | P50 (ms) | P95 (ms) | P99 (ms) |  RPS   | Error % | CPU % | Mem (MB) | Queue | Retries |  SLA   | Owner      |
+| :--------------- | :----------- | :--: | :------: | :------: | :------: | :----: | :-----: | :---: | :------: | :---: | :-----: | :----: | :--------- |
+| `ast-parser`     | `us-east-1`  | prod |   1.1    |   2.4    |   4.8    | 18,400 |  0.00%  |  28%  |   256    |   0   |    0    | 99.99% | Core       |
+| `docx-compiler`  | `eu-west-1`  | prod |   3.4    |   7.2    |   12.1   | 9,250  |  0.01%  |  46%  |   512    |   4   |    1    | 99.95% | Platform   |
+| `template-patch` | `ap-south-1` | prod |   4.9    |   9.8    |   16.5   | 6,100  |  0.00%  |  39%  |   384    |   1   |    0    | 99.99% | Enterprise |
 
 ---
 
