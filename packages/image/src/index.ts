@@ -21,6 +21,7 @@ import {
   applyAutoLayout,
   type Definitions,
   type IDocxProps,
+  mergeOptions,
 } from "@m2d/core/utils";
 import type { IImageOptions } from "docx";
 import { fixGeneratedSvg, handleSvg } from "./svg-utils";
@@ -439,7 +440,8 @@ export const imagePlugin: (options?: IImagePluginOptions) => IPlugin = (
   const preprocess = async (
     root: Root,
     definitions: Definitions,
-    docxProps?: IDocxProps,
+    _docxProps?: IDocxProps,
+    autoLayout?: AutoLayoutOptions,
   ) => {
     const promises: Promise<void>[] = [];
 
@@ -507,9 +509,10 @@ export const imagePlugin: (options?: IImagePluginOptions) => IPlugin = (
     preprocessInternal(root);
     await Promise.all(promises);
 
-    const layoutOptions =
-      options.layout ??
-      (docxProps?.autoLayout as AutoLayoutOptions<Image | SVG> | undefined);
+    const layoutOptions = mergeOptions<AutoLayoutOptions<Image | SVG>>(
+      options.layout,
+      autoLayout as AutoLayoutOptions<Image | SVG> | undefined,
+    );
     if (layoutOptions?.enabled) {
       applyAutoLayout<Image | SVG>(
         root,
@@ -542,7 +545,6 @@ export const imagePlugin: (options?: IImagePluginOptions) => IPlugin = (
           };
         },
         layoutOptions,
-        docxProps,
       );
     }
   };

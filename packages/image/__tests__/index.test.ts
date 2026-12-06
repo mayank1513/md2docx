@@ -165,4 +165,39 @@ describe.concurrent("toDocx", () => {
       PageOrientation.LANDSCAPE,
     );
   });
+
+  it("merges partial plugin layout overrides over root docxProps.autoLayout", async ({
+    expect,
+  }) => {
+    const mdast = unified()
+      .use(remarkParse)
+      .parse("![wide](https://example.com/wide.png)");
+
+    const plugin = imagePlugin({
+      maxW: 12,
+      imageResolver: async () => ({
+        data: new ArrayBuffer(8),
+        type: "png",
+        transformation: { width: 1200, height: 400 },
+      }),
+      layout: { autoResize: false },
+    });
+
+    await plugin.preprocess?.(
+      mdast as any,
+      {},
+      {},
+      {
+        enabled: true,
+        autoRotate: true,
+        autoResize: true,
+      },
+    );
+
+    expect(mdast.children[0]?.type).toBe("section");
+    const sectionNode = mdast.children[0] as any;
+    expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
+      PageOrientation.LANDSCAPE,
+    );
+  });
 });
