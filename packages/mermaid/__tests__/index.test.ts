@@ -84,10 +84,29 @@ flowchart LR
             theme: "dark",
             darkMode: true,
             fontFamily: "monospace",
+            gantt: { barHeight: 28 },
           },
         }),
       ],
     });
+    expect(docxBlob).toBeDefined();
+  }, 30000);
+
+  it("should render gantt diagrams without overlapping defaults", async ({
+    expect,
+  }) => {
+    const ganttMd = `
+\`\`\`mermaid
+gantt
+  title Q4 Roadmap
+  dateFormat YYYY-MM-DD
+  section Plugin Migration
+  Task A :a1, 2026-10-08, 7d
+  Task B :after a1, 7d
+\`\`\`
+`;
+    const ast = unified().use(remarkParse).parse(ganttMd);
+    const docxBlob = await toDocx(ast, { plugins: [mermaidPlugin()] });
     expect(docxBlob).toBeDefined();
   }, 30000);
 });

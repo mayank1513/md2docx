@@ -69,7 +69,8 @@ const defaultMermaidConfig: MermaidConfig = {
     sectionFontSize: 13,
     barHeight: 24,
     barGap: 6,
-    topPadding: 36,
+    topPadding: 52,
+    leftPadding: 110,
   },
 };
 
@@ -214,6 +215,10 @@ export const mermaidPlugin: (options?: IMermaidPluginOptions) => IPlugin = (
     flowchart: {
       ...defaultMermaidConfig.flowchart,
       ...options?.mermaidConfig?.flowchart,
+    },
+    gantt: {
+      ...defaultMermaidConfig.gantt,
+      ...options?.mermaidConfig?.gantt,
     },
   };
   mermaid.initialize(finalConfig);
