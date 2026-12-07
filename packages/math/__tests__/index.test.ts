@@ -449,15 +449,34 @@ $$
       const pmatrixLatex = "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}";
       const alignedLatex = "\\begin{aligned} x &= 1 \\\\ y &= 2 \\end{aligned}";
 
-      expect(() => parseLatex(pmatrixLatex)).toThrow(
-        /Unsupported math environment "pmatrix"/,
-      );
-      expect(() => parseLatex(alignedLatex)).toThrow(
-        /Unsupported math environment "aligned"/,
+      expect(parseLatex(pmatrixLatex)[0]?.length).toBeGreaterThan(0);
+      expect(parseLatex(alignedLatex)[0]?.length).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{cases} x & x > 0 \\\\ 0 & x \\le 0 \\end{cases}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+
+      const unknownEnvLatex = "\\begin{customenv} x \\end{customenv}";
+      expect(() => parseLatex(unknownEnvLatex)).toThrow(
+        /Unsupported math environment "customenv"/,
       );
 
-      const blockMd = `$$\n${pmatrixLatex}\n$$\n\n$$\n${alignedLatex}\n$$`;
-      const inlineMd = `Matrix: $${pmatrixLatex}$`;
+      const supportedMd = `$$\n${pmatrixLatex}\n$$\n\n$$\n${alignedLatex}\n$$`;
+      const supportedMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(supportedMd);
+      const supportedBlob = await toDocx(supportedMdast, {
+        plugins: [mathPlugin({ errorMode: "throw" })],
+      });
+      expect(supportedBlob).toBeInstanceOf(Blob);
+
+      const blockMd = `$$\n${unknownEnvLatex}\n$$`;
+      const inlineMd = `Unknown: $${unknownEnvLatex}$`;
 
       // warn (default) and raw modes produce valid DOCX Blobs instead of failing silently
       const warnMdast = unified()
@@ -496,7 +515,7 @@ $$
         toDocx(throwBlockMdast, {
           plugins: [mathPlugin({ errorMode: "throw" })],
         }),
-      ).rejects.toThrow(/Unsupported math environment "pmatrix"/);
+      ).rejects.toThrow(/Unsupported math environment "customenv"/);
 
       const throwInlineMdast = unified()
         .use(remarkParse)
@@ -506,7 +525,7 @@ $$
         toDocx(throwInlineMdast, {
           plugins: [mathPlugin({ errorMode: "throw" })],
         }),
-      ).rejects.toThrow(/Unsupported math environment "pmatrix"/);
+      ).rejects.toThrow(/Unsupported math environment "customenv"/);
     });
   });
 });
