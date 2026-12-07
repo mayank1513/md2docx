@@ -332,4 +332,23 @@ describe("@m2d/remark-section", () => {
     expect(out.children[0].type).toBe("section");
     expect(out.children[1].type).toBe("section");
   });
+
+  it("reports non-string orientation, pageSize, type and preserves valid user properties", () => {
+    const errors: string[] = [];
+    const built = buildSectionProps(
+      {
+        orientation: 123,
+        pageSize: 456,
+        type: true,
+        properties: { page: { margin: { top: 360 } } },
+      },
+      (md) => unified().use(remarkParse).parse(md),
+      (err) => errors.push(err.message),
+    );
+
+    expect(errors.some((e) => e.includes("Invalid orientation"))).toBe(true);
+    expect(errors.some((e) => e.includes("Invalid pageSize"))).toBe(true);
+    expect(errors.some((e) => e.includes("Invalid section type"))).toBe(true);
+    expect(built.properties?.page?.margin?.top).toBe(360);
+  });
 });

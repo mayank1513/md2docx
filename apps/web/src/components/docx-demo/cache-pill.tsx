@@ -56,6 +56,7 @@ export interface CachePillProps {
   className?: string;
 }
 
+/** Format a byte count into a human-readable B, KB, or MB string. */
 function formatBytes(bytes: number): string {
   if (bytes <= 0) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
@@ -65,6 +66,7 @@ function formatBytes(bytes: number): string {
   return `${mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
 }
 
+/** Format a timestamp in milliseconds as a concise relative age string. */
 function formatAge(lastAccessedMs: number): string {
   if (!lastAccessedMs) return "—";
   const diffSec = Math.max(0, Math.round((Date.now() - lastAccessedMs) / 1000));
@@ -76,6 +78,7 @@ function formatAge(lastAccessedMs: number): string {
   return `${Math.round(diffHr / 24)}d ago`;
 }
 
+/** Estimate the in-memory byte size of a cached IndexedDB value. */
 function estimateValueBytes(val: unknown): number {
   if (val == null) return 0;
   if (typeof val === "string") return val.length * 2;
@@ -89,6 +92,7 @@ function estimateValueBytes(val: unknown): number {
   }
 }
 
+/** Create an object URL thumbnail if the cached record holds an image Blob. */
 function createThumbUrl(record: RawCacheRecord): string | undefined {
   const payload = record.data;
   if (payload instanceof Blob && payload.type.startsWith("image/")) {
@@ -113,6 +117,7 @@ function createThumbUrl(record: RawCacheRecord): string | undefined {
   return undefined;
 }
 
+/** Open the IndexedDB cache database, or return null if unavailable. */
 function openCacheDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   return new Promise((resolve) => {

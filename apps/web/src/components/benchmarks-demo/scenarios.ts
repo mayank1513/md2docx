@@ -670,6 +670,7 @@ export const PLUGIN_DECISION_MATRIX: DecisionRow[] = [
   },
 ];
 
+/** Yield to the browser so UI state and paint can flush between benchmark steps. */
 const nextFrame = () =>
   new Promise<void>((resolve) => {
     if (typeof window !== "undefined" && "requestAnimationFrame" in window) {
@@ -783,17 +784,19 @@ export function formatBenchmarkMarkdownReport(
       "| Case | Package | Wall Time (ms) | Main-Thread Blocking (ms) | Output (KB) | Heap Delta (MB) | Status |",
     );
     lines.push("| :--- | :--- | ---: | ---: | ---: | ---: | :---: |");
-    for (const c of suite.cases) {
-      const r = results[c.id];
-      if (!r || r.status === "idle") {
-        lines.push(`| ${c.name} | \`${c.pkg}\` | - | - | - | - | Pending |`);
-      } else if (r.status === "error") {
+    for (const benchCase of suite.cases) {
+      const result = results[benchCase.id];
+      if (!result || result.status === "idle") {
         lines.push(
-          `| ${c.name} | \`${c.pkg}\` | ${r.wallTimeMs ?? "-"} | - | - | - | Error: ${r.error ?? "Failed"} |`,
+          `| ${benchCase.name} | \`${benchCase.pkg}\` | - | - | - | - | Pending |`,
+        );
+      } else if (result.status === "error") {
+        lines.push(
+          `| ${benchCase.name} | \`${benchCase.pkg}\` | ${result.wallTimeMs ?? "-"} | - | - | - | Error: ${result.error ?? "Failed"} |`,
         );
       } else {
         lines.push(
-          `| ${c.name} | \`${c.pkg}\` | ${r.wallTimeMs} | ${r.blockingTimeMs ?? "N/A"} | ${r.outputSizeKb} | ${r.heapDeltaMb ?? "N/A"} | Pass |`,
+          `| ${benchCase.name} | \`${benchCase.pkg}\` | ${result.wallTimeMs} | ${result.blockingTimeMs ?? "N/A"} | ${result.outputSizeKb} | ${result.heapDeltaMb ?? "N/A"} | Pass |`,
         );
       }
     }

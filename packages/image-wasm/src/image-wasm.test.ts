@@ -324,5 +324,95 @@ describe("wasmImagePlugin", () => {
       width: 192,
       height: 80,
     });
+
+    // JPEG with stray non-0xFF byte, stuffed 0xFF00, and RST0 (0xFFD0) before SOF0 (0xFFC0)
+    const jpegWithPaddingAndRst = new Uint8Array([
+      0xff, 0xd8, 0x00, 0xff, 0x00, 0xff, 0xd0, 0xff, 0xc0, 0x00, 0x0b, 0x08,
+      0x00, 0x20, 0x00, 0x40,
+    ]);
+    expect(parseRasterDimensions(jpegWithPaddingAndRst)).toEqual({
+      width: 64,
+      height: 32,
+    });
+  });
+
+  it("handles remote SVG fetch, malformed SVG data URL, unsupported raster, and browser delegation", async () => {
+    const resvg = createMockResvg();
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith("remote.svg")) {
+          return new Response(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10"/></svg>',
+            { status: 200, headers: { "content-type": "image/svg+xml" } },
+          );
+        }
+        // WebP magic bytes: RIFF....WEBP
+        const webpBytes = new Uint8Array([
+          0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42,
+          0x50,
+        ]);
+        return new Response(webpBytes, {
+          status: 200,
+          headers: { "content-type": "image/webp" },
+        });
+      });
+
+    try {
+      const mdast = {
+        type: "root",
+        children: [
+          {
+            type: "paragraph",
+            children: [
+              { type: "image", url: "https://example.com/remote.svg" },
+            ],
+          },
+          {
+            type: "paragraph",
+            children: [
+              {
+                type: "image",
+                url: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect/></svg>%E0%A4%A',
+              },
+            ],
+          },
+          {
+            type: "paragraph",
+            children: [
+              { type: "image", url: "https://example.com/photo.webp" },
+            ],
+          },
+        ],
+      };
+
+      const plugin = wasmImagePlugin({
+        resvg,
+        errorMode: "warn",
+        cacheConfig: { cacheMode: "memory" },
+      });
+      await plugin.preprocess?.(mdast as any, {});
+
+      const remoteSvgImg = (mdast.children[0] as any).children[0];
+      expect(remoteSvgImg.data.type).toBe("png");
+
+      const badPercentImg = (mdast.children[1] as any).children[0];
+      expect(badPercentImg.data.type).toBe("png");
+
+      const fallbackRasterImg = (mdast.children[2] as any).children[0];
+      expect(fallbackRasterImg.data.type).toBe("png");
+
+      // Cover browser delegation branch when globalThis.document is defined
+      vi.stubGlobal("document", {});
+      try {
+        const browserPlugin = wasmImagePlugin({ resvg });
+        expect(typeof browserPlugin.preprocess).toBe("function");
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

@@ -453,4 +453,80 @@ describe("imagePlugin svgRasterizer & layout", () => {
     await silentPlugin.preprocess?.(silentRoot, {});
     expect(silentRoot.children).toHaveLength(0);
   });
+
+  it("removes off-chart g.today markers and falls back when tightlyCropSvg throws", async ({
+    expect,
+  }) => {
+    const originalGetBBox = SVGGElement.prototype.getBBox;
+    const rasterizeSpy = vi.fn(async (svg: string) => ({
+      data: new ArrayBuffer(8),
+      width: 100,
+      height: 100,
+      svg,
+    }));
+
+    try {
+      // 1. Off-chart g.today should be removed
+      // @ts-expect-error mock getBBox per element
+      SVGGElement.prototype.getBBox = function (this: SVGGElement) {
+        if (this.getAttribute?.("class")?.includes("today")) {
+          return { x: 500, y: 0, width: 2, height: 100 };
+        }
+        return { x: 0, y: 0, width: 100, height: 100 };
+      };
+
+      const ganttPlugin = imagePlugin({
+        svgRasterizer: rasterizeSpy,
+        cache: {},
+        cacheConfig: { cacheMode: "memory" },
+      });
+
+      const ganttRoot: any = {
+        type: "root",
+        children: [
+          {
+            type: "paragraph",
+            children: [
+              {
+                type: "svg",
+                value:
+                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g class="grid"><rect width="100" height="100"/></g><g class="today"><line x1="500" y1="0" x2="500" y2="100"/></g></svg>',
+              },
+            ],
+          },
+        ],
+      };
+
+      await ganttPlugin.preprocess?.(ganttRoot, {});
+      expect(rasterizeSpy).toHaveBeenCalled();
+      expect(rasterizeSpy.mock.calls[0]?.[0]).not.toContain('class="today"');
+
+      // 2. Fallback when tightlyCropSvg throws
+      SVGGElement.prototype.getBBox = () => {
+        throw new Error("getBBox unsupported");
+      };
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const rawSvg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><g class="today"><rect width="50" height="50"/></g></svg>';
+      const fallbackRoot: any = {
+        type: "root",
+        children: [
+          {
+            type: "paragraph",
+            children: [
+              {
+                type: "image",
+                url: `data:image/svg+xml,${rawSvg}%E0%A4%A`,
+              },
+            ],
+          },
+        ],
+      };
+      await ganttPlugin.preprocess?.(fallbackRoot, {});
+      expect(warnSpy).toHaveBeenCalled();
+      warnSpy.mockRestore();
+    } finally {
+      SVGGElement.prototype.getBBox = originalGetBBox;
+    }
+  });
 });
