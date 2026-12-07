@@ -603,4 +603,48 @@ describe("definitions and footnotes across sections", () => {
     expect(sections).toHaveLength(3);
     expect(sections[1].headers).toBeDefined();
   });
+
+  it("parses ==highlight==, ~subscript~, and ^superscript^ inline syntax", async ({
+    expect,
+  }) => {
+    const ast = unified()
+      .use(remarkParse)
+      .parse("Use ==highlighted==, H~2~O, and X^2^.");
+    const blob = await toDocx(ast);
+    expect(blob).toBeInstanceOf(Blob);
+  });
+
+  it("renders GFM alert callouts ([!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION])", async ({
+    expect,
+  }) => {
+    const md = [
+      "> [!NOTE] Helpful note",
+      "",
+      "> [!TIP]\n> Useful tip",
+      "",
+      "> [!IMPORTANT] Key detail",
+      "",
+      "> [!WARNING] Watch out",
+      "",
+      "> [!CAUTION] Danger",
+      "",
+      "> Regular blockquote",
+    ].join("\n");
+    const ast = unified().use(remarkParse).parse(md);
+    const blob = await toDocx(ast);
+    expect(blob).toBeInstanceOf(Blob);
+  });
+
+  it("trims leading and trailing hyphens in heading bookmark slugs safely", async ({
+    expect,
+  }) => {
+    const repeatedHyphens = "-".repeat(500);
+    const ast = unified()
+      .use(remarkParse)
+      .parse(
+        `# ${repeatedHyphens}Heading Title${repeatedHyphens}\n\n# ${repeatedHyphens}`,
+      );
+    const blob = await toDocx(ast);
+    expect(blob).toBeInstanceOf(Blob);
+  });
 });

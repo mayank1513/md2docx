@@ -202,6 +202,29 @@ const applyYamlMetadata = (value: string, docxProps?: IDocxProps): void => {
   }
 };
 
+/**
+ * Trims leading and trailing ASCII hyphens (`-`) in linear time without regex backtracking.
+ *
+ * @param str - Input string to trim.
+ * @returns Substring with leading and trailing `-` characters removed.
+ */
+const trimHyphens = (str: string): string => {
+  let start = 0;
+  let end = str.length;
+  while (start < end && str.charCodeAt(start) === 45) start++;
+  while (end > start && str.charCodeAt(end - 1) === 45) end--;
+  return str.slice(start, end);
+};
+
+/**
+ * Splits plain inline text into styled DOCX `TextRun` instances, supporting
+ * `==highlight==`, `~subscript~`, and `^superscript^` markdown extensions.
+ *
+ * @param value - Raw text node content.
+ * @param runProps - Inherited run formatting options.
+ * @param normalizeText - Text whitespace normalizer.
+ * @returns Array of formatted DOCX `TextRun` nodes.
+ */
 const parseFormattedTextRuns = (
   value: string,
   runProps: MutableRunOptions,
@@ -258,6 +281,13 @@ const CALLOUT_STYLES: Record<
   CAUTION: { label: "Caution", color: "cf222e", fill: "fef2f2" },
 };
 
+/**
+ * Extracts GitHub-style alert metadata (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+ * `[!CAUTION]`) from a blockquote node and returns a shallow clone with the marker stripped.
+ *
+ * @param blockquoteNode - MDAST node to inspect.
+ * @returns Callout style and cloned blockquote without the `[!TYPE]` prefix, or `null`.
+ */
 const extractCallout = (
   blockquoteNode: RootContent,
 ): {
@@ -366,12 +396,13 @@ const createBlockProcessor = (
         }
         case "heading": {
           const baseSlug =
-            getTextContent(node)
-              .trim()
-              .toLowerCase()
-              .replace(/[. ]+/g, "-")
-              .replace(/[^a-z0-9_-]/g, "")
-              .replace(/^-+|-+$/g, "") || "section";
+            trimHyphens(
+              getTextContent(node)
+                .trim()
+                .toLowerCase()
+                .replace(/[. ]+/g, "-")
+                .replace(/[^a-z0-9_-]/g, ""),
+            ) || "section";
           const seenCount = bookmarkCounts.get(baseSlug) ?? 0;
           bookmarkCounts.set(baseSlug, seenCount + 1);
           const bookmarkId =

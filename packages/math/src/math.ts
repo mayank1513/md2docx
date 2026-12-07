@@ -494,6 +494,7 @@ const mapMacro = (
   return returnVal;
 };
 
+/** OMML `<m:mr>` matrix row component containing `<m:e>` cell elements. */
 class MathMatrixRow extends XmlComponent {
   constructor(cells: MathRun[][]) {
     super("m:mr");
@@ -503,6 +504,7 @@ class MathMatrixRow extends XmlComponent {
   }
 }
 
+/** OMML `<m:m>` matrix component containing `<m:mr>` rows. */
 class MathMatrix extends XmlComponent {
   constructor(rows: MathRun[][][]) {
     super("m:m");
@@ -512,6 +514,7 @@ class MathMatrix extends XmlComponent {
   }
 }
 
+/** OMML `<m:eqArr>` equation array component for multi-line aligned/cases blocks. */
 class MathEqArr extends XmlComponent {
   constructor(rows: MathRun[][]) {
     super("m:eqArr");
@@ -521,6 +524,12 @@ class MathEqArr extends XmlComponent {
   }
 }
 
+/**
+ * Splits a LaTeX math environment's AST nodes into rows (`\\` / `\newline`) and cells (`&`).
+ *
+ * @param nodes - Inner AST nodes of a LaTeX environment.
+ * @returns 2D grid of cell node arrays (`rows[rowIdx][colIdx]`).
+ */
 const splitEnvironmentCells = (nodes: latex.Node[]): latex.Node[][][] => {
   const rows: latex.Node[][][] = [[[]]];
   for (const n of nodes) {
@@ -540,6 +549,14 @@ const splitEnvironmentCells = (nodes: latex.Node[]): latex.Node[][][] => {
   );
 };
 
+/**
+ * Converts supported LaTeX math environments (`pmatrix`, `bmatrix`, `aligned`, `cases`, etc.)
+ * into OMML matrix or equation-array nodes.
+ *
+ * @param envName - LaTeX environment name.
+ * @param content - Inner LaTeX AST nodes.
+ * @returns Array of DOCX math components.
+ */
 const mapEnvironment = (
   envName: string,
   content: latex.Node[],
