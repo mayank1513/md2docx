@@ -176,6 +176,150 @@ const resolveHeaderFooter = (
   }
 };
 
+/** Resolves and validates a `portrait` or `landscape` orientation value. */
+const resolveOrientation = (
+  raw: unknown,
+  onError?: (error: Error, raw: string) => void,
+): "landscape" | "portrait" | undefined => {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string") {
+    onError?.(
+      new Error(
+        `Invalid orientation "${String(raw)}"; expected "portrait" or "landscape".`,
+      ),
+      String(raw),
+    );
+    return undefined;
+  }
+  const normalized = raw.toLowerCase();
+  if (normalized === "landscape" || normalized === "portrait") {
+    return normalized;
+  }
+  onError?.(
+    new Error(
+      `Unknown orientation "${raw}"; expected "portrait" or "landscape".`,
+    ),
+    raw,
+  );
+  return undefined;
+};
+
+/** Resolves a page size preset (`A4`, `LETTER`, `LEGAL`, `A3`) and whether it was explicitly specified. */
+const resolvePageSizePreset = (
+  raw: unknown,
+  onError?: (error: Error, raw: string) => void,
+): { preset: { width: number; height: number }; hasPageSize: boolean } => {
+  if (raw === undefined) return { preset: PAGE_PRESETS.A4, hasPageSize: false };
+  if (typeof raw !== "string") {
+    onError?.(
+      new Error(`Invalid pageSize "${String(raw)}"; falling back to "A4".`),
+      String(raw),
+    );
+    return { preset: PAGE_PRESETS.A4, hasPageSize: false };
+  }
+  const pageSizeKey = raw.toUpperCase();
+  if (isPagePreset(pageSizeKey)) {
+    return { preset: PAGE_PRESETS[pageSizeKey], hasPageSize: true };
+  }
+  onError?.(new Error(`Unknown pageSize "${raw}"; ignoring.`), raw);
+  return { preset: PAGE_PRESETS.A4, hasPageSize: false };
+};
+
+/** Computes normalized `page.size` dimensions and orientation from config inputs. */
+const resolvePageSize = (
+  rawConfig: Record<string, unknown>,
+  onError?: (error: Error, raw: string) => void,
+) => {
+  const orientationRaw = resolveOrientation(rawConfig.orientation, onError);
+  const { preset, hasPageSize } = resolvePageSizePreset(
+    rawConfig.pageSize,
+    onError,
+  );
+  const explicitW = toPositiveDimension(rawConfig.width, "width", onError);
+  const explicitH = toPositiveDimension(rawConfig.height, "height", onError);
+
+  if (
+    orientationRaw === undefined &&
+    explicitW === undefined &&
+    explicitH === undefined &&
+    !hasPageSize
+  ) {
+    return undefined;
+  }
+
+  const isLandscape = orientationRaw === "landscape";
+  const isPortrait = orientationRaw === "portrait";
+  const baseW = explicitW ?? preset.width;
+  const baseH = explicitH ?? preset.height;
+
+  // docx swaps width & height internally when orientation === PageOrientation.LANDSCAPE,
+  // so when an orientation is specified we normalize to portrait dimensions (min x max).
+  return {
+    width: isLandscape || isPortrait ? Math.min(baseW, baseH) : baseW,
+    height: isLandscape || isPortrait ? Math.max(baseW, baseH) : baseH,
+    ...(isLandscape
+      ? { orientation: PageOrientation.LANDSCAPE }
+      : isPortrait
+        ? { orientation: PageOrientation.PORTRAIT }
+        : {}),
+  };
+};
+
+/** Resolves and validates the DOCX `SectionType` break behavior. */
+const resolveSectionType = (
+  raw: unknown,
+  onError?: (error: Error, raw: string) => void,
+): (typeof SectionType)[keyof typeof SectionType] | undefined => {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string") {
+    onError?.(new Error(`Invalid section type "${String(raw)}".`), String(raw));
+    return undefined;
+  }
+  const typeKey = raw.toLowerCase();
+  if (Object.hasOwn(SECTION_TYPES, typeKey)) return SECTION_TYPES[typeKey];
+  onError?.(new Error(`Unknown section type "${raw}".`), raw);
+  return undefined;
+};
+
+/** Validates and extracts custom `properties` passed directly in section config. */
+const resolveUserProperties = (
+  raw: unknown,
+  onError?: (error: Error, raw: string) => void,
+): ISectionPropertiesOptions | undefined => {
+  if (raw === undefined) return undefined;
+  if (!isPlainObject(raw)) {
+    onError?.(
+      new Error("Invalid properties; expected a plain object."),
+      String(raw),
+    );
+    return undefined;
+  }
+  const { page: rawPage, ...restProps } = raw;
+  if (rawPage !== undefined && !isPlainObject(rawPage)) {
+    onError?.(
+      new Error("Invalid properties.page; expected a plain object."),
+      String(rawPage),
+    );
+    return restProps as ISectionPropertiesOptions;
+  }
+  return raw as ISectionPropertiesOptions;
+};
+
+/** Validates an optional boolean configuration property. */
+const resolveBooleanOption = (
+  raw: unknown,
+  field: string,
+  onError?: (error: Error, raw: string) => void,
+): boolean | undefined => {
+  if (raw === undefined) return undefined;
+  if (typeof raw === "boolean") return raw;
+  onError?.(
+    new Error(`Invalid ${field} "${String(raw)}"; expected boolean.`),
+    String(raw),
+  );
+  return undefined;
+};
+
 /**
  * Converts a parsed section config record into `@m2d/core` `ISectionProps`.
  */
@@ -185,192 +329,27 @@ export const buildSectionProps = (
   onError?: (error: Error, raw: string) => void,
 ): ISectionProps => {
   const props: ISectionProps = {};
-  const pageProps: {
-    size?: {
-      width?: number;
-      height?: number;
-      orientation?: (typeof PageOrientation)[keyof typeof PageOrientation];
-    };
-    margin?: IPageMarginAttributes;
-  } = {};
-
-  let orientationRaw: "landscape" | "portrait" | undefined;
-  if (rawConfig.orientation !== undefined) {
-    if (typeof rawConfig.orientation === "string") {
-      const normalized = rawConfig.orientation.toLowerCase();
-      if (normalized === "landscape" || normalized === "portrait") {
-        orientationRaw = normalized;
-      } else {
-        onError?.(
-          new Error(
-            `Unknown orientation "${rawConfig.orientation}"; expected "portrait" or "landscape".`,
-          ),
-          rawConfig.orientation,
-        );
-      }
-    } else {
-      onError?.(
-        new Error(
-          `Invalid orientation "${String(rawConfig.orientation)}"; expected "portrait" or "landscape".`,
-        ),
-        String(rawConfig.orientation),
-      );
-    }
-  }
-
-  let preset = PAGE_PRESETS.A4;
-  let hasPageSize = false;
-  if (rawConfig.pageSize !== undefined) {
-    if (typeof rawConfig.pageSize === "string") {
-      const pageSizeKey = rawConfig.pageSize.toUpperCase();
-      if (isPagePreset(pageSizeKey)) {
-        preset = PAGE_PRESETS[pageSizeKey];
-        hasPageSize = true;
-      } else {
-        onError?.(
-          new Error(`Unknown pageSize "${rawConfig.pageSize}"; ignoring.`),
-          rawConfig.pageSize,
-        );
-      }
-    } else {
-      onError?.(
-        new Error(
-          `Invalid pageSize "${String(rawConfig.pageSize)}"; falling back to "A4".`,
-        ),
-        String(rawConfig.pageSize),
-      );
-    }
-  }
-
-  const explicitW = toPositiveDimension(rawConfig.width, "width", onError);
-  const explicitH = toPositiveDimension(rawConfig.height, "height", onError);
-
-  if (
-    orientationRaw !== undefined ||
-    explicitW !== undefined ||
-    explicitH !== undefined ||
-    hasPageSize
-  ) {
-    const isLandscape = orientationRaw === "landscape";
-    const isPortrait = orientationRaw === "portrait";
-    const baseW = explicitW ?? preset.width;
-    const baseH = explicitH ?? preset.height;
-
-    // docx swaps width & height internally when orientation === PageOrientation.LANDSCAPE,
-    // so when an orientation is specified we normalize to portrait dimensions (min x max).
-    pageProps.size = {
-      width: isLandscape || isPortrait ? Math.min(baseW, baseH) : baseW,
-      height: isLandscape || isPortrait ? Math.max(baseW, baseH) : baseH,
-      ...(isLandscape
-        ? { orientation: PageOrientation.LANDSCAPE }
-        : isPortrait
-          ? { orientation: PageOrientation.PORTRAIT }
-          : {}),
-    };
-  }
-
-  const validatedMargin = validateMargins(
+  const size = resolvePageSize(rawConfig, onError);
+  const margin = validateMargins(
     rawConfig.margin ?? rawConfig.margins,
     onError,
   );
-  if (validatedMargin) {
-    pageProps.margin = validatedMargin;
-  }
+  const sectionType = resolveSectionType(rawConfig.type, onError);
+  const userProperties = resolveUserProperties(rawConfig.properties, onError);
 
-  let sectionType: (typeof SectionType)[keyof typeof SectionType] | undefined;
-  if (rawConfig.type !== undefined) {
-    if (typeof rawConfig.type === "string") {
-      const typeKey = rawConfig.type.toLowerCase();
-      if (Object.hasOwn(SECTION_TYPES, typeKey)) {
-        sectionType = SECTION_TYPES[typeKey];
-      } else {
-        onError?.(
-          new Error(`Unknown section type "${rawConfig.type}".`),
-          rawConfig.type,
-        );
-      }
-    } else {
-      onError?.(
-        new Error(`Invalid section type "${String(rawConfig.type)}".`),
-        String(rawConfig.type),
-      );
-    }
-  }
+  const useTitle = resolveBooleanOption(
+    rawConfig.useTitle,
+    "useTitle",
+    onError,
+  );
+  if (useTitle !== undefined) props.useTitle = useTitle;
 
-  let userProperties: ISectionPropertiesOptions | undefined;
-  if (rawConfig.properties !== undefined) {
-    if (isPlainObject(rawConfig.properties)) {
-      const { page: rawPage, ...restProps } = rawConfig.properties;
-      if (rawPage !== undefined && !isPlainObject(rawPage)) {
-        onError?.(
-          new Error("Invalid properties.page; expected a plain object."),
-          String(rawPage),
-        );
-        userProperties = restProps as ISectionPropertiesOptions;
-      } else {
-        userProperties = rawConfig.properties as ISectionPropertiesOptions;
-      }
-    } else {
-      onError?.(
-        new Error("Invalid properties; expected a plain object."),
-        String(rawConfig.properties),
-      );
-    }
-  }
-
-  let resolvedProperties: ISectionPropertiesOptions | undefined;
-  if (userProperties || sectionType || pageProps.size || pageProps.margin) {
-    const existingSize = isPlainObject(userProperties?.page?.size)
-      ? userProperties.page.size
-      : undefined;
-    const existingMargin = isPlainObject(userProperties?.page?.margin)
-      ? userProperties.page.margin
-      : undefined;
-
-    resolvedProperties = {
-      ...userProperties,
-      ...(sectionType ? { type: sectionType } : {}),
-      ...(pageProps.size || pageProps.margin
-        ? {
-            page: {
-              ...userProperties?.page,
-              ...(pageProps.size
-                ? { size: { ...existingSize, ...pageProps.size } }
-                : {}),
-              ...(pageProps.margin
-                ? { margin: { ...existingMargin, ...pageProps.margin } }
-                : {}),
-            },
-          }
-        : {}),
-    };
-  }
-
-  if (rawConfig.useTitle !== undefined) {
-    if (typeof rawConfig.useTitle === "boolean") {
-      props.useTitle = rawConfig.useTitle;
-    } else {
-      onError?.(
-        new Error(
-          `Invalid useTitle "${String(rawConfig.useTitle)}"; expected boolean.`,
-        ),
-        String(rawConfig.useTitle),
-      );
-    }
-  }
-
-  if (rawConfig.trimInnerSpaces !== undefined) {
-    if (typeof rawConfig.trimInnerSpaces === "boolean") {
-      props.trimInnerSpaces = rawConfig.trimInnerSpaces;
-    } else {
-      onError?.(
-        new Error(
-          `Invalid trimInnerSpaces "${String(rawConfig.trimInnerSpaces)}"; expected boolean.`,
-        ),
-        String(rawConfig.trimInnerSpaces),
-      );
-    }
-  }
+  const trimInnerSpaces = resolveBooleanOption(
+    rawConfig.trimInnerSpaces,
+    "trimInnerSpaces",
+    onError,
+  );
+  if (trimInnerSpaces !== undefined) props.trimInnerSpaces = trimInnerSpaces;
 
   const headerAst = resolveHeaderFooter(
     rawConfig.header,
@@ -388,9 +367,33 @@ export const buildSectionProps = (
   );
   if (footerAst !== undefined) props.footerAst = footerAst;
 
-  return resolvedProperties
-    ? { ...props, properties: resolvedProperties }
-    : props;
+  if (!userProperties && !sectionType && !size && !margin) {
+    return props;
+  }
+
+  const existingSize = isPlainObject(userProperties?.page?.size)
+    ? userProperties.page.size
+    : undefined;
+  const existingMargin = isPlainObject(userProperties?.page?.margin)
+    ? userProperties.page.margin
+    : undefined;
+
+  return {
+    ...props,
+    properties: {
+      ...userProperties,
+      ...(sectionType ? { type: sectionType } : {}),
+      ...(size || margin
+        ? {
+            page: {
+              ...userProperties?.page,
+              ...(size ? { size: { ...existingSize, ...size } } : {}),
+              ...(margin ? { margin: { ...existingMargin, ...margin } } : {}),
+            },
+          }
+        : {}),
+    },
+  };
 };
 
 /**
