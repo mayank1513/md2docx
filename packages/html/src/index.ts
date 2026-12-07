@@ -134,8 +134,10 @@ const parseCssBorders = (borderString: string | null): CssBorders => {
   if (!borderString) return {};
   const borders: CssBorders = {};
 
-  // Match individual border properties (border-left, border-right, etc.)
-  const borderMatches = borderString.match(/border(-\w+)?:\s*[^;]+/gi);
+  // Match border and individual edge properties (border-left, border-right, etc.), ignoring border-collapse/spacing/radius
+  const borderMatches = borderString.match(
+    /\bborder(?:-(?:top|right|bottom|left))?\s*:\s*[^;]+/gi,
+  );
   if (!borderMatches) return {};
 
   for (const match of borderMatches) {
