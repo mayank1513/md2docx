@@ -155,14 +155,18 @@ export const isInvokedAsCli = (): boolean => {
     if (typeof isCLI === "function" && isCLI(import.meta.url)) {
       return true;
     }
-  } catch {}
+  } catch {
+    // Ignore isCLI resolution failures and fall back to path checks
+  }
 
   try {
     const rawArgv = process.argv[1];
     let resolvedArgv = rawArgv;
     try {
       resolvedArgv = realpathSync(rawArgv);
-    } catch {}
+    } catch {
+      // Keep original argv[1] when realpath resolution fails
+    }
 
     const normalizedArgv = resolvedArgv.replace(/\\/g, "/").toLowerCase();
     const selfPath = fileURLToPath(import.meta.url)
@@ -183,7 +187,9 @@ export const isInvokedAsCli = (): boolean => {
     ) {
       return true;
     }
-  } catch {}
+  } catch {
+    // Fall back to CLI mode if URL/path inspection fails
+  }
 
   return true;
 };
