@@ -352,8 +352,8 @@ export const generateSnippet = (
   selectedTarget: TargetId,
   enabledPlugins: Record<PluginId, boolean>,
   executionMode: ExecutionMode = "client",
-  coverPage: boolean = false,
-  infoBox: boolean = false,
+  coverPage = false,
+  infoBox = false,
   codeEngine: CodeEngine = "code",
 ): string => {
   const customCode =
