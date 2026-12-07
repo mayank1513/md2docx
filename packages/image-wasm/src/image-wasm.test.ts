@@ -254,4 +254,75 @@ describe("wasmImagePlugin", () => {
     const errImg = (mdast.children[1] as any).children[0];
     expect(errImg.data.isError).toBe(true);
   });
+
+  it("fetches remote raster images and handles non-OK fetch responses", async () => {
+    const resvg = createMockResvg();
+    const pngBytes = Buffer.from(
+      SAMPLE_PNG_BASE64.split(",")[1] ?? "",
+      "base64",
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(pngBytes, {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+
+    try {
+      const mdast = unified()
+        .use(remarkParse)
+        .parse(
+          "![Remote OK](https://example.com/ok.png)\n\n![Remote 404](https://example.com/missing.png)\n",
+        );
+
+      const plugin = wasmImagePlugin({
+        resvg,
+        errorMode: "warn",
+        cacheConfig: { cacheMode: "memory" },
+      });
+      await plugin.preprocess?.(mdast as any, {});
+
+      const okImg = (mdast.children[0] as any).children[0];
+      expect(okImg.data.type).toBe("png");
+      expect(okImg.data.naturalTransformation).toEqual({
+        width: 10,
+        height: 10,
+      });
+
+      const missingImg = (mdast.children[1] as any).children[0];
+      expect(missingImg.data.isError).toBe(true);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("parses multi-segment JPEG dimensions and title size hints in raster-utils", () => {
+    // JPEG with APP0 segment (0xFFE0) followed by SOF2 (0xFFC2)
+    const jpegWithApp0 = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc2, 0x00, 0x0b,
+      0x08, 0x00, 0x50, 0x00, 0xa0,
+    ]);
+    expect(parseRasterDimensions(jpegWithApp0)).toEqual({
+      width: 160,
+      height: 80,
+    });
+
+    const titleHinted = fitImageDimensions(
+      {
+        transformation: { width: 400, height: 200 },
+        naturalTransformation: undefined as
+          | { width: number; height: number }
+          | undefined,
+      },
+      { maxW: 6, maxH: 6, dpi: 96 },
+      { type: "image", title: "w=2in height=80px" },
+    );
+    expect(titleHinted.naturalTransformation).toEqual({
+      width: 192,
+      height: 80,
+    });
+  });
 });
