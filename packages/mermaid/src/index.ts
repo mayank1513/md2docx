@@ -108,44 +108,41 @@ export const defaultMermaidFixer = (value: string, _error?: Error): string => {
     value
       // Stadium shape: ID([ ... ])
       .replace(
-        /\b([a-zA-Z0-9_-]+)\(\[\s*([^"\r\n\]]+?)\s*\]\)/g,
+        /\b([a-zA-Z0-9_-]+)\(\[([^"\r\n\]]+?)\]\)/g,
         (_match, id, text) => `${id}([${quoteLabel(text)}])`,
       )
       // Cylinder shape: ID[( ... )]
       .replace(
-        /\b([a-zA-Z0-9_-]+)\[\(\s*([^"\r\n)]+?)\s*\)\]/g,
+        /\b([a-zA-Z0-9_-]+)\[\(([^"\r\n)]+?)\)\]/g,
         (_match, id, text) => `${id}[(${quoteLabel(text)})]`,
       )
       // Subroutine shape: ID[[ ... ]]
       .replace(
-        /\b([a-zA-Z0-9_-]+)\[\[\s*([^"\r\n\]]+?)\s*\]\]/g,
+        /\b([a-zA-Z0-9_-]+)\[\[([^"\r\n\]]+?)\]\]/g,
         (_match, id, text) => `${id}[[${quoteLabel(text)}]]`,
       )
       // Circle shape: ID(( ... ))
       .replace(
-        /\b([a-zA-Z0-9_-]+)\(\(\s*([^"\r\n)]+?)\s*\)\)/g,
+        /\b([a-zA-Z0-9_-]+)\(\(([^"\r\n)]+?)\)\)/g,
         (_match, id, text) => `${id}((${quoteLabel(text)}))`,
       )
       // Rhombus / Decision shape: ID{ ... }
       .replace(
-        /\b([a-zA-Z0-9_-]+)\{\s*([^"\r\n}]+?)\s*\}/g,
+        /\b([a-zA-Z0-9_-]+)\{([^"\r\n}]+?)\}/g,
         (_match, id, text) => `${id}{${quoteLabel(text)}}`,
       )
       // Rectangle shape: ID[ ... ]
       .replace(
-        /\b([a-zA-Z0-9_-]+)\[\s*([^"\r\n\]]+?)\s*\]/g,
+        /\b([a-zA-Z0-9_-]+)\[([^"\r\n\]]+?)\]/g,
         (_match, id, text) => `${id}[${quoteLabel(text)}]`,
       )
       // Rounded shape: ID( ... )
       .replace(
-        /\b([a-zA-Z0-9_-]+)\(\s*([^"\r\n)]+?)\s*\)/g,
+        /\b([a-zA-Z0-9_-]+)\(([^"\r\n)]+?)\)/g,
         (_match, id, text) => `${id}(${quoteLabel(text)})`,
       )
       // Pipe edge labels: -->| ... |
-      .replace(
-        /(\|)([^"\r\n|]+?)(\|)/g,
-        (_match, _p1, text) => `|${quoteLabel(text)}|`,
-      )
+      .replace(/\|([^"\r\n|]+?)\|/g, (_match, text) => `|${quoteLabel(text)}|`)
   );
 };
 

@@ -156,4 +156,31 @@ describe.concurrent("toDocx", () => {
       }),
     ).toBe("auto");
   });
+
+  it("strips CSS comments and extracts inline <style> tags safely", async ({
+    expect,
+  }) => {
+    const rules = parseCssRules(
+      "/* leading comment */ p { color: #112233; } /* unclosed",
+    );
+    expect(rules).toHaveLength(1);
+    expect(rules[0].data.color).toBe("112233");
+
+    const plugin = htmlPlugin();
+    const ast: any = {
+      type: "root",
+      children: [
+        {
+          type: "html",
+          value: '<style>.note { color: red; }</style><p class="note">Hi</p>',
+        },
+        {
+          type: "html",
+          value: "<stylesheet /><style>unclosed",
+        },
+      ],
+    };
+    await plugin.preprocess?.(ast, {});
+    expect(ast.children[0].type).toBe("paragraph");
+  });
 });

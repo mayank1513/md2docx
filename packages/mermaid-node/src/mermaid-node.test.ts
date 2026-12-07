@@ -191,4 +191,13 @@ stateDiagram-v2
     expect(result).toBeDefined();
     expect(result.svg).toContain("Comic Sans MS");
   });
+
+  it("handles malformed state-start markers without crashing", async () => {
+    const { inlineSvgCssVariables } = await import("./mermaid-node");
+    const malformed =
+      '<svg style="--bg:#ffffff;--fg:#000000"><text data-shape="state-start">x</text></svg>';
+    expect(inlineSvgCssVariables(malformed)).toContain(
+      'data-shape="state-start"',
+    );
+  });
 });

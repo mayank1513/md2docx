@@ -626,6 +626,65 @@ export interface ParsedCssRule {
   margins?: { top?: number; bottom?: number; left?: number; right?: number };
 }
 
+/** Strips CSS block comments in linear time without backtracking regexes. */
+const stripCssComments = (cssText: string): string => {
+  let result = "";
+  let pos = 0;
+  while (pos < cssText.length) {
+    const start = cssText.indexOf("/*", pos);
+    if (start === -1) {
+      result += cssText.slice(pos);
+      break;
+    }
+    result += cssText.slice(pos, start);
+    const end = cssText.indexOf("*/", start + 2);
+    if (end === -1) break;
+    pos = end + 2;
+  }
+  return result;
+};
+
+/**
+ * Extracts `<style>...</style>` blocks and returns the remaining HTML in a single linear pass.
+ */
+const extractStyleTags = (
+  html: string,
+): { cssBlocks: string[]; remaining: string } => {
+  const cssBlocks: string[] = [];
+  const lower = html.toLowerCase();
+  let remaining = "";
+  let pos = 0;
+
+  while (pos < html.length) {
+    const start = lower.indexOf("<style", pos);
+    if (start === -1) {
+      remaining += html.slice(pos);
+      break;
+    }
+    const nextChar = lower[start + 6];
+    if (nextChar !== ">" && !/\s/.test(nextChar ?? "")) {
+      remaining += html.slice(pos, start + 6);
+      pos = start + 6;
+      continue;
+    }
+    const openEnd = html.indexOf(">", start + 6);
+    if (openEnd === -1) {
+      remaining += html.slice(pos);
+      break;
+    }
+    const closeStart = lower.indexOf("</style>", openEnd + 1);
+    if (closeStart === -1) {
+      remaining += html.slice(pos);
+      break;
+    }
+    remaining += html.slice(pos, start);
+    cssBlocks.push(html.slice(openEnd + 1, closeStart));
+    pos = closeStart + 8;
+  }
+
+  return { cssBlocks, remaining: remaining.trim() };
+};
+
 /**
  * Parses CSS text into structured rules with docx-compatible metadata.
  *
@@ -638,7 +697,7 @@ export const parseCssRules = (
   doc?: DocumentLike,
 ): ParsedCssRule[] => {
   const rules: ParsedCssRule[] = [];
-  const cleanCss = cssText.replace(/\/\*[\s\S]*?\*\//g, "");
+  const cleanCss = stripCssComments(cssText);
   const ruleRegex = /([^{]+)\{([^}]+)\}/g;
   let match: RegExpExecArray | null;
 
@@ -884,20 +943,13 @@ const preprocess = (
 
     // Extract any <style> tags from HTML node
     if (node.type === "html" && /<style[\s>]/i.test(value)) {
-      const styleRegex = /<style[^>]*>([\s\S]*?)<\/style>/gi;
-      let sMatch: RegExpExecArray | null;
-      // biome-ignore lint/suspicious/noAssignInExpressions: valid loop
-      while ((sMatch = styleRegex.exec(value)) !== null) {
-        collectedCss.push(sMatch[1]);
-      }
-      const remainingValue = value
-        .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
-        .trim();
-      if (!remainingValue) {
+      const { cssBlocks, remaining } = extractStyleTags(value);
+      collectedCss.push(...cssBlocks);
+      if (!remaining) {
         // The node only contained <style>, drop it
         continue;
       }
-      (node as Literal).value = remainingValue;
+      (node as Literal).value = remaining;
     }
 
     // match only inline non-self-closing html nodes.

@@ -98,6 +98,37 @@ const isDark = (hex: string): boolean => {
   return (r * 299 + g * 587 + b * 114) / 1000 < 128;
 };
 
+/** Adds a subtle halo stroke to `data-shape="state-start"` `<circle>` nodes in linear time. */
+const updateStateStartNodes = (svg: string, haloStroke: string): string => {
+  const marker = 'data-shape="state-start"';
+  let result = "";
+  let pos = 0;
+
+  while (pos < svg.length) {
+    const markerIdx = svg.indexOf(marker, pos);
+    if (markerIdx === -1) {
+      result += svg.slice(pos);
+      break;
+    }
+    const groupStart = svg.lastIndexOf("<g ", markerIdx);
+    const groupEnd = svg.indexOf("</g>", markerIdx);
+    if (groupStart < pos || groupEnd === -1) {
+      result += svg.slice(pos, markerIdx + marker.length);
+      pos = markerIdx + marker.length;
+      continue;
+    }
+    result += svg.slice(pos, groupStart);
+    const groupSlice = svg.slice(groupStart, groupEnd + 4);
+    result += groupSlice.replace(
+      /(<circle [^>]*stroke=")(none)(")/g,
+      `$1${haloStroke}$3 stroke-width="1"`,
+    );
+    pos = groupEnd + 4;
+  }
+
+  return result;
+};
+
 /**
  * Inlines CSS custom properties and color-mix values in beautiful-mermaid SVG
  * so that librsvg / sharp renders them in full color rather than solid black.
@@ -158,10 +189,7 @@ export const inlineSvgCssVariables = (
   const haloStroke = darkTheme ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.8)";
 
   // state-start: solid dot with subtle contrasting outline
-  inlined = inlined.replace(
-    /(<g class="node" [^>]*data-shape="state-start"[^>]*>[\s\S]*?<circle [^>]*stroke=")(none)(")/g,
-    `$1${haloStroke}$3 stroke-width="1"`,
-  );
+  inlined = updateStateStartNodes(inlined, haloStroke);
 
   // state-end: bullseye with subtle contrasting outer ring and inner dot
   inlined = inlined.replace(
@@ -189,6 +217,45 @@ export const inlineSvgCssVariables = (
   return inlined;
 };
 
+const SEQUENCE_ARROW_RE = /--?>?>|--?[)x]|--?>>|--?>/;
+
+/**
+ * Parses a sequence diagram message line into its participants, arrow, and message text
+ * without backtracking regexes.
+ */
+const parseSequenceMessageLine = (
+  line: string,
+): {
+  indent: string;
+  from: string;
+  arrow: string;
+  act: string;
+  to: string;
+  text: string;
+} | null => {
+  const colonIdx = line.indexOf(":");
+  if (colonIdx === -1) return null;
+
+  const lhs = line.slice(0, colonIdx);
+  const arrowMatch = SEQUENCE_ARROW_RE.exec(lhs);
+  if (!arrowMatch) return null;
+
+  const leftPart = lhs.slice(0, arrowMatch.index);
+  const indentLen = leftPart.length - leftPart.trimStart().length;
+  const indent = leftPart.slice(0, indentLen);
+  const from = leftPart.trim();
+  const arrow = arrowMatch[0];
+
+  const rightTrimmed = lhs.slice(arrowMatch.index + arrow.length).trim();
+  const hasAct = rightTrimmed.startsWith("+") || rightTrimmed.startsWith("-");
+  const act = hasAct ? rightTrimmed[0] : "";
+  const to = (hasAct ? rightTrimmed.slice(1) : rightTrimmed).trim();
+  const text = line.slice(colonIdx + 1).trimStart();
+
+  if (!from || !to || !text) return null;
+  return { indent, from, arrow, act, to, text };
+};
+
 /**
  * Auto-normalizes sequence diagrams with multi-word actor names (which beautiful-mermaid
  * would otherwise skip because its parser regex expects non-whitespace actor IDs).
@@ -200,8 +267,6 @@ export const normalizeSequenceDiagram = (code: string): string => {
     return code;
   }
 
-  const msgRe =
-    /^(\s*)(.+?)\s*(--?>?>|--?[)x]|--?>>|--?>)\s*([+-]?)(.+?)\s*:\s*(.+)$/;
   const participantsWithSpaces = new Map<string, string>();
 
   for (const line of lines) {
@@ -209,15 +274,16 @@ export const normalizeSequenceDiagram = (code: string): string => {
     if (trimmed.startsWith("participant ") || trimmed.startsWith("actor ")) {
       continue;
     }
-    const m = trimmed.match(msgRe);
-    if (m) {
-      const from = m[2].trim();
-      const to = m[5].trim();
-      if (from.includes(" ")) {
-        participantsWithSpaces.set(from, from.replace(/\s+/g, "_"));
+    const parsed = parseSequenceMessageLine(trimmed);
+    if (parsed) {
+      if (parsed.from.includes(" ")) {
+        participantsWithSpaces.set(
+          parsed.from,
+          parsed.from.replace(/\s+/g, "_"),
+        );
       }
-      if (to.includes(" ")) {
-        participantsWithSpaces.set(to, to.replace(/\s+/g, "_"));
+      if (parsed.to.includes(" ")) {
+        participantsWithSpaces.set(parsed.to, parsed.to.replace(/\s+/g, "_"));
       }
     }
   }
@@ -234,13 +300,12 @@ export const normalizeSequenceDiagram = (code: string): string => {
   const newLines = [lines[0], ...participantDecls];
   for (let i = 1; i < lines.length; i++) {
     let line = lines[i];
-    const m = line.match(msgRe);
-    if (m) {
-      const from = m[2].trim();
-      const to = m[5].trim();
-      const updatedFrom = participantsWithSpaces.get(from) ?? from;
-      const updatedTo = participantsWithSpaces.get(to) ?? to;
-      line = `${m[1]}${updatedFrom} ${m[3]} ${m[4]}${updatedTo}: ${m[6]}`;
+    const parsed = parseSequenceMessageLine(line);
+    if (parsed) {
+      const updatedFrom =
+        participantsWithSpaces.get(parsed.from) ?? parsed.from;
+      const updatedTo = participantsWithSpaces.get(parsed.to) ?? parsed.to;
+      line = `${parsed.indent}${updatedFrom} ${parsed.arrow} ${parsed.act}${updatedTo}: ${parsed.text}`;
     }
     newLines.push(line);
   }
