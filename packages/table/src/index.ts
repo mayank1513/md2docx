@@ -318,8 +318,14 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
         }
         cell.children = children;
       };
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic AST table styling data
-      const tData = (node.data as any) ?? {};
+      const tData =
+        (node.data as
+          | {
+              alignment?: (typeof AlignmentType)[keyof typeof AlignmentType];
+              border?: ITableOptions["borders"];
+              borders?: ITableOptions["borders"];
+            }
+          | undefined) ?? {};
       const rawScale = autoFontScales.get(node);
       const autoFontScale =
         typeof rawScale === "number" &&
@@ -356,8 +362,17 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
           ...(rowIndex === 0 ? firstRowProps : {}),
           children: row.children.map((cell, cellIndex) => {
             wrapInBlockNodeIfNeeded(cell);
-            // biome-ignore lint/suspicious/noExplicitAny: dynamic AST cell styling data
-            const cData = (cell.data as any) ?? {};
+            const cData =
+              (cell.data as
+                | (Record<string, unknown> & {
+                    alignment?: (typeof AlignmentType)[keyof typeof AlignmentType];
+                    border?: ITableOptions["borders"];
+                    borders?: ITableOptions["borders"];
+                    shading?: ITableCellOptions["shading"];
+                    margins?: ITableCellOptions["margins"];
+                    margin?: ITableCellOptions["margins"];
+                  })
+                | undefined) ?? {};
             const cellShading =
               cData.shading ??
               (rowIndex === 0 ? firstRowCellProps.shading : cellProps.shading);
