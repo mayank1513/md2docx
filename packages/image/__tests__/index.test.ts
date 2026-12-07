@@ -346,4 +346,111 @@ describe("imagePlugin svgRasterizer & layout", () => {
     expect(fixedGantt).toContain("<text>2026-10-01</text>");
     expect(fixedGantt).toContain("<text>2026-10-05</text>");
   });
+
+  it("handles SVG data URLs (base64 & utf8), title/alt size hints, and svg/mermaid silent/code fallbacks", async ({
+    expect,
+  }) => {
+    const svgRasterizer = vi.fn<SvgRasterizer>(async () => ({
+      data: new ArrayBuffer(16),
+      width: 200,
+      height: 100,
+    }));
+    const b64Svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect/></svg>',
+    ).toString("base64");
+    const md = [
+      `![alt|2in](data:image/svg+xml;base64,${b64Svg})`,
+      "",
+      `![alt](data:image/svg+xml;utf8,%3Csvg%20width%3D%22200%22%20height%3D%22100%22%3E%3C/svg%3E "w=3in h=120px")`,
+    ].join("\n");
+
+    const ast = unified().use(remarkParse).parse(md);
+    const plugin = imagePlugin({
+      svgRasterizer,
+      cache: {},
+      cacheConfig: { cacheMode: "memory" },
+    });
+    await plugin.preprocess?.(ast as any, {});
+    const img0 = (ast.children[0] as any).children[0];
+    const img1 = (ast.children[1] as any).children[0];
+    expect(img0.data.naturalTransformation).toEqual({ width: 192, height: 96 });
+    expect(img1.data.naturalTransformation).toEqual({
+      width: 288,
+      height: 120,
+    });
+
+    // svgFallback: "code" & "silent", mermaidFallback: "silent", errorMode: "silent"
+    const fallbackAst: any = {
+      type: "root",
+      children: [
+        {
+          type: "paragraph",
+          children: [
+            {
+              type: "svg",
+              value: "<svg><bad/></svg>",
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          children: [
+            {
+              type: "svg",
+              value: "<svg><bad2/></svg>",
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          children: [
+            {
+              type: "svg",
+              value: undefined,
+              data: { mermaid: "graph TD\n A-->B" },
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          children: [{ type: "image", url: "https://invalid.local/404.png" }],
+        },
+      ],
+    };
+    const codePlugin = imagePlugin({
+      svgFallback: "code",
+      svgRasterizer: async () => {
+        throw new Error("raster fail");
+      },
+      cache: {},
+      cacheConfig: { cacheMode: "memory" },
+    });
+    const codeRoot: any = { type: "root", children: [fallbackAst.children[0]] };
+    await codePlugin.preprocess?.(codeRoot, {});
+    expect(codeRoot.children[0].type).toBe("heading");
+
+    const silentPlugin = imagePlugin({
+      svgFallback: "silent",
+      mermaidFallback: "silent",
+      errorMode: "silent",
+      svgRasterizer: async () => {
+        throw new Error("raster fail");
+      },
+      imageResolver: async () =>
+        ({
+          isError: true,
+          data: new ArrayBuffer(0),
+          type: "png",
+          transformation: { width: 1, height: 1 },
+        }) as any,
+      cache: {},
+      cacheConfig: { cacheMode: "memory" },
+    });
+    const silentRoot: any = {
+      type: "root",
+      children: fallbackAst.children.slice(1),
+    };
+    await silentPlugin.preprocess?.(silentRoot, {});
+    expect(silentRoot.children).toHaveLength(0);
+  });
 });

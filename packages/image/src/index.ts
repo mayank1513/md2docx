@@ -175,8 +175,7 @@ export interface IDefaultImagePluginOptions {
    * @returns Modified SVG string.
    */
 
-  // biome-ignore lint/suspicious/noExplicitAny: ok - coming from mermaid
-  fixGeneratedSvg: (svg: string, metadata: any) => string;
+  fixGeneratedSvg: (svg: string, metadata: { diagramType: string }) => string;
 
   /** Adaptive layout options for overflowing images/diagrams. */
   layout?: AutoLayoutOptions<Image | SVG>;
@@ -244,9 +243,7 @@ const handleDataUrls = async (
   const width = img.width * scaleFactor;
   const height = img.height * scaleFactor;
 
-  // skipcq: JS-0323
-  // biome-ignore lint/suspicious/noExplicitAny: ok
-  if (SUPPORTED_IMAGE_TYPES.includes(imgType as any)) {
+  if ((SUPPORTED_IMAGE_TYPES as readonly string[]).includes(imgType)) {
     return {
       data: src,
       // @ts-expect-error -- imgType is known to be supported
