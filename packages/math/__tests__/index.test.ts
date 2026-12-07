@@ -459,6 +459,21 @@ $$
         parseLatex("\\begin{cases} x & x > 0 \\\\ 0 & x \\le 0 \\end{cases}")[0]
           ?.length,
       ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{matrix} 1 & 2 \\\\ 3 & 4 \\end{matrix}")[0]?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{Bmatrix} a & b \\\\ c & d \\end{Bmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{vmatrix} 1 & 0 \\\\ 0 & 1 \\end{vmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{Vmatrix} x & y \\\\ z & w \\end{Vmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
 
       const unknownEnvLatex = "\\begin{customenv} x \\end{customenv}";
       expect(() => parseLatex(unknownEnvLatex)).toThrow(
