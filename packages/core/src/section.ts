@@ -10,10 +10,11 @@ import {
   type IParagraphOptions,
   type IPropertiesOptions,
   Paragraph,
+  ShadingType,
   type Table,
   TextRun,
 } from "docx";
-import type { Root, RootContent } from "mdast";
+import type { Blockquote, Root, RootContent } from "mdast";
 import type {
   BlockNodeChildrenProcessor,
   Definitions,
@@ -27,6 +28,7 @@ import type {
   InlineDocxNodes,
   IPlugin,
   ISectionProps,
+  MutableRunOptions,
   ToDocxOptions,
 } from "./utils";
 import {
@@ -88,12 +90,11 @@ export const createInlineProcessor = (
                         break: 1,
                       }),
                   )
-                : [
-                    new TextRun({
-                      text: normalizeText(node.value),
-                      ...newRunProps,
-                    }),
-                  ]),
+                : parseFormattedTextRuns(
+                    node.value,
+                    newRunProps,
+                    normalizeText,
+                  )),
             ];
           case "checkbox":
             // skipcq: JS-0066
@@ -199,6 +200,104 @@ const applyYamlMetadata = (value: string, docxProps?: IDocxProps): void => {
       docxProps[prop] = rawValue;
     }
   }
+};
+
+const parseFormattedTextRuns = (
+  value: string,
+  runProps: MutableRunOptions,
+  normalizeText: (text: string) => string,
+): TextRun[] => {
+  const parts = value.split(/(==[^=\n]+==|~[^~\s\n]+~|\^[^^\s\n]+\^)/g);
+  const out: TextRun[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.startsWith("==") && part.endsWith("==") && part.length > 4) {
+      out.push(
+        new TextRun({
+          text: normalizeText(part.slice(2, -2)),
+          ...runProps,
+          highlight: "yellow",
+        }),
+      );
+    } else if (part.startsWith("~") && part.endsWith("~") && part.length > 2) {
+      out.push(
+        new TextRun({
+          text: normalizeText(part.slice(1, -1)),
+          ...runProps,
+          subScript: true,
+        }),
+      );
+    } else if (part.startsWith("^") && part.endsWith("^") && part.length > 2) {
+      out.push(
+        new TextRun({
+          text: normalizeText(part.slice(1, -1)),
+          ...runProps,
+          superScript: true,
+        }),
+      );
+    } else {
+      out.push(
+        new TextRun({
+          text: normalizeText(part),
+          ...runProps,
+        }),
+      );
+    }
+  }
+  return out;
+};
+
+const CALLOUT_STYLES: Record<
+  string,
+  { label: string; color: string; fill: string }
+> = {
+  NOTE: { label: "Note", color: "2f81f7", fill: "f0f7ff" },
+  TIP: { label: "Tip", color: "1a7f37", fill: "f0fdf4" },
+  IMPORTANT: { label: "Important", color: "8250df", fill: "f5f3ff" },
+  WARNING: { label: "Warning", color: "9a6700", fill: "fffbeb" },
+  CAUTION: { label: "Caution", color: "cf222e", fill: "fef2f2" },
+};
+
+const extractCallout = (
+  blockquoteNode: RootContent,
+): {
+  style: { label: string; color: string; fill: string };
+  clonedNode: Blockquote;
+} | null => {
+  if (blockquoteNode.type !== "blockquote" || !blockquoteNode.children.length) {
+    return null;
+  }
+  const first = blockquoteNode.children[0];
+  if (first.type !== "paragraph" || !first.children.length) return null;
+  const firstInline = first.children[0];
+  if (firstInline.type !== "text") return null;
+  const match =
+    /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s*\r?\n|\s+)?/i.exec(
+      firstInline.value,
+    );
+  if (!match) return null;
+  const key = match[1].toUpperCase();
+  const style = CALLOUT_STYLES[key];
+  if (!style) return null;
+
+  const remainingText = firstInline.value.slice(match[0].length);
+  const updatedFirstInline = remainingText
+    ? [{ ...firstInline, value: remainingText }, ...first.children.slice(1)]
+    : first.children.slice(1);
+  const updatedChildren = updatedFirstInline.length
+    ? [
+        { ...first, children: updatedFirstInline },
+        ...blockquoteNode.children.slice(1),
+      ]
+    : blockquoteNode.children.slice(1);
+
+  return {
+    style,
+    clonedNode: {
+      ...blockquoteNode,
+      children: updatedChildren,
+    },
+  };
 };
 
 /**
@@ -338,7 +437,41 @@ const createBlockProcessor = (
             ...docxNodes,
             ...processBlockNodeChildren(node, newParaProps),
           ];
-        case "blockquote":
+        case "blockquote": {
+          const callout = extractCallout(node);
+          if (callout) {
+            const { style, clonedNode } = callout;
+            newParaProps.indent = { left: 480 };
+            newParaProps.shading = {
+              type: ShadingType.CLEAR,
+              fill: style.fill,
+            };
+            newParaProps.border = {
+              ...newParaProps.border,
+              left: {
+                style: BorderStyle.SINGLE,
+                size: 24,
+                space: 12,
+                color: style.color,
+              },
+            };
+            const titleParagraph = new Paragraph({
+              ...newParaProps,
+              spacing: { before: 120, after: 60 },
+              children: [
+                new TextRun({
+                  text: style.label,
+                  bold: true,
+                  color: style.color,
+                }),
+              ],
+            });
+            return [
+              ...docxNodes,
+              titleParagraph,
+              ...processBlockNodeChildren(clonedNode, newParaProps),
+            ];
+          }
           newParaProps.indent = { left: 720, hanging: 360 };
           newParaProps.border = {
             ...newParaProps.border,
@@ -353,6 +486,7 @@ const createBlockProcessor = (
             ...docxNodes,
             ...processBlockNodeChildren(node, newParaProps),
           ];
+        }
         case "listItem":
           newParaProps.checked = node.checked;
           return [
