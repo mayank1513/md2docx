@@ -261,4 +261,41 @@ describe("applyAutoLayout", () => {
     expect(secData?.footerAst).toBe(false);
     expect(secData?.properties?.page?.size?.width).toBeGreaterThan(15000);
   });
+
+  it("splits an existing section node when a middle child overflows", ({
+    expect,
+  }) => {
+    const tree: Root = {
+      type: "root",
+      children: [
+        {
+          type: "section",
+          data: { useTitle: false },
+          children: [
+            {
+              type: "paragraph",
+              children: [{ type: "text", value: "before" }],
+            },
+            { type: "paragraph", children: [{ type: "text", value: "wide" }] },
+            { type: "paragraph", children: [{ type: "text", value: "after" }] },
+          ],
+        } as any,
+      ],
+    };
+
+    applyAutoLayout(
+      tree,
+      (node) =>
+        node.type === "paragraph" && (node.children[0] as any)?.value === "wide"
+          ? { node, metrics: { widthTwips: 15000 } }
+          : undefined,
+      { enabled: true, autoScaleFont: false, autoRotate: true },
+    );
+
+    expect(tree.children).toHaveLength(3);
+    expect(tree.children.every((c) => c.type === "section")).toBe(true);
+    expect(
+      (tree.children[1] as any).data?.properties?.page?.size?.orientation,
+    ).toBe("landscape");
+  });
 });

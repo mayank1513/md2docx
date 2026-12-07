@@ -296,8 +296,7 @@ export const mergeOptions = <T>(
   options?: Partial<T>,
   defaultOptions?: Partial<T>,
 ): T => {
-  // biome-ignore lint/suspicious/noExplicitAny: required for dynamically adding/removing keys from object
-  const result: any = { ...defaultOptions, ...options };
+  const result: Record<string, unknown> = { ...defaultOptions, ...options };
 
   if (options) {
     for (const [key, value] of Object.entries(options)) {
