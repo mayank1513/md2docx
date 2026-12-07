@@ -388,6 +388,10 @@ export const DocxExtension = Extension.create<
     getFrontmatter:
       () =>
       ({ editor }: CommandProps) => {
+        const liveStorage = (editor.storage as { docx?: DocxStorage })?.docx;
+        if (liveStorage?.frontmatter !== undefined) {
+          return liveStorage.frontmatter;
+        }
         const ext = editor.extensionManager.extensions.find(
           (e) => e.name === "docx",
         ) as { storage?: DocxStorage } | undefined;
