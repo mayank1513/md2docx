@@ -366,6 +366,15 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
             const cellMargins =
               cData.margins ?? cData.margin ?? cellProps.margins;
 
+            const {
+              border: _cellBorder,
+              borders: _cellBorders,
+              margins: _cellMargins,
+              margin: _cellMargin,
+              shading: _cellShading,
+              ...cellParaData
+            } = cData;
+
             return new TableCell({
               verticalAlign: alignments.defaultVerticalAlign,
               ...cellProps,
@@ -384,7 +393,7 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
                         ? align?.[cellIndex]
                         : alignments.defaultHorizontalAlign),
                   ...(rowIndex === 0 ? data : cellData),
-                  ...cData,
+                  ...cellParaData,
                 }),
               ),
             });
