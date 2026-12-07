@@ -275,19 +275,22 @@ export const mermaidPlugin: (options?: IMermaidPluginOptions) => IPlugin = (
               width?: number | string;
               height?: number | string;
             };
-            const w =
+            const parsedWidth =
               typeof parsed.width === "number"
                 ? parsed.width
                 : typeof parsed.width === "string"
                   ? parseVal(parsed.width)
                   : undefined;
-            const h =
+            const parsedHeight =
               typeof parsed.height === "number"
                 ? parsed.height
                 : typeof parsed.height === "string"
                   ? parseVal(parsed.height)
                   : undefined;
-            return { ...(w ? { width: w } : {}), ...(h ? { height: h } : {}) };
+            return {
+              ...(parsedWidth ? { width: parsedWidth } : {}),
+              ...(parsedHeight ? { height: parsedHeight } : {}),
+            };
           } catch {
             // Fall through to key=value parsing
           }
