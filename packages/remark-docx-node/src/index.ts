@@ -96,7 +96,7 @@ export const remarkDocx: Plugin<
   outputType = "blob",
   docxProps = {},
   sectionProps = { ...DEFAULT_SECTION_PROPS },
-  pluginProps,
+  pluginProps = {},
 ) {
   // @ts-expect-error -- compiler type does not support Promise
   this.compiler = (node: Root): Promise<OutputByType[OutputType]> => {
