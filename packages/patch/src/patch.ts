@@ -393,6 +393,7 @@ export interface MarkdownPatchDocxOptions<
   readonly frontmatter?: string;
 }
 
+/** Infers whether an MDAST root should be patched as an inline `paragraph` or a block `document`. */
 const inferPatchType = (ast: Root): AstPatchType => {
   if (
     ast.children.length === 0 ||
@@ -403,6 +404,7 @@ const inferPatchType = (ast: Root): AstPatchType => {
   return "document";
 };
 
+/** Type guard checking whether a patch value is an object containing a `markdown` string field. */
 const isMarkdownPatchObject = (
   val: unknown,
 ): val is {
