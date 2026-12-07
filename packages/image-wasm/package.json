@@ -43,7 +43,8 @@
   },
   "dependencies": {
     "@m2d/core": "workspace:*",
-    "@m2d/image": "workspace:*"
+    "@m2d/image": "workspace:*",
+    "@svg-fns/resvg-wasm": "^0.1.0"
   },
   "peerDependencies": {
     "@resvg/resvg-wasm": "^2.6.2",

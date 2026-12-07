@@ -7,12 +7,15 @@ import {
   type SvgRasterizer,
 } from "@m2d/image";
 import { getImageMimeType } from "@m2d/image/utils";
+import { type ResvgWasmModule, svgToPngWasm } from "@svg-fns/resvg-wasm";
 import type { IImageOptions } from "docx";
 import {
   decodeBase64DataUrl,
   fitImageDimensions,
   parseRasterDimensions,
 } from "./raster-utils";
+
+export type { ResvgWasmModule };
 
 const SUPPORTED_DOCX_RASTER_TYPES = new Set([
   "png",
@@ -26,23 +29,6 @@ const SUPPORTED_DOCX_RASTER_TYPES = new Set([
  * Minimal structural interface for `@resvg/resvg-wasm` so custom or mocked
  * WASM instances can be injected without hard-bundling the `.wasm` binary.
  */
-export interface ResvgWasmModule {
-  initWasm: (moduleOrUrl?: unknown) => Promise<void>;
-  Resvg: new (
-    svg: string,
-    options?: Record<string, unknown>,
-  ) => {
-    render: () => {
-      asPng: () => Uint8Array;
-      width?: number;
-      height?: number;
-      free?: () => void;
-    };
-    width?: number;
-    height?: number;
-    free?: () => void;
-  };
-}
 
 /**
  * Configuration options for `@m2d/image-wasm`.
@@ -87,84 +73,8 @@ export interface IImageWasmPluginOptions extends IImagePluginOptions {
   resvg?: ResvgWasmModule;
 }
 
-const DEFAULT_WASM_CDN_URL =
-  "https://unpkg.com/@resvg/resvg-wasm@2.6.2/index_bg.wasm";
-
-const DEFAULT_FONT_CDN_URL =
-  "https://cdn.jsdelivr.net/npm/roboto-font@0.1.0/fonts/Roboto/roboto-regular-webfont.ttf";
-
-let cachedModulePromise: Promise<ResvgWasmModule> | null = null;
-let wasmInitPromise: Promise<void> | null = null;
-let cachedDefaultFontPromise: Promise<Uint8Array[]> | null = null;
-
-const getDefaultFontBuffers = async (
-  options: IImageWasmPluginOptions,
-): Promise<Uint8Array[] | undefined> => {
-  if (options.fontBuffers) return options.fontBuffers;
-  if (options.skipDefaultFont || options.resvg || typeof fetch !== "function") {
-    return undefined;
-  }
-  if (!cachedDefaultFontPromise) {
-    cachedDefaultFontPromise = fetch(DEFAULT_FONT_CDN_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.arrayBuffer();
-      })
-      .then((buf) => [new Uint8Array(buf)])
-      .catch(() => {
-        cachedDefaultFontPromise = null;
-        return [];
-      });
-  }
-  const buffers = await cachedDefaultFontPromise;
-  return buffers.length > 0 ? buffers : undefined;
-};
-
-const initResvgModule = (
-  mod: ResvgWasmModule,
-  wasmInput: unknown,
-): Promise<void> =>
-  mod.initWasm(wasmInput).catch((err) => {
-    if (!String(err).toLowerCase().includes("already initialized")) {
-      throw err;
-    }
-  });
-
-const getInitializedResvg = async (
-  options: IImageWasmPluginOptions,
-): Promise<ResvgWasmModule> => {
-  if (options.resvg) {
-    if (!options.skipInit) {
-      await initResvgModule(options.resvg, options.wasm);
-    }
-    return options.resvg;
-  }
-
-  if (!cachedModulePromise) {
-    cachedModulePromise = import(
-      "@resvg/resvg-wasm"
-    ) as unknown as Promise<ResvgWasmModule>;
-  }
-  const mod = await cachedModulePromise;
-
-  if (!options.skipInit) {
-    if (!wasmInitPromise) {
-      const wasmInput =
-        options.wasm ??
-        (typeof fetch === "function" ? fetch(DEFAULT_WASM_CDN_URL) : undefined);
-      wasmInitPromise = initResvgModule(mod, wasmInput).catch((err) => {
-        wasmInitPromise = null;
-        throw err;
-      });
-    }
-    await wasmInitPromise;
-  }
-
-  return mod;
-};
-
 /**
- * Creates a reusable `SvgRasterizer` powered by `@resvg/resvg-wasm`.
+ * Creates a reusable `SvgRasterizer` powered by `@svg-fns/resvg-wasm`.
  */
 export const createWasmSvgRasterizer = (
   options: IImageWasmPluginOptions = {},
@@ -177,46 +87,37 @@ export const createWasmSvgRasterizer = (
       );
     }
 
-    const [{ Resvg }, fontBuffers] = await Promise.all([
-      getInitializedResvg(options),
-      getDefaultFontBuffers(options),
-    ]);
-    const instance = new Resvg(svg, {
-      fitTo: { mode: "zoom", value: scale },
-      font: {
-        loadSystemFonts: options.loadSystemFonts ?? false,
-        ...(fontBuffers ? { fontBuffers } : {}),
-        ...(options.defaultFontFamily
-          ? { defaultFontFamily: options.defaultFontFamily }
-          : fontBuffers
-            ? { defaultFontFamily: "Roboto", sansSerifFamily: "Roboto" }
-            : {}),
-      },
-      ...options.resvgOptions,
+    const {
+      data: pngBytes,
+      width: renderedW,
+      height: renderedH,
+    } = await svgToPngWasm(svg, {
+      wasm: options.wasm,
+      skipInit: options.skipInit,
+      scale,
+      fontBuffers: options.fontBuffers,
+      skipDefaultFont: options.skipDefaultFont,
+      loadSystemFonts: options.loadSystemFonts,
+      defaultFontFamily: options.defaultFontFamily,
+      resvg: options.resvg,
+      resvgOptions: options.resvgOptions,
     });
 
-    let rendered: ReturnType<typeof instance.render> | undefined;
-    try {
-      rendered = instance.render();
-      const png = rendered.asPng();
-      const data = png.buffer.slice(
-        png.byteOffset,
-        png.byteOffset + png.byteLength,
-      ) as ArrayBuffer;
-      const rawW =
-        instance.width ??
-        (rendered.width ? Math.round(rendered.width / scale) : 300);
-      const rawH =
-        instance.height ??
-        (rendered.height ? Math.round(rendered.height / scale) : 150);
-      const width = Math.max(1, rawW);
-      const height = Math.max(1, rawH);
+    const data = pngBytes.buffer.slice(
+      pngBytes.byteOffset,
+      pngBytes.byteOffset + pngBytes.byteLength,
+    ) as ArrayBuffer;
+    const logicalScale = scale > 0 ? scale : 1;
+    const width = Math.max(
+      1,
+      renderedW ? Math.round(renderedW / logicalScale) : 300,
+    );
+    const height = Math.max(
+      1,
+      renderedH ? Math.round(renderedH / logicalScale) : 150,
+    );
 
-      return { data, width, height };
-    } finally {
-      rendered?.free?.();
-      instance.free?.();
-    }
+    return { data, width, height };
   };
 };
 

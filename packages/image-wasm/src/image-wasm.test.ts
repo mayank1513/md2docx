@@ -56,12 +56,17 @@ describe("wasmImagePlugin", () => {
   const createMockResvg = (): ResvgWasmModule => {
     const initWasm = vi.fn(async () => {});
     class MockResvg {
-      width = 240;
-      height = 120;
+      width: number;
+      height: number;
+      constructor(_svg: string, options?: { fitTo?: { value?: number } }) {
+        const zoom = options?.fitTo?.value ?? 1;
+        this.width = 240 * zoom;
+        this.height = 120 * zoom;
+      }
       render() {
         return {
-          width: 240,
-          height: 120,
+          width: this.width,
+          height: this.height,
           asPng: () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]),
         };
       }
@@ -132,13 +137,18 @@ describe("wasmImagePlugin", () => {
     const wideResvg: typeof resvg = {
       ...resvg,
       Resvg: class {
-        width = 1600;
-        height = 400;
+        width: number;
+        height: number;
+        constructor(_svg: string, options?: { fitTo?: { value?: number } }) {
+          const zoom = options?.fitTo?.value ?? 1;
+          this.width = 1600 * zoom;
+          this.height = 400 * zoom;
+        }
         render() {
           return {
             asPng: () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-            width: 1600,
-            height: 400,
+            width: this.width,
+            height: this.height,
             free: () => {},
           };
         }
