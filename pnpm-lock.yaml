@@ -776,9 +776,12 @@ importers:
       '@svg-fns/io':
         specifier: ^1.0.1
         version: 1.0.1
+      '@svg-fns/layout':
+        specifier: 0.2.1
+        version: 0.2.1
       '@svg-fns/svg2img':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
     devDependencies:
       '@m2d/html':
         specifier: workspace:*
@@ -856,6 +859,9 @@ importers:
       '@m2d/image':
         specifier: workspace:*
         version: link:../image
+      '@svg-fns/resvg-wasm':
+        specifier: ^0.1.0
+        version: 0.1.0(@resvg/resvg-wasm@2.6.2)
     devDependencies:
       '@resvg/resvg-wasm':
         specifier: ^2.6.2
@@ -3155,8 +3161,19 @@ packages:
   '@svg-fns/layout@0.1.0':
     resolution: {integrity: sha512-9+P1CW6LaB6q/46HjGna9rP9H25VaqJ2DJdFbCsAiYsmkR+3rAKj4YUm8Y1VH2wp8MQ7ZxlR3SpfV5B+hRJD9w==}
 
-  '@svg-fns/svg2img@0.2.0':
-    resolution: {integrity: sha512-XuRBr/6kTnnYNNCgTtHA12Tebtf6hAmvZzXYdG1Ha2K3Npz6IemvfQ5VIhTk5buieHaxaIPPPSl14P2WRNGKFQ==}
+  '@svg-fns/layout@0.2.1':
+    resolution: {integrity: sha512-ktxR9UTg0XPwsZt3BZ02QivjwN/OdJje40pUFcvCD1kCnROZvI43LzNSYkZXovOU8cI0dITxcI+Sj9/a1vZLAQ==}
+
+  '@svg-fns/resvg-wasm@0.1.0':
+    resolution: {integrity: sha512-QFNPEfd9PGxBF+7bhR/1jyR/2MHjUtpmDlpWeZcr+IGSijocIaPlxOstE4K9rZQ92CtxmoGo/TBtjo/82+7xGw==}
+    peerDependencies:
+      '@resvg/resvg-wasm': ^2.6.2
+    peerDependenciesMeta:
+      '@resvg/resvg-wasm':
+        optional: true
+
+  '@svg-fns/svg2img@0.3.0':
+    resolution: {integrity: sha512-Glq/f9atMzA0qw8YmCtQNKhfLUVDuL+P2z1zbGw2XHhDvN9/t3xQhOVvU9srA/1aR/u9xmU3C2LCCEjq1++tPA==}
     peerDependencies:
       sharp: ^0.34.4
     peerDependenciesMeta:
@@ -7816,7 +7833,13 @@ snapshots:
 
   '@svg-fns/layout@0.1.0': {}
 
-  '@svg-fns/svg2img@0.2.0': {}
+  '@svg-fns/layout@0.2.1': {}
+
+  '@svg-fns/resvg-wasm@0.1.0(@resvg/resvg-wasm@2.6.2)':
+    optionalDependencies:
+      '@resvg/resvg-wasm': 2.6.2
+
+  '@svg-fns/svg2img@0.3.0': {}
 
   '@swc/helpers@0.5.24': {}
 

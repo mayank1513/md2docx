@@ -391,6 +391,20 @@ f(x) &= (x + 3)^2 \\
 \end{aligned}
 $$
 
+$$
+\begin{bmatrix}
+a & b \\
+c & d
+\end{bmatrix}
+$$
+
+$$
+f(x) = \begin{cases}
+x^2 & x \ge 0 \\
+-x & x < 0
+\end{cases}
+$$
+
 ---
 
 ## 10. Diagrams (Mermaid)
