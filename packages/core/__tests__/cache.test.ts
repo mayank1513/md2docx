@@ -1,9 +1,9 @@
-import { beforeEach, describe, it, vi } from "vitest";
 import {
   createPersistentCache,
   generateCacheKey,
   stableSerialize,
-} from "../src/utils/cache";
+} from "@m2d/cache";
+import { beforeEach, describe, it, vi } from "vitest";
 
 // Mock xxhash-wasm
 vi.mock("xxhash-wasm", () => ({

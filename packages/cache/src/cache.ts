@@ -12,7 +12,7 @@ import xxhash from "xxhash-wasm";
 const CACHE_DB_NAME = "m2d-cache";
 
 /** Schema version for IndexedDB */
-const CACHE_DB_VERSION = 1;
+const CACHE_DB_VERSION = 2;
 
 /** Object store name used for storing expensive computation results */
 const CACHE_STORE_NAME = "m2d";
@@ -22,6 +22,17 @@ const LAST_ACCESSED_FIELD = "last-accessed";
 
 /** In-memory cache to deduplicate ongoing parallel requests */
 const defaultCache: Record<string, Promise<unknown>> = {};
+
+/**
+ * Purges all entries from the shared in-memory cache (or a custom cache map).
+ */
+export const clearInMemoryCache = (
+  cache: Record<string, Promise<unknown>> = defaultCache,
+): void => {
+  for (const key of Object.keys(cache)) {
+    delete cache[key];
+  }
+};
 
 /* v8 ignore start - IndexedDB is not available in test environments */
 /**
@@ -35,10 +46,12 @@ const openCacheDatabase = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(CACHE_DB_NAME, CACHE_DB_VERSION);
 
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
       if (!db.objectStoreNames.contains(CACHE_STORE_NAME)) {
         db.createObjectStore(CACHE_STORE_NAME, { keyPath: "id" });
+      } else if (event.oldVersion > 0 && event.oldVersion < CACHE_DB_VERSION) {
+        request.transaction?.objectStore(CACHE_STORE_NAME).clear();
       }
     };
 

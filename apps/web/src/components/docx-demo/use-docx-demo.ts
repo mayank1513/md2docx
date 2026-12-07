@@ -10,6 +10,7 @@ import { generateDocxBlob } from "./generator";
 import type {
   CodeEngine,
   ExecutionMode,
+  ImageEngine,
   PluginId,
   PresetId,
   TargetId,
@@ -33,6 +34,9 @@ export const useDocxDemo = () => {
   const [coverPage, setCoverPage] = useState(false);
   const [infoBox, setInfoBox] = useState(true);
   const [codeEngine, setCodeEngine] = useState<CodeEngine>("code");
+  const [imageEngine, setImageEngine] = useState<ImageEngine>("worker");
+  const [enableIdbCache, setEnableIdbCache] = useState(true);
+  const [cacheVersion, setCacheVersion] = useState(0);
 
   /** Captured MDAST reference from @m2d/react-markdown preview */
   const previewAstRef = useRef<NonNullable<AstRef["current"]>>([]);
@@ -93,15 +97,9 @@ export const useDocxDemo = () => {
   };
 
   const handleClearCache = () => {
-    try {
-      if (typeof window !== "undefined" && window.indexedDB) {
-        window.indexedDB.deleteDatabase("m2d-cache");
-        setCacheCleared(true);
-        setTimeout(() => setCacheCleared(false), 2000);
-      }
-    } catch (err) {
-      console.error("Failed to clear IndexedDB cache:", err);
-    }
+    setCacheCleared(true);
+    setCacheVersion((v) => v + 1);
+    setTimeout(() => setCacheCleared(false), 2000);
   };
 
   const handleResetText = () => {
@@ -150,6 +148,7 @@ export const useDocxDemo = () => {
 
   // Debounced auto-generation of liveBlob on changes
   useEffect(() => {
+    void cacheVersion;
     let isMounted = true;
     const timer = setTimeout(async () => {
       if (!markdown.trim()) {
@@ -160,6 +159,15 @@ export const useDocxDemo = () => {
       setLiveBlobError(null);
       const start = performance.now();
       try {
+        const autoLayout =
+          selectedPreset === "auto-layout" || selectedPreset === "full"
+            ? {
+                enabled: true,
+                autoScaleFont: { minScale: 0.7 },
+                autoRotate: true,
+                autoResize: true,
+              }
+            : undefined;
         const blob = await generateDocxBlob({
           markdown,
           target: selectedTarget,
@@ -167,6 +175,9 @@ export const useDocxDemo = () => {
           coverPage,
           infoBox,
           codeEngine,
+          imageEngine,
+          autoLayout,
+          enableIdbCache,
           title:
             selectedPreset === "full"
               ? "Markdown Syntax Showcase"
@@ -201,7 +212,10 @@ export const useDocxDemo = () => {
     coverPage,
     infoBox,
     codeEngine,
+    imageEngine,
     selectedPreset,
+    enableIdbCache,
+    cacheVersion,
   ]);
 
   /** Client-Side Generation using the selected Target */
@@ -218,6 +232,15 @@ export const useDocxDemo = () => {
         creator: `${selectedTarget} Browser Engine`,
       };
 
+      const autoLayout =
+        selectedPreset === "auto-layout" || selectedPreset === "full"
+          ? {
+              enabled: true,
+              autoScaleFont: { minScale: 0.7 },
+              autoRotate: true,
+              autoResize: true,
+            }
+          : undefined;
       const docxBlob = await generateDocxBlob({
         markdown,
         target: selectedTarget,
@@ -225,6 +248,9 @@ export const useDocxDemo = () => {
         coverPage,
         infoBox,
         codeEngine,
+        imageEngine,
+        autoLayout,
+        enableIdbCache,
         title: docxProps.title,
         creator: docxProps.creator,
       });
@@ -367,6 +393,10 @@ export const useDocxDemo = () => {
     setInfoBox,
     codeEngine,
     setCodeEngine,
+    imageEngine,
+    setImageEngine,
+    enableIdbCache,
+    setEnableIdbCache,
     toggleCoverPage,
     toggleInfoBox,
     enabledPlugins,

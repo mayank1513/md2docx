@@ -2,11 +2,14 @@ import { codePlugin } from "@m2d/code";
 import { codeLowlightPlugin } from "@m2d/code-lowlight";
 import { createCodeShikiPlugin } from "@m2d/code-shiki";
 import { frontmatterPlugin } from "@m2d/frontmatter";
+import { wasmImagePlugin } from "@m2d/image-wasm";
 import { md2docx } from "@m2d/md2docx";
 import { type Mdast2DocxPluginProps, remarkDocx } from "@m2d/remark-docx";
+import { remarkSection } from "@m2d/remark-section";
 import type { Root } from "mdast";
 import { toDocx } from "mdast2docx";
 import {
+  clearInMemoryCache,
   emojiPlugin,
   htmlPlugin,
   imagePlugin,
@@ -20,7 +23,11 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import type { CodeEngine, PluginId, TargetId } from "./types";
+import type { CodeEngine, ImageEngine, PluginId, TargetId } from "./types";
+
+export type DemoAutoLayoutOptions = NonNullable<
+  Parameters<typeof toDocx>[1]
+>["autoLayout"];
 
 export interface GenerateDocxOptions {
   markdown: string;
@@ -29,6 +36,9 @@ export interface GenerateDocxOptions {
   coverPage?: boolean;
   infoBox?: boolean;
   codeEngine?: CodeEngine;
+  imageEngine?: ImageEngine;
+  autoLayout?: DemoAutoLayoutOptions;
+  enableIdbCache?: boolean;
   title?: string;
   creator?: string;
 }
@@ -80,8 +90,15 @@ export const getActiveClientPlugins = async (
     coverPage?: boolean;
     infoBox?: boolean;
     codeEngine?: CodeEngine;
+    imageEngine?: ImageEngine;
+    autoLayout?: DemoAutoLayoutOptions;
+    enableIdbCache?: boolean;
   },
 ) => {
+  const idbDisabled = options?.enableIdbCache === false;
+  const cacheModeOverride = idbDisabled
+    ? { cacheConfig: { cacheMode: "memory" as const } }
+    : {};
   const list = [];
   if (enabledPlugins?.frontmatter !== false) {
     list.push(
@@ -94,13 +111,45 @@ export const getActiveClientPlugins = async (
   if (enabledPlugins?.code !== false) {
     list.push(await resolveCodePlugin(options?.codeEngine));
   }
-  if (enabledPlugins?.mermaid !== false) list.push(mermaidPlugin());
+  if (enabledPlugins?.mermaid !== false) {
+    list.push(
+      mermaidPlugin({
+        ...(options?.imageEngine === "wasm"
+          ? { mermaidConfig: { flowchart: { htmlLabels: false } } }
+          : {}),
+        ...cacheModeOverride,
+      }),
+    );
+  }
   if (enabledPlugins?.html !== false) list.push(htmlPlugin());
   if (enabledPlugins?.list !== false) list.push(listPlugin());
   if (enabledPlugins?.math !== false) list.push(mathPlugin());
-  if (enabledPlugins?.table !== false) list.push(tablePlugin());
+  if (enabledPlugins?.table !== false) {
+    list.push(
+      tablePlugin(
+        options?.autoLayout ? { layout: options.autoLayout } : undefined,
+      ),
+    );
+  }
   if (enabledPlugins?.emoji !== false) list.push(emojiPlugin());
-  if (enabledPlugins?.image !== false) list.push(imagePlugin());
+  if (enabledPlugins?.image !== false) {
+    if (options?.imageEngine === "wasm") {
+      list.push(
+        wasmImagePlugin({
+          ...(options?.autoLayout ? { layout: options.autoLayout } : {}),
+          ...cacheModeOverride,
+        }),
+      );
+    } else {
+      list.push(
+        imagePlugin({
+          useWorker: options?.imageEngine !== "main",
+          ...(options?.autoLayout ? { layout: options.autoLayout } : {}),
+          ...cacheModeOverride,
+        }),
+      );
+    }
+  }
   return list;
 };
 
@@ -114,6 +163,9 @@ export const generateDocxBlob = async ({
   coverPage = false,
   infoBox = true,
   codeEngine = "code",
+  imageEngine = "worker",
+  autoLayout,
+  enableIdbCache = true,
   title = "Md2Docx Document",
   creator,
 }: GenerateDocxOptions): Promise<Blob> => {
@@ -121,75 +173,115 @@ export const generateDocxBlob = async ({
     title,
     creator: creator ?? `${target} Browser Engine`,
   };
+  const cacheModeOverride =
+    enableIdbCache === false
+      ? { cacheConfig: { cacheMode: "memory" as const } }
+      : {};
 
-  if (target === "md2docx" || target === "remark-docx") {
-    const pluginProps: Mdast2DocxPluginProps = {};
-    if (enabledPlugins?.frontmatter === false) {
-      pluginProps.frontmatter = false;
-    } else if (coverPage || !infoBox) {
-      pluginProps.frontmatter = { coverPage, infoBox };
+  try {
+    if (target === "md2docx" || target === "remark-docx") {
+      const pluginProps: Mdast2DocxPluginProps = {};
+      if (enabledPlugins?.frontmatter === false) {
+        pluginProps.frontmatter = false;
+      } else if (coverPage || !infoBox) {
+        pluginProps.frontmatter = { coverPage, infoBox };
+      }
+
+      // Handle code engine:
+      // If code is disabled, pass false in pluginProps.
+      // If non-default engine (lowlight or shiki), disable built-in code and pass the engine via pluginProps.plugins
+      if (enabledPlugins?.code === false) {
+        pluginProps.code = false;
+      } else if (codeEngine !== "code") {
+        pluginProps.code = false;
+        const activeCodePlugin = await resolveCodePlugin(codeEngine);
+        pluginProps.plugins = [activeCodePlugin];
+      }
+
+      if (enabledPlugins?.mermaid === false) {
+        pluginProps.mermaid = false;
+      } else {
+        pluginProps.mermaid = {
+          ...(imageEngine === "wasm"
+            ? { mermaidConfig: { flowchart: { htmlLabels: false } } }
+            : {}),
+          ...cacheModeOverride,
+        };
+      }
+      if (enabledPlugins?.image === false) {
+        pluginProps.image = false;
+      } else if (imageEngine === "wasm") {
+        pluginProps.image = false;
+        pluginProps.plugins = [
+          ...(pluginProps.plugins ?? []),
+          wasmImagePlugin({
+            ...(autoLayout ? { layout: autoLayout } : {}),
+            ...cacheModeOverride,
+          }),
+        ];
+      } else {
+        pluginProps.image = {
+          useWorker: imageEngine !== "main",
+          ...(autoLayout ? { layout: autoLayout } : {}),
+          ...cacheModeOverride,
+        };
+      }
+      if (enabledPlugins?.html === false) pluginProps.html = false;
+      if (enabledPlugins?.table === false) {
+        pluginProps.table = false;
+      } else if (autoLayout) {
+        pluginProps.table = { layout: autoLayout };
+      }
+      if (enabledPlugins?.list === false) pluginProps.list = false;
+      if (enabledPlugins?.math === false) pluginProps.math = false;
+      if (enabledPlugins?.emoji === false) pluginProps.emoji = false;
+      if (autoLayout) pluginProps.autoLayout = autoLayout;
+
+      if (target === "md2docx") {
+        return (await md2docx(
+          markdown,
+          docxProps,
+          undefined,
+          "blob",
+          pluginProps,
+        )) as Blob;
+      }
+
+      const processor = unified()
+        .use(remarkParse)
+        .use(remarkGfm)
+        .use(remarkMath)
+        .use(remarkFrontmatter)
+        .use(remarkSection)
+        .use(remarkDocx, "blob", docxProps, undefined, pluginProps);
+      const res = await processor.process(markdown);
+      return (await res.result) as Blob;
     }
 
-    // Handle code engine:
-    // If code is disabled, pass false in pluginProps.
-    // If non-default engine (lowlight or shiki), disable built-in code and pass the engine via sectionProps.plugins
-    // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-    let customPlugins: Array<any> | undefined;
-    if (enabledPlugins?.code === false) {
-      pluginProps.code = false;
-    } else if (codeEngine !== "code") {
-      pluginProps.code = false;
-      const activeCodePlugin = await resolveCodePlugin(codeEngine);
-      customPlugins = [activeCodePlugin];
-    }
-
-    if (enabledPlugins?.mermaid === false) pluginProps.mermaid = false;
-    if (enabledPlugins?.image === false) pluginProps.image = false;
-    if (enabledPlugins?.html === false) pluginProps.html = false;
-    if (enabledPlugins?.table === false) pluginProps.table = false;
-    if (enabledPlugins?.list === false) pluginProps.list = false;
-    if (enabledPlugins?.math === false) pluginProps.math = false;
-    if (enabledPlugins?.emoji === false) pluginProps.emoji = false;
-
-    const sectionProps = customPlugins ? { plugins: customPlugins } : undefined;
-
-    if (target === "md2docx") {
-      return (await md2docx(
-        markdown,
-        docxProps,
-        sectionProps,
-        "blob",
-        pluginProps,
-      )) as Blob;
-    }
-
+    // target === "mdast2docx"
+    const plugins = await getActiveClientPlugins(enabledPlugins, {
+      coverPage,
+      infoBox,
+      codeEngine,
+      imageEngine,
+      autoLayout,
+      enableIdbCache,
+    });
     const processor = unified()
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
       .use(remarkFrontmatter)
-      .use(remarkDocx, "blob", docxProps, sectionProps, pluginProps);
-    const res = await processor.process(markdown);
-    return (await res.result) as Blob;
+      .use(remarkSection);
+    const ast = processor.runSync(processor.parse(markdown)) as Root;
+    return (await toDocx(ast, {
+      docxProps,
+      // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
+      plugins: plugins as any,
+      autoLayout,
+      outputType: "blob",
+    })) as Blob;
+  } finally {
+    clearInMemoryCache();
   }
-
-  // target === "mdast2docx"
-  const plugins = await getActiveClientPlugins(enabledPlugins, {
-    coverPage,
-    infoBox,
-    codeEngine,
-  });
-  const processor = unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkMath)
-    .use(remarkFrontmatter);
-  const ast = processor.parse(markdown) as Root;
-  return (await toDocx(
-    ast,
-    docxProps,
-    // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-    { plugins: plugins as any },
-    "blob",
-  )) as Blob;
 };

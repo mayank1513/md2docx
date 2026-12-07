@@ -65,7 +65,8 @@
     "@m2d/cache": "workspace:*",
     "@m2d/core": "workspace:*",
     "@svg-fns/io": "^1.0.1",
-    "@svg-fns/svg2img": "^0.2.0"
+    "@svg-fns/layout": "0.2.1",
+    "@svg-fns/svg2img": "0.3.0"
   },
   "peerDependencies": {
     "docx": "^9.15.3"

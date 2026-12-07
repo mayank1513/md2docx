@@ -4,6 +4,7 @@
     "caching",
     "sections-and-layout",
     "plugin-authoring",
+    "migration-v2",
     "api"
   ]
 }

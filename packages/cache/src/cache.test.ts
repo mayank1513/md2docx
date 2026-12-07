@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, vi } from "vitest";
 import {
+  clearInMemoryCache,
   createPersistentCache,
   generateCacheKey,
   stableSerialize,
@@ -88,7 +89,7 @@ describe.concurrent("generateCacheKey", () => {
   });
 });
 
-describe.concurrent("createPersistentCache", () => {
+describe("createPersistentCache", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -234,5 +235,14 @@ describe.concurrent("createPersistentCache", () => {
     const result2 = await cachedFn();
     expect(result2.data).toBe("valid-data");
     expect(callCount).toBe(2); // Called again because invalid result was not cached
+  });
+
+  it("clears all entries from an in-memory cache map", ({ expect }) => {
+    const customCache: Record<string, Promise<unknown>> = {
+      a: Promise.resolve(1),
+      b: Promise.resolve(2),
+    };
+    clearInMemoryCache(customCache);
+    expect(Object.keys(customCache)).toHaveLength(0);
   });
 });

@@ -131,14 +131,46 @@ describe("nodeImagePlugin", () => {
     const markdown = `# Document with Image\n\n![Sample Image](${SAMPLE_BASE64_PNG})\n`;
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBlob = (await toDocx(
-      mdast,
-      {},
-      { plugins: [nodeImagePlugin()] },
-      "blob",
-    )) as Blob;
+    const docxBlob = (await toDocx(mdast, {
+      plugins: [nodeImagePlugin()],
+      outputType: "blob",
+    })) as Blob;
 
     expect(docxBlob).toBeInstanceOf(Blob);
     expect(docxBlob.size).toBeGreaterThan(1000);
+  });
+
+  it("handles errorMode='placeholder' with and without placeholder option", async () => {
+    const pluginNoPlaceholder = nodeImagePlugin({ errorMode: "placeholder" });
+    const mdast1 = unified()
+      .use(remarkParse)
+      .parse("![Broken](non-existent-img.png)");
+    await pluginNoPlaceholder.preprocess?.(mdast1 as any, {});
+    const node1 = (mdast1.children[0] as any).children[0];
+    expect(node1.data.isError).toBe(true);
+    expect(node1.data.errorReason).toBe("placeholder-not-configured");
+
+    const pluginWithDataPlaceholder = nodeImagePlugin({
+      errorMode: "placeholder",
+      placeholder: SAMPLE_BASE64_PNG,
+    });
+    const mdast2 = unified()
+      .use(remarkParse)
+      .parse("![Broken](non-existent-img.png)");
+    await pluginWithDataPlaceholder.preprocess?.(mdast2 as any, {});
+    const node2 = (mdast2.children[0] as any).children[0];
+    expect(node2.data.type).toBe("png");
+    expect(node2.data.isError).toBeUndefined();
+
+    const pluginWithBrokenPlaceholder = nodeImagePlugin({
+      errorMode: "placeholder",
+      placeholder: "also-missing.png",
+    });
+    const mdast3 = unified()
+      .use(remarkParse)
+      .parse("![Broken](non-existent-img.png)");
+    await pluginWithBrokenPlaceholder.preprocess?.(mdast3 as any, {});
+    const node3 = (mdast3.children[0] as any).children[0];
+    expect(node3.data.isError).toBe(true);
   });
 });

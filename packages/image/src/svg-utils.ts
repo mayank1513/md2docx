@@ -1,8 +1,21 @@
 import type { SVG } from "@m2d/core";
-import { parseSvg } from "@svg-fns/io";
+import { parseSvg, serializeSvg } from "@svg-fns/io";
+import {
+  tightlyCropSvg as cropSvgLayout,
+  ensureSvgPixelDimensions,
+  measureSvgFontScale,
+} from "@svg-fns/layout";
 import { svgToBlob } from "@svg-fns/svg2img";
 import type { IImageOptions } from "docx";
 import type { IDefaultImagePluginOptions } from ".";
+
+/**
+ * Custom SVG-to-raster implementation signature (e.g. Web Worker or `@resvg/resvg-wasm`).
+ */
+export type SvgRasterizer = (
+  svg: string,
+  options: { format: "png" | "jpg"; scale: number; quality: number },
+) => Promise<{ data: ArrayBuffer; width: number; height: number }>;
 
 let globalContainer: HTMLDivElement;
 
@@ -23,7 +36,7 @@ const getContainer = (options: IDefaultImagePluginOptions): HTMLDivElement => {
     document.body.appendChild(globalContainer);
 
     // Calculate DPI once, based on computed width
-    const width = parseFloat(getComputedStyle(globalContainer).width);
+    const width = Number.parseFloat(getComputedStyle(globalContainer).width);
     if (!Number.isNaN(width)) {
       options.dpi = width / options.maxW;
     }
@@ -32,58 +45,85 @@ const getContainer = (options: IDefaultImagePluginOptions): HTMLDivElement => {
 };
 
 /**
- * Crops an SVG to tightly fit its contents by adjusting viewBox and dimensions.
- *
- * @param svgRaw - Raw SVG string
- * @param container - Hidden container for DOM measurement
- * @returns Serialized cropped SVG and a relative scale factor
+ * Crops an SVG to tightly fit its contents by adjusting viewBox and dimensions,
+ * removing off-chart Gantt todayMarkers before delegating to `@svg-fns/layout`.
  */
 const tightlyCropSvg = (
   svgRaw: string,
   container: HTMLDivElement,
-): Promise<{ svg: string; scale: number }> =>
-  new Promise((resolve, reject) => {
-    const svgEl = parseSvg(svgRaw) as SVGSVGElement;
-    container.appendChild(svgEl);
+  targetFontSizePt: number | false = 9.5,
+): { svg: string; scale: number } => {
+  const svgEl = parseSvg(svgRaw) as SVGSVGElement;
+  container.appendChild(svgEl);
 
-    requestAnimationFrame(() => {
-      try {
-        const bbox = svgEl.getBBox();
-        const origW = parseFloat(getComputedStyle(svgEl).width) || bbox.width;
-        const origH = parseFloat(getComputedStyle(svgEl).height) || bbox.height;
-
-        const margin = 4;
-        const croppedW = bbox.width + margin * 2;
-        const croppedH = bbox.height + margin * 2;
-
-        const finalW = origW > 0 ? Math.min(croppedW, origW) : croppedW;
-        const finalH = origH > 0 ? Math.min(croppedH, origH) : croppedH;
-
-        const clone = svgEl.cloneNode(true) as SVGSVGElement;
-        clone.setAttribute(
-          "viewBox",
-          `${bbox.x - margin} ${bbox.y - margin} ${croppedW} ${croppedH}`,
-        );
-        clone.setAttribute("width", `${finalW}`);
-        clone.setAttribute("height", `${finalH}`);
-        clone.removeAttribute("style");
-
-        const serialized = new XMLSerializer().serializeToString(clone);
-        svgEl.remove();
-
-        const scale =
-          origW && origH ? Math.min(croppedW / origW, croppedH / origH, 1) : 1;
-
-        resolve({ svg: serialized, scale });
-      } catch (err) {
-        svgEl.remove();
-        reject(err);
+  try {
+    // Remove off-chart Gantt todayMarker (<g class="today">) so it doesn't inflate getBBox()
+    const todayGroup = svgEl.querySelector("g.today") as SVGGElement | null;
+    if (todayGroup) {
+      const todayBox = todayGroup.getBBox();
+      const gridEl = svgEl.querySelector("g.grid") as SVGGElement | null;
+      const refBox = gridEl ? gridEl.getBBox() : null;
+      if (
+        !refBox ||
+        todayBox.x > refBox.x + refBox.width + 24 ||
+        todayBox.x < refBox.x - 24
+      ) {
+        todayGroup.remove();
       }
+    }
+
+    const fontScale =
+      targetFontSizePt === false
+        ? 1
+        : measureSvgFontScale(svgEl, targetFontSizePt * (96 / 72));
+
+    const clone = svgEl.cloneNode(true) as SVGSVGElement;
+    // Apply crop using @svg-fns/layout (sets proportional width/height and strips inline style)
+    const { apply } = cropSvgLayout(svgEl, {
+      padding: 4,
+      mutate: false,
+      stripStyle: true,
+      clipToViewBox: true,
     });
-  });
+    apply(clone);
+
+    return { svg: serializeSvg(clone), scale: fontScale };
+  } finally {
+    svgEl.remove();
+  }
+};
 
 /**
- * Fixes known quirks in generated SVGs (e.g., Mermaid pie chart title alignment).
+ * Hides overlapping X-axis `<g class="tick">` labels in Mermaid Gantt SVGs
+ * while preserving the vertical grid lines.
+ */
+const thinGanttTicks = (svg: string): string => {
+  let lastKeptX = Number.NEGATIVE_INFINITY;
+  return svg.replace(
+    /<g\b([^>]*\bclass="[^"]*\btick\b[^"]*"[^>]*transform="translate\(\s*([\d.-]+)[^"]*"[^>]*)>([\s\S]*?)<\/g>/gi,
+    (full, attrs: string, xStr: string, inner: string) => {
+      const x = Number.parseFloat(xStr);
+      if (!Number.isFinite(x)) return full;
+      const textMatch = /<text\b[^>]*>([^<]*)<\/text>/i.exec(inner);
+      if (!textMatch) return full;
+      const label = textMatch[1].trim();
+      const minSpacing = Math.max(label.length * 6.5, 24) + 12;
+      if (x - lastKeptX < minSpacing) {
+        const hiddenInner = inner.replace(
+          /<text\b([^>]*)>/i,
+          '<text$1 display="none">',
+        );
+        return `<g${attrs}>${hiddenInner}</g>`;
+      }
+      lastKeptX = x;
+      return full;
+    },
+  );
+};
+
+/**
+ * Fixes known quirks in generated SVGs (e.g., Mermaid pie chart title alignment,
+ * Gantt X-axis tick label collisions).
  * Override or extend this function for tool-specific handling.
  *
  * @param svg - Raw SVG string to transform.
@@ -93,17 +133,51 @@ export const fixGeneratedSvg = (
   svg: string,
   metadata: { diagramType: string },
 ): string => {
-  return metadata.diagramType === "pie"
-    ? svg
-        .replace(".pieTitleText{text-anchor:middle;", ".pieTitleText{")
-        .replace(
-          /<text[^>]*class="pieTitleText"[^>]*>(.*?)<\/text>/,
-          (match, m1) =>
-            match
-              .replace(m1, m1.replace(/^"|"$/g, ""))
-              .replace(/ x=".*?"/, ' x="-20%"'),
-        )
-    : svg;
+  if (metadata.diagramType === "pie") {
+    return svg
+      .replace(".pieTitleText{text-anchor:middle;", ".pieTitleText{")
+      .replace(
+        /<text[^>]*class="pieTitleText"[^>]*>(.*?)<\/text>/,
+        (match, m1) =>
+          match
+            .replace(m1, m1.replace(/^"|"$/g, ""))
+            .replace(/ x=".*?"/, ' x="-20%"'),
+      );
+  }
+  if (metadata.diagramType === "gantt") {
+    return thinGanttTicks(svg);
+  }
+  return svg;
+};
+
+const rasterizeSvg = async (
+  svg: string,
+  options: IDefaultImagePluginOptions,
+  effectiveScale: number,
+): Promise<{ data: ArrayBuffer; width: number; height: number }> => {
+  const rasterOpts = {
+    format: options.fallbackImageType,
+    scale: effectiveScale,
+    quality: options.quality,
+  };
+
+  if (options.svgRasterizer) {
+    return options.svgRasterizer(svg, rasterOpts);
+  }
+
+  const { blob, width, height } = await svgToBlob(svg, {
+    ...rasterOpts,
+    useWorker: options.useWorker !== false,
+  });
+  if (!blob || !width || !height) {
+    throw new Error("Failed to convert SVG to raster");
+  }
+  const logicalScale = effectiveScale > 0 ? effectiveScale : 1;
+  return {
+    data: await blob.arrayBuffer(),
+    width: Math.max(1, Math.round(width / logicalScale)),
+    height: Math.max(1, Math.round(height / logicalScale)),
+  };
 };
 
 /**
@@ -132,55 +206,52 @@ export const handleSvg = async (
     isGantt = rendered.diagramType === "gantt";
   }
 
-  let cropped = { svg, scale: 1 };
-  if (!isGantt && svg) {
+  const normalizedSvg = isGantt ? ensureSvgPixelDimensions(svg) : svg;
+  let cropped = {
+    svg: normalizedSvg,
+    scale: 1,
+  };
+  if (normalizedSvg && typeof document !== "undefined") {
     try {
-      cropped = await tightlyCropSvg(svg, getContainer(options));
+      cropped = tightlyCropSvg(
+        normalizedSvg,
+        getContainer(options),
+        isGantt ? false : options.targetFontSize,
+      );
     } catch (cropErr) {
       console.warn(
         "[handleSvg] tightlyCropSvg failed, falling back to raw SVG:",
         cropErr,
       );
-      cropped = { svg, scale: 1 };
+      cropped = { svg: normalizedSvg, scale: 1 };
     }
   }
 
-  const { blob, width, height } = await svgToBlob(cropped.svg, {
-    format: options.fallbackImageType,
-    scale: options.scale,
-    quality: options.quality,
-  });
+  const effectiveScale = isGantt ? Math.max(options.scale, 2) : options.scale;
+  const { data, width, height } = await rasterizeSvg(
+    cropped.svg,
+    options,
+    effectiveScale,
+  );
 
-  if (!blob || !width || !height) {
-    throw new Error("Failed to convert SVG to raster");
-  }
-
-  // Special case: Gantt charts can be upscaled safely
-  if (isGantt) {
-    options.scale = Math.max(
-      options.scale,
-      Math.floor(
-        Math.min(
-          (innerWidth * options.scale) / width,
-          (innerHeight * options.scale) / height,
-        ),
-      ),
-    );
-  }
-
-  const scale =
-    Math.min(
-      (options.maxW * options.dpi) / width,
-      (options.maxH * options.dpi) / height,
-      1,
-    ) * cropped.scale;
+  const idealW = width * cropped.scale;
+  const idealH = height * cropped.scale;
+  const fitScale = Math.min(
+    (options.maxW * options.dpi) / idealW,
+    (options.maxH * options.dpi) / idealH,
+    1,
+  );
 
   return {
     type: options.fallbackImageType,
-    data: await blob.arrayBuffer(),
+    data,
     transformation: {
-      width: width * scale,
-      height: height * scale,
+      width: idealW * fitScale,
+      height: idealH * fitScale,
     },
-  };
+    naturalTransformation: {
+      width: idealW,
+      height: idealH,
+    },
+  } as IImageOptions;
 };

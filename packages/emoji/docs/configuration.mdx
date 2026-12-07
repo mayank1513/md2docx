@@ -33,20 +33,16 @@ Keys in `options.emojis` are shortcode names **without** surrounding colons (`:`
 import { toDocx } from "@m2d/core";
 import { emojiPlugin } from "@m2d/emoji";
 
-const docx = await toDocx(
-  mdast,
-  {},
-  {
-    plugins: [
-      emojiPlugin({
-        emojis: {
-          ship_it: "🚢",
-          rocket: "🛸", // Overrides built-in :rocket: (🚀)
-        },
-      }),
-    ],
-  },
-);
+const docx = await toDocx(mdast, {
+  plugins: [
+    emojiPlugin({
+      emojis: {
+        ship_it: "🚢",
+        rocket: "🛸", // Overrides built-in :rocket: (🚀)
+      },
+    }),
+  ],
+});
 ```
 
 ## Matching Rules

@@ -6,6 +6,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, it, vi } from "vitest";
 import { htmlPlugin, parseCssRules } from "../src";
+import { standardizeColor } from "../src/utils";
 
 const markdown = fs.readFileSync(
   path.resolve(__dirname, "../../../sample.md"),
@@ -16,7 +17,7 @@ describe.concurrent("toDocx", () => {
   const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
   it("should handle html", async ({ expect }) => {
-    const docxBlob = await toDocx(mdast, {}, { plugins: [htmlPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [htmlPlugin()] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -25,14 +26,14 @@ describe.concurrent("toDocx", () => {
    */
   it("should not have any console.log", async ({ expect }) => {
     const consoleSpy = vi.spyOn(console, "log");
-    await toDocx(mdast, {}, { plugins: [htmlPlugin()] });
+    await toDocx(mdast, { plugins: [htmlPlugin()] });
     expect(consoleSpy).not.toHaveBeenCalled();
   });
 
   it("should parse CSS border widths using base 10", async ({ expect }) => {
     const htmlMd = '<div style="border: 5px solid red">Border content</div>';
     const ast = unified().use(remarkParse).parse(htmlMd);
-    const docxBlob = await toDocx(ast, {}, { plugins: [htmlPlugin()] });
+    const docxBlob = await toDocx(ast, { plugins: [htmlPlugin()] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -99,7 +100,7 @@ describe.concurrent("toDocx", () => {
     expect(h1Node?.data?.color).toBe("003366");
 
     // Full docx generation
-    const docxBlob = await toDocx(ast, {}, { plugins: [plugin] });
+    const docxBlob = await toDocx(ast, { plugins: [plugin] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -126,5 +127,33 @@ describe.concurrent("toDocx", () => {
     });
     expect(rules[2].selectors).toEqual(["h2"]);
     expect(rules[2].data.color).toBe("0000ff");
+  });
+
+  it("standardizes named, hex, and canvas-resolved colors with fallback", ({
+    expect,
+  }) => {
+    expect(standardizeColor("#123456")).toBe("123456");
+    expect(standardizeColor("red")).toBe("ff0000");
+    expect(
+      standardizeColor("rgb(10, 20, 30)", {
+        createElement: () => ({
+          getContext: () => ({
+            get fillStyle() {
+              return "#0a141e";
+            },
+            set fillStyle(_val: string) {
+              // Simulated canvas color normalization
+            },
+          }),
+        }),
+      }),
+    ).toBe("0a141e");
+    expect(
+      standardizeColor("rgb(10, 20, 30)", {
+        createElement: () => {
+          throw new Error("no canvas");
+        },
+      }),
+    ).toBe("auto");
   });
 });

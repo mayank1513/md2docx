@@ -2,7 +2,7 @@
 
 import { listPlugin } from "@m2d/list";
 import { tablePlugin } from "@m2d/table";
-import { Document, Packer, Paragraph, TextRun } from "docx";
+import { Document, Packer, PageOrientation, Paragraph, TextRun } from "docx";
 import JSZip from "jszip";
 import type { Root } from "mdast";
 import remarkGfm from "remark-gfm";
@@ -57,9 +57,7 @@ describe("@m2d/patch", () => {
     const patched = await patchDocx({
       data: template,
       outputType: "nodebuffer",
-      sectionProps: {
-        plugins: [tablePlugin(), listPlugin()],
-      },
+      plugins: [tablePlugin(), listPlugin()],
       patches: {
         project_name: {
           ast: parseMd("**Md2Docx** *v2*"),
@@ -152,5 +150,48 @@ describe("@m2d/patch", () => {
     const xml = await readDocXml(patched);
     expect(xml).toContain("Line one");
     expect(xml).toContain("Line two");
+  });
+
+  it("emits section break <w:sectPr> for SectionNode inside document patches", async () => {
+    const template = await createTemplateBuffer(["{{body}}"]);
+    const ast: Root = {
+      type: "root",
+      children: [
+        {
+          type: "paragraph",
+          children: [{ type: "text", value: "Portrait intro" }],
+        },
+        {
+          type: "section",
+          data: {
+            properties: {
+              page: { size: { orientation: PageOrientation.LANDSCAPE } },
+            },
+          },
+          children: [
+            {
+              type: "paragraph",
+              children: [{ type: "text", value: "Landscape table" }],
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          children: [{ type: "text", value: "Portrait outro" }],
+        },
+      ],
+    };
+
+    const patched = await patchDocx({
+      data: template,
+      outputType: "nodebuffer",
+      patches: { body: ast },
+    });
+
+    const xml = await readDocXml(patched);
+    expect(xml).toContain("Portrait intro");
+    expect(xml).toContain("Landscape table");
+    expect(xml).toContain("Portrait outro");
+    expect(xml).toContain('w:orient="landscape"');
   });
 });

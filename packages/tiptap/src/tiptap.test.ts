@@ -153,17 +153,24 @@ describe("@m2d/tiptap", () => {
     );
   });
 
-  it("handles new Editor instance with DocxExtension", () => {
-    const { Editor } = require("@tiptap/core");
-    const Document =
-      require("@tiptap/extension-document").default ||
-      require("@tiptap/extension-document");
-    const Paragraph =
-      require("@tiptap/extension-paragraph").default ||
-      require("@tiptap/extension-paragraph");
-    const Text =
-      require("@tiptap/extension-text").default ||
-      require("@tiptap/extension-text");
+  it("handles new Editor instance with DocxExtension", async () => {
+    const { Editor, Node } = await import("@tiptap/core");
+    const Document = Node.create({
+      name: "doc",
+      topNode: true,
+      content: "block+",
+    });
+    const Paragraph = Node.create({
+      name: "paragraph",
+      group: "block",
+      content: "inline*",
+      parseHTML: () => [{ tag: "p" }],
+      renderHTML: () => ["p", 0],
+    });
+    const Text = Node.create({
+      name: "text",
+      group: "inline",
+    });
 
     const editor = new Editor({
       extensions: [Document, Paragraph, Text, DocxExtension],
@@ -177,6 +184,13 @@ describe("@m2d/tiptap", () => {
     editor.commands.setDocxContent("---\ntitle: Updated\n---\n<p>New Body</p>");
     expect(editor.storage.docx.frontmatter).toBe("---\ntitle: Updated\n---\n");
     expect(editor.getHTML()).toContain("<p>New Body</p>");
+
+    expect(editor.commands.getFrontmatter()).toBe("---\ntitle: Updated\n---\n");
+    expect(editor.commands.setFrontmatter("---\ntitle: ViaCmd\n---\n")).toBe(
+      true,
+    );
+    expect(editor.commands.getFrontmatter()).toBe("---\ntitle: ViaCmd\n---\n");
+    expect(editor.commands.getDocxMarkdown()).toContain("---\ntitle: ViaCmd");
   });
 
   it("getDocxMarkdown returns the combined content with preserved frontmatter", () => {

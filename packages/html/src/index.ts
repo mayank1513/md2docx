@@ -134,8 +134,10 @@ const parseCssBorders = (borderString: string | null): CssBorders => {
   if (!borderString) return {};
   const borders: CssBorders = {};
 
-  // Match individual border properties (border-left, border-right, etc.)
-  const borderMatches = borderString.match(/border(-\w+)?:\s*[^;]+/gi);
+  // Match border and individual edge properties (border-left, border-right, etc.), ignoring border-collapse/spacing/radius
+  const borderMatches = borderString.match(
+    /\bborder(?:-(?:top|right|bottom|left))?\s*:\s*[^;]+/gi,
+  );
   if (!borderMatches) return {};
 
   for (const match of borderMatches) {
@@ -695,8 +697,9 @@ export const parseCssRules = (
     }
 
     // Direct background / shading fallback
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic shading metadata
-    let shading: { fill: string } | undefined = (data as any)?.shading;
+    let shading: { fill: string } | undefined = (
+      data as { shading?: { fill: string } } | undefined
+    )?.shading;
     if (!shading) {
       const bgMatch = declarations.match(
         /(?:^|;)\s*background(?:-color)?\s*:\s*([^;!]+)/i,
@@ -778,8 +781,8 @@ const applyCssRulesToTree = (parent: Parent, rules: ParsedCssRule[]) => {
         }
 
         row.children?.forEach((cell) => {
-          // biome-ignore lint/suspicious/noExplicitAny: dynamic AST cell structure
-          const cData = (cell.data as any) ?? {};
+          const cData =
+            (cell.data as Record<string, unknown> | undefined) ?? {};
           const isTh = rowIndex === 0 || cData.tag === "th";
           const tag = isTh ? "th" : "td";
           for (const rule of rules) {
@@ -839,8 +842,7 @@ const applyCssRulesToTree = (parent: Parent, rules: ParsedCssRule[]) => {
 
     // 7. Lists: ul, ol
     if (node.type === "list") {
-      // biome-ignore lint/suspicious/noExplicitAny: dynamic list AST node
-      const listTag = (node as any).ordered ? "ol" : "ul";
+      const listTag = (node as { ordered?: boolean }).ordered ? "ol" : "ul";
       for (const rule of rules) {
         if (rule.selectors.includes(listTag)) {
           node.data = { ...rule.data, ...node.data };

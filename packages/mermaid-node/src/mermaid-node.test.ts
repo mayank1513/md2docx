@@ -79,14 +79,10 @@ graph TD
 
     const tree = processor.parse(md);
 
-    const docxBlob = (await toDocx(
-      tree as any,
-      {},
-      {
-        plugins: [mermaidNodePlugin(), nodeImagePlugin()],
-      },
-      "blob",
-    )) as Blob;
+    const docxBlob = (await toDocx(tree as any, {
+      plugins: [mermaidNodePlugin(), nodeImagePlugin()],
+      outputType: "blob",
+    })) as Blob;
 
     expect(docxBlob).toBeInstanceOf(Blob);
     expect(docxBlob.size).toBeGreaterThan(1000);

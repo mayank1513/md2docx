@@ -6,8 +6,18 @@ export type TargetId = "md2docx" | "mdast2docx" | "remark-docx";
 
 export type CodeEngine = "code" | "lowlight" | "shiki";
 
+export type ImageEngine = "worker" | "main" | "wasm";
+
 export interface CodeEngineOption {
   id: CodeEngine;
+  name: string;
+  badge: string;
+  pkg: string;
+  desc: string;
+}
+
+export interface ImageEngineOption {
+  id: ImageEngine;
   name: string;
   badge: string;
   pkg: string;

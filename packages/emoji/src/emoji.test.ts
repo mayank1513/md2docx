@@ -22,7 +22,7 @@ describe.concurrent("@m2d/emoji", () => {
     const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
     const consoleSpy = vi.spyOn(console, "log");
-    const docxBlob = await toDocx(mdast, {}, { plugins: [emojiPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [emojiPlugin()] });
 
     expect(consoleSpy).not.toHaveBeenCalled();
     expect(docxBlob).toBeInstanceOf(Blob);

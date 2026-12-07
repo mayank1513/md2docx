@@ -63,6 +63,15 @@ const defaultMermaidConfig: MermaidConfig = {
   suppressErrorRendering: true,
   htmlLabels: false,
   flowchart: { htmlLabels: false },
+  gantt: {
+    useWidth: 864,
+    fontSize: 13,
+    sectionFontSize: 13,
+    barHeight: 24,
+    barGap: 6,
+    topPadding: 52,
+    leftPadding: 110,
+  },
 };
 
 const defaultCacheConfig = {
@@ -207,6 +216,10 @@ export const mermaidPlugin: (options?: IMermaidPluginOptions) => IPlugin = (
       ...defaultMermaidConfig.flowchart,
       ...options?.mermaidConfig?.flowchart,
     },
+    gantt: {
+      ...defaultMermaidConfig.gantt,
+      ...options?.mermaidConfig?.gantt,
+    },
   };
   mermaid.initialize(finalConfig);
 
@@ -242,13 +255,61 @@ export const mermaidPlugin: (options?: IMermaidPluginOptions) => IPlugin = (
           .map((line) => line.trim())
           .join("\n");
       }
+      const parseMermaidMetaDimensions = (
+        meta?: string | null,
+      ): { width?: number; height?: number } => {
+        if (!meta) return {};
+        const trimmed = meta.trim();
+        if (!trimmed) return {};
+        const parseVal = (raw: string): number | undefined => {
+          const m = /^(\d+(?:\.\d+)?)(px|in)?$/i.exec(raw.trim());
+          if (!m) return undefined;
+          const num = Number.parseFloat(m[1]);
+          return m[2]?.toLowerCase() === "in"
+            ? Math.round(num * 96)
+            : Math.round(num);
+        };
+        if (trimmed.startsWith("{")) {
+          try {
+            const parsed = JSON.parse(trimmed) as {
+              width?: number | string;
+              height?: number | string;
+            };
+            const parsedWidth =
+              typeof parsed.width === "number"
+                ? parsed.width
+                : typeof parsed.width === "string"
+                  ? parseVal(parsed.width)
+                  : undefined;
+            const parsedHeight =
+              typeof parsed.height === "number"
+                ? parsed.height
+                : typeof parsed.height === "string"
+                  ? parseVal(parsed.height)
+                  : undefined;
+            return {
+              ...(parsedWidth ? { width: parsedWidth } : {}),
+              ...(parsedHeight ? { height: parsedHeight } : {}),
+            };
+          } catch {
+            // Fall through to key=value parsing
+          }
+        }
+        const widthMatch = /(?:^|\s)(?:width|w)=([^\s]+)/i.exec(trimmed);
+        const heightMatch = /(?:^|\s)(?:height|h)=([^\s]+)/i.exec(trimmed);
+        const width = widthMatch ? parseVal(widthMatch[1]) : undefined;
+        const height = heightMatch ? parseVal(heightMatch[1]) : undefined;
+        return { ...(width ? { width } : {}), ...(height ? { height } : {}) };
+      };
+
+      const metaDims = parseMermaidMetaDimensions(node.meta);
       const svgNode: SVG = {
         type: "svg",
         value: createPersistentCache(mermaidProcessor, NAMESPACE, {
           ...cacheConfig,
           shouldCache: (res) => Boolean(res?.svg?.length),
         })(value, finalConfig),
-        data: { ...node.data, mermaid: value }, // Preserve original source
+        data: { ...node.data, ...metaDims, mermaid: value }, // Preserve original source & optional size hints
       };
 
       Object.assign(node, {

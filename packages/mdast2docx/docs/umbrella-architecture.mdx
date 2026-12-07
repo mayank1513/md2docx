@@ -75,7 +75,7 @@ const mdast = unified()
   .use(remarkMath)
   .parse(markdown);
 
-const docxBlob = await toDocx(mdast, {}, {
+const docxBlob = await toDocx(mdast, {
   plugins: [
     htmlPlugin(),     // 1. Preprocesses raw HTML into semantic MDAST nodes
     mermaidPlugin(),  // 2. Compiles mermaid blocks into SVG nodes

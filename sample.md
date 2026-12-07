@@ -294,9 +294,11 @@ Here is a [reference link to docx][docx-library] and a [reference link to remark
 ### Images
 
 SVG Vector Image:
+
 ![Markdown Logo](https://upload.wikimedia.org/wikipedia/commons/4/48/Markdown-mark.svg)
 
 PNG Bitmap Image:
+
 ![GitHub Logo](https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png)
 
 Base64 Data URL Image:
@@ -389,6 +391,20 @@ f(x) &= (x + 3)^2 \\
 \end{aligned}
 $$
 
+$$
+\begin{bmatrix}
+a & b \\
+c & d
+\end{bmatrix}
+$$
+
+$$
+f(x) = \begin{cases}
+x^2 & x \ge 0 \\
+-x & x < 0
+\end{cases}
+$$
+
 ---
 
 ## 10. Diagrams (Mermaid)
@@ -460,6 +476,40 @@ gantt
     Next.js Showcase          :2026-10-14, 2d
     section Plugin Migration
     Plugins 1-6 Migration     :2026-10-16, 5d
+```
+
+```mermaid
+gantt
+    title Q4 Enterprise Platform Release Roadmap
+    dateFormat YYYY-MM-DD
+    section Architecture & RFCs
+    System Design & RFCs      :done, rfc, 2026-10-01, 5d
+    AST Schema Stabilization  :done, ast, after rfc, 4d
+    Security & Compliance     :done, sec, after rfc, 6d
+    section Core Runtime
+    Parser & Section Engine   :active, eng, after ast, 7d
+    Worker SVG Rasterizer     :active, wrk, after ast, 6d
+    Resvg WASM Integration    :wasm, after wrk, 5d
+    IndexedDB L2 Cache        :cache, after eng, 4d
+    section Plugin Ecosystem
+    Mermaid & Math Plugins    :plg1, after eng, 6d
+    Tables & AutoLayout       :plg2, after plg1, 5d
+    CLI & Node Pipelines      :cli, after plg1, 6d
+    section QA & Rollout
+    Benchmark Suite           :qa1, after plg2, 4d
+    Cross-Platform PDF Audit  :qa2, after cli, 4d
+    Production Release        :milestone, rel, after qa2, 1d
+```
+
+```mermaid
+gantt
+    dateFormat YYYY-MM-DD
+    section Section
+        A task          :a1, 2014-01-01, 30d
+        Another task    :after a1, 20d
+    section Another
+        Task in Another :2014-01-12, 12d
+        another task    :24d
 ```
 
 ### Pie Charts
@@ -649,6 +699,67 @@ Embedding custom components:
 ```mdx
 <MyComponent title="Hello World" />
 ```
+
+---
+
+## 15. Multi-Section & Layout Edge Cases (`@m2d/remark-section`)
+
+```section
+orientation: landscape
+type: nextPage
+header: "**Landscape Appendix** — Wide Data Matrix"
+footer: "Page Layout Demo"
+```
+
+### Landscape Wide Table (`~~~section` YAML)
+
+| Service          | Region     | P50 (ms) | P95 (ms) | P99 (ms) | Throughput (ops/s) | Error Rate | Status  |
+| :--------------- | :--------- | :------: | :------: | :------: | :----------------: | :--------: | :------ |
+| AST Parser       | us-east-1  |   1.1    |   2.4    |   4.8    |       18,400       |   0.00%    | Healthy |
+| DOCX Compiler    | eu-west-1  |   3.4    |   7.2    |   12.1   |       9,250        |   0.01%    | Healthy |
+| Template Patcher | ap-south-1 |   4.9    |   9.8    |   16.5   |       6,100        |   0.00%    | Healthy |
+
+```layout
+orientation: portrait
+pageSize: LETTER
+useTitle: false
+header: false
+footer: false
+```
+
+# Consecutive Section Without Loose Content (`~~~layout`, `useTitle: false`, `header/footer: false`)
+
+This section immediately follows the landscape section (verifying no double section break / blank page), switches to US Letter portrait, maps `#` to `Heading 1` (`useTitle: false`), and explicitly suppresses inherited headers and footers.
+
+```section
+{
+  "orientation": "portrait",
+  "margin": { "top": 720, "right": 720, "bottom": 720, "left": 720 },
+  "type": "nextPage"
+}
+```
+
+### JSON Fence With Narrow Margins (`0.5 in` = `720` twips)
+
+This section uses JSON syntax for nested `margin` attributes.
+
+```section
+type: continuous
+```
+
+### Continuous Section Break
+
+This content continues on the same page (`type: continuous`) before returning to trailing default layout.
+
+### Wide Telemetry Matrix (Auto-Layout Candidate)
+
+> Enable `autoLayout: { enabled: true, autoScaleFont: true, autoRotate: true, autoResize: true }` (via `docxProps.autoLayout` or `tablePlugin({ layout })`) to automatically scale font size, rotate to Landscape, or resize to A3 when a table exceeds the printable width.
+
+| Service          | Region       | Env  | P50 (ms) | P95 (ms) | P99 (ms) |  RPS   | Error % | CPU % | Mem (MB) | Queue | Retries |  SLA   | Owner      |
+| :--------------- | :----------- | :--: | :------: | :------: | :------: | :----: | :-----: | :---: | :------: | :---: | :-----: | :----: | :--------- |
+| `ast-parser`     | `us-east-1`  | prod |   1.1    |   2.4    |   4.8    | 18,400 |  0.00%  |  28%  |   256    |   0   |    0    | 99.99% | Core       |
+| `docx-compiler`  | `eu-west-1`  | prod |   3.4    |   7.2    |   12.1   | 9,250  |  0.01%  |  46%  |   512    |   4   |    1    | 99.95% | Platform   |
+| `template-patch` | `ap-south-1` | prod |   4.9    |   9.8    |   16.5   | 6,100  |  0.00%  |  39%  |   384    |   1   |    0    | 99.99% | Enterprise |
 
 ---
 

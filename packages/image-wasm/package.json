@@ -1,0 +1,97 @@
+{
+  "name": "@m2d/image-wasm",
+  "author": "Mayank Kumar Chaudhari <https://mayankchaudhari.com>",
+  "private": false,
+  "version": "0.0.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "description": "Universal WebAssembly image and SVG rasterization plugin for @m2d/core powered by @resvg/resvg-wasm. Works in browsers, Edge Workers, and Node.js without native sharp or DOM dependencies.",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/md2docx/md2docx",
+    "directory": "packages/image-wasm"
+  },
+  "bugs": "https://github.com/md2docx/md2docx/issues",
+  "homepage": "https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/README.md",
+  "sideEffects": false,
+  "files": [
+    "dist/**"
+  ],
+  "scripts": {
+    "build": "tsup && gzip -c dist/index.js | wc -c",
+    "clean": "rm -rf dist",
+    "dev": "tsup --watch"
+  },
+  "dependencies": {
+    "@m2d/core": "workspace:*",
+    "@m2d/image": "workspace:*",
+    "@svg-fns/resvg-wasm": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "docx": "^9.15.3"
+  },
+  "devDependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "@types/node": "^26.6.11",
+    "docx": "^9.16.2",
+    "remark-parse": "^11.0.0",
+    "tsup": "latest",
+    "typescript": "latest",
+    "unified": "^11.0.5"
+  },
+  "forge": {
+    "aliases": [
+      "@md2docx/image-wasm",
+      "@mdast2docx/image-wasm"
+    ],
+    "icon": "Cpu",
+    "description": "Universal WASM Image & SVG Plugin"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/md2docx"
+    },
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/mayank1513"
+    }
+  ],
+  "keywords": [
+    "@m2d/image-wasm",
+    "resvg",
+    "resvg-wasm",
+    "wasm",
+    "webassembly",
+    "svg",
+    "image",
+    "mermaid",
+    "edge-runtime",
+    "cloudflare-workers",
+    "mdast",
+    "markdown",
+    "docx",
+    "md2docx",
+    "mdast2docx"
+  ]
+}

@@ -14,11 +14,10 @@ describe("toDocx", () => {
   it("should convert a basic Markdown string to a DOCX Blob", async () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBlob = await toDocx(
-      mdast,
-      { title: "Test Document" },
-      { useTitle: false },
-    );
+    const docxBlob = await toDocx(mdast, {
+      docxProps: { title: "Test Document" },
+      sectionProps: { useTitle: false },
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });

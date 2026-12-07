@@ -23,12 +23,12 @@ Large Language Models (LLMs) excel at generating Markdown. `mdast2docx` transfor
 ## 2. Server vs Browser Deployment
 
 ### Browser (Client-Side Rendering):
-- Use `toDocx(mdast, {}, { ... }, "blob")`.
+- Use `toDocx(mdast, { plugins: [...], outputType: "blob" })`.
 - Leverage `@m2d/image` with DOM-based image decoding and IndexedDB caching.
 - Zero server compute cost: client computers bear the compilation load.
 
 ### Server (Node.js / Docker / Cloud Run):
-- Use `toDocx(mdast, {}, { ... }, "buffer")`.
+- Use `toDocx(mdast, { plugins: [...], outputType: "buffer" })`.
 - Substitute `@m2d/mermaid-node` and `@m2d/image-node` (powered by `beautiful-mermaid` and `sharp`) for headless rendering without Chromium/Puppeteer dependencies.
 - Enable high-throughput batch generation of corporate reports.
 

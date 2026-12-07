@@ -51,13 +51,9 @@ pnpm add @m2d/frontmatter
 import { toDocx } from "@m2d/core";
 import { frontmatterPlugin } from "@m2d/frontmatter";
 
-const docxBlob = await toDocx(
-  mdast,
-  {},
-  {
-    plugins: [frontmatterPlugin()],
-  },
-);
+const docxBlob = await toDocx(mdast, {
+  plugins: [frontmatterPlugin()],
+});
 ```
 
 ### Advanced TOML Support (via Custom Parser)

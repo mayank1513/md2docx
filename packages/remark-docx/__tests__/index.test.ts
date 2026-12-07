@@ -215,11 +215,34 @@ describe("remarkDocx compiler plugin", () => {
         remarkDocx,
         "blob",
         {},
-        { plugins: [customCodePlugin] },
-        { code: false },
+        {},
+        { code: false, plugins: [customCodePlugin] },
       );
 
     await processor.process(md).then((res) => res.result);
     expect(customExecuted).toHaveBeenCalledTimes(1);
+  });
+
+  it("parses object-shaped headerMarkdown and footerMarkdown", async () => {
+    const processor = unified()
+      .use(remarkParse)
+      .use(
+        remarkDocx,
+        "blob",
+        {},
+        {
+          headerMarkdown: {
+            default: "Default Header",
+            first: "First Header",
+            even: "Even Header",
+          },
+          footerMarkdown: {
+            default: "Default Footer",
+          },
+        },
+      );
+
+    const result = await processor.process("# Body").then((res) => res.result);
+    expect(result).toBeInstanceOf(Blob);
   });
 });

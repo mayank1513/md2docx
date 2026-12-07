@@ -51,6 +51,12 @@ $ npm install @m2d/remark-docx docx unified remark-parse remark-gfm
 $ yarn add @m2d/remark-docx docx unified remark-parse remark-gfm
 ```
 
+> **Peer Dependencies Note:** `@m2d/remark-docx` includes [`@m2d/mermaid`](https://www.npmjs.com/package/@m2d/mermaid), which declares [`mermaid`](https://www.npmjs.com/package/mermaid) as a `peerDependency` for independent upgrades. Install `mermaid` in your project if you render Mermaid diagrams:
+>
+> ```bash
+> $ pnpm add mermaid
+> ```
+
 ---
 
 ## 🚀 Quick Start
@@ -116,8 +122,8 @@ import { IDocxProps, ISectionProps } from "mdast2docx";
 
 remarkDocx(
   outputType?: "blob" | "buffer" | "base64" | "uint8array", // Default: "blob"
-  docxProps?: IDocxProps,                                  // Global Word document options (title, styles, definitionsScope: "shared" | "section")
-  sectionProps?: ISectionProps,                            // Section margins, headers, and plugins
+  docxProps?: IDocxProps,                                  // Global Word document options (title, styles, plugins)
+  sectionProps?: ISectionProps,                            // Section margins, headers, footers, and layout options
   pluginProps?: {                                          // Options passed to auto-injected plugins
     table?: TablePluginOptions;
     list?: ListPluginOptions;

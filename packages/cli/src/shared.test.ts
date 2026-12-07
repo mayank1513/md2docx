@@ -27,6 +27,31 @@ graph TD
     expect(result).toBeDefined();
   });
 
+  it("logs custom plugins when debug logging is enabled via toDocxFile", async () => {
+    const tmpInput = resolve(__dirname, "temp-plugin-input.md");
+    const tmpOutput = resolve(__dirname, "temp-plugin-output.docx");
+
+    await writeFile(tmpInput, "# Custom Plugin", "utf-8");
+
+    try {
+      await toDocxFile({
+        input: tmpInput,
+        output: tmpOutput,
+        debug: true,
+        plugins: [{}],
+      });
+
+      expect(
+        Buffer.isBuffer(
+          await import("node:fs/promises").then((f) => f.readFile(tmpOutput)),
+        ),
+      ).toBe(true);
+    } finally {
+      await rm(tmpInput, { force: true }).catch(() => {});
+      await rm(tmpOutput, { force: true }).catch(() => {});
+    }
+  });
+
   it("handles empty config without throwing", async () => {
     await expect(toDocxFile(DEFAULT_CONFIG)).resolves.not.toThrow();
   });

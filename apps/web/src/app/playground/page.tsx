@@ -11,11 +11,11 @@ import {
   RotateCcw,
   ShieldCheck,
   Sliders,
-  Trash2,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import icon from "@/app/icon.png";
+import { CachePill } from "@/components/docx-demo/cache-pill";
 import { PRESETS, TARGETS } from "@/components/docx-demo/constants";
 import { DocumentStats } from "@/components/docx-demo/document-stats";
 import { DocxViewer } from "@/components/docx-demo/docx-viewer";
@@ -52,6 +52,8 @@ export default function PlaygroundPage() {
     toggleInfoBox,
     codeEngine,
     setCodeEngine,
+    imageEngine,
+    setImageEngine,
     enabledPlugins,
     togglePlugin,
     setAllPlugins,
@@ -60,7 +62,8 @@ export default function PlaygroundPage() {
     serverLoading,
     timing,
     errorMsg,
-    cacheCleared,
+    enableIdbCache,
+    setEnableIdbCache,
     handleClearCache,
     handleResetText,
     handleExportDocx,
@@ -227,16 +230,13 @@ export default function PlaygroundPage() {
             Reset
           </Button>
 
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleClearCache}
-            className="h-8 text-xs text-muted-foreground hover:text-foreground hidden sm:inline-flex"
-            title="Clear persistent IndexedDB cache"
-          >
-            <Trash2 className="w-3.5 h-3.5 mr-1" />
-            {cacheCleared ? "Cleared!" : "Clear Cache"}
-          </Button>
+          <CachePill
+            refreshTrigger={liveBlob}
+            enableIdbCache={enableIdbCache}
+            onToggleIdbCache={setEnableIdbCache}
+            onCacheCleared={handleClearCache}
+            className="hidden sm:inline-flex"
+          />
 
           {/* Docs Link */}
           <Button
@@ -386,10 +386,12 @@ export default function PlaygroundPage() {
                   enabledPlugins={enabledPlugins}
                   activePluginCount={activePluginCount}
                   codeEngine={codeEngine}
+                  imageEngine={imageEngine}
                   coverPage={coverPage}
                   infoBox={infoBox}
                   onTogglePlugin={togglePlugin}
                   onSelectCodeEngine={setCodeEngine}
+                  onSelectImageEngine={setImageEngine}
                   onSetAllPlugins={setAllPlugins}
                   onToggleCoverPage={toggleCoverPage}
                   onToggleInfoBox={toggleInfoBox}

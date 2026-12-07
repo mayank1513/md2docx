@@ -7,6 +7,8 @@ import {
   type Mdast2DocxNodePluginProps,
   remarkDocx as remarkDocxNode,
 } from "@m2d/remark-docx-node";
+import { remarkSection } from "@m2d/remark-section";
+import type { Root } from "mdast";
 import { toDocx } from "mdast2docx";
 import {
   emojiPlugin,
@@ -31,7 +33,8 @@ const docxProcessor = unified()
   .use(remarkFrontmatter)
   .use(remarkParse)
   .use(remarkGfm)
-  .use(remarkMath);
+  .use(remarkMath)
+  .use(remarkSection);
 
 interface LayoutOptions {
   coverPage?: boolean;
@@ -112,7 +115,7 @@ const getServerPlugins = async (
 const generateDocxResponse = async (
   markdown: string,
   filename: string,
-  fileProps: Parameters<typeof toDocx>[1] = {},
+  fileProps: NonNullable<Parameters<typeof toDocx>[1]>["docxProps"] = {},
   pluginsConfig?: Record<string, boolean>,
   layoutOptions?: LayoutOptions,
   target = "md2docx",
@@ -154,33 +157,33 @@ const generateDocxResponse = async (
     if (pluginsConfig?.image === false) pluginProps.image = false;
     if (pluginsConfig?.emoji === false) pluginProps.emoji = false;
 
-    const sectionProps = customPlugins ? { plugins: customPlugins } : undefined;
+    if (customPlugins) {
+      pluginProps.plugins = customPlugins;
+    }
 
     const processor = unified()
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkMath)
       .use(remarkFrontmatter)
-      .use(remarkDocxNode, "arraybuffer", fileProps, sectionProps, pluginProps);
+      .use(remarkSection)
+      .use(remarkDocxNode, "arraybuffer", fileProps, undefined, pluginProps);
 
     const res = await processor.process(markdown);
     buffer = await res.result;
   } else {
     // target === "mdast2docx"
-    const mdast = docxProcessor.parse(markdown);
-    buffer = await toDocx(
-      mdast,
-      fileProps,
-      {
-        plugins: (await getServerPlugins(
-          pluginsConfig,
-          layoutOptions,
-          codeEngine,
-          // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
-        )) as any,
-      },
-      "arraybuffer",
-    );
+    const mdast = docxProcessor.runSync(docxProcessor.parse(markdown)) as Root;
+    buffer = await toDocx(mdast, {
+      docxProps: fileProps,
+      plugins: (await getServerPlugins(
+        pluginsConfig,
+        layoutOptions,
+        codeEngine,
+        // biome-ignore lint/suspicious/noExplicitAny: generic AST plugin compatibility
+      )) as any,
+      outputType: "arraybuffer",
+    });
   }
 
   const renderTimeMs = Math.round(performance.now() - start);

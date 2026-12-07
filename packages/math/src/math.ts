@@ -3,17 +3,22 @@ import type { EmptyNode, IPlugin } from "@m2d/core";
 import type * as latex from "@unified-latex/unified-latex-types";
 import {
   createMathAccentCharacter,
+  createMathBase,
   Math as DOCXMath,
   type IRunOptions,
+  MathCurlyBrackets,
   MathFraction,
   MathRadical,
+  MathRoundBrackets,
   MathRun,
+  MathSquareBrackets,
   MathSubScript,
   MathSubSuperScript,
   MathSum,
   MathSuperScript,
   Paragraph,
   TextRun,
+  XmlComponent,
 } from "docx";
 import { parseMath } from "latex-math";
 
@@ -489,6 +494,133 @@ const mapMacro = (
   return returnVal;
 };
 
+/** OMML `<m:mr>` matrix row component containing `<m:e>` cell elements. */
+class MathMatrixRow extends XmlComponent {
+  constructor(cells: MathRun[][]) {
+    super("m:mr");
+    for (const cell of cells) {
+      this.root.push(createMathBase({ children: cell }));
+    }
+  }
+}
+
+/** OMML `<m:m>` matrix component containing `<m:mr>` rows. */
+class MathMatrix extends XmlComponent {
+  constructor(rows: MathRun[][][]) {
+    super("m:m");
+    for (const row of rows) {
+      this.root.push(new MathMatrixRow(row));
+    }
+  }
+}
+
+/** OMML `<m:eqArr>` equation array component for multi-line aligned/cases blocks. */
+class MathEqArr extends XmlComponent {
+  constructor(rows: MathRun[][]) {
+    super("m:eqArr");
+    for (const row of rows) {
+      this.root.push(createMathBase({ children: row }));
+    }
+  }
+}
+
+/**
+ * Splits a LaTeX math environment's AST nodes into rows (`\\` / `\newline`) and cells (`&`).
+ *
+ * @param nodes - Inner AST nodes of a LaTeX environment.
+ * @returns 2D grid of cell node arrays (`rows[rowIdx][colIdx]`).
+ */
+const splitEnvironmentCells = (nodes: latex.Node[]): latex.Node[][][] => {
+  const rows: latex.Node[][][] = [[[]]];
+  for (const n of nodes) {
+    if (n.type === "macro" && (n.content === "\\" || n.content === "newline")) {
+      rows.push([[]]);
+      continue;
+    }
+    if (n.type === "string" && n.content === "&") {
+      rows[rows.length - 1].push([]);
+      continue;
+    }
+    const currentRow = rows[rows.length - 1];
+    currentRow[currentRow.length - 1].push(n);
+  }
+  return rows.filter(
+    (row) => row.length > 1 || row[0].some((n) => n.type !== "whitespace"),
+  );
+};
+
+/**
+ * Converts supported LaTeX math environments (`pmatrix`, `bmatrix`, `aligned`, `cases`, etc.)
+ * into OMML matrix or equation-array nodes.
+ *
+ * @param envName - LaTeX environment name.
+ * @param content - Inner LaTeX AST nodes.
+ * @returns Array of DOCX math components.
+ */
+const mapEnvironment = (
+  envName: string,
+  content: latex.Node[],
+): MathRun[] | false => {
+  const rows = splitEnvironmentCells(content);
+  const mappedRows = rows.map((row) => row.map((cell) => mapGroup(cell)));
+
+  switch (envName) {
+    case "matrix":
+    case "smallmatrix":
+      return [new MathMatrix(mappedRows) as unknown as MathRun];
+    case "pmatrix":
+      return [
+        new MathRoundBrackets({
+          children: [new MathMatrix(mappedRows) as unknown as MathRun],
+        }) as unknown as MathRun,
+      ];
+    case "bmatrix":
+      return [
+        new MathSquareBrackets({
+          children: [new MathMatrix(mappedRows) as unknown as MathRun],
+        }) as unknown as MathRun,
+      ];
+    case "Bmatrix":
+      return [
+        new MathCurlyBrackets({
+          children: [new MathMatrix(mappedRows) as unknown as MathRun],
+        }) as unknown as MathRun,
+      ];
+    case "vmatrix":
+      return [
+        mapString("|"),
+        new MathMatrix(mappedRows) as unknown as MathRun,
+        mapString("|"),
+      ];
+    case "Vmatrix":
+      return [
+        mapString("‖"),
+        new MathMatrix(mappedRows) as unknown as MathRun,
+        mapString("‖"),
+      ];
+    case "cases": {
+      const lineRuns = mappedRows.map((row) => row.flat());
+      return [
+        new MathCurlyBrackets({
+          children: [new MathEqArr(lineRuns) as unknown as MathRun],
+        }) as unknown as MathRun,
+      ];
+    }
+    case "aligned":
+    case "align":
+    case "align*":
+    case "gather":
+    case "gather*":
+    case "split":
+    case "eqnarray": {
+      const lineRuns = mappedRows.map((row) => row.flat());
+      return [new MathEqArr(lineRuns) as unknown as MathRun];
+    }
+    default:
+      throw new Error(`Unsupported math environment "${envName}"`);
+  }
+};
+
 /**
  * Processes a single LaTeX AST node and converts it into corresponding DOCX MathRun nodes.
  *
@@ -521,7 +653,7 @@ const mapNode = (node: latex.Node, runs: MathRun[]): MathRun[] | false => {
     case "environment":
     case "mathenv": {
       const envName = typeof node.env === "string" ? node.env : "unknown";
-      throw new Error(`Unsupported math environment "${envName}"`);
+      return mapEnvironment(envName, node.content ?? []);
     }
     default:
   }

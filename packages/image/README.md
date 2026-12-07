@@ -30,6 +30,7 @@
 - 🛡️ **Configurable Error Policies**: Supports `"warn"`, `"silent"`, `"throw"`, and `"placeholder"` modes on image load or network failures.
 - 📊 **Diagram Code Fallbacks**: Automatically transforms failed Mermaid diagrams and raw SVGs into authentic Word code blocks with borders and Consolas styling.
 - 📂 **Collapsible Headings in Word**: Injects collapsible `H6` headings (Word `Heading 5`) above fallback code blocks without cluttering standard 1–3 level Tables of Contents.
+- 📐 **Adaptive Page Layout (`layout`)**: Opt-in automatic Landscape rotation and A3 page resizing for wide images/diagrams via `AutoLayoutOptions`.
 - 💾 **IndexedDB & Memory Caching**: Lock-free multi-tier caching prevents duplicate image fetches and canvas conversions.
 
 > 💡 **Looking for server-side (Node.js) image resolution?** Use [`@m2d/image-node`](https://npmjs.com/package/@m2d/image-node) powered by `sharp`.
@@ -78,16 +79,12 @@ graph TD
 
 const mdast = unified().use(remarkParse).parse(markdown);
 
-const docxBlob = await toDocx(
-  mdast,
-  {},
-  {
-    plugins: [
-      mermaidPlugin(), // Generates SVG nodes
-      imagePlugin(), // Converts images and diagram SVGs to DOCX ImageRuns
-    ],
-  },
-);
+const docxBlob = await toDocx(mdast, {
+  plugins: [
+    mermaidPlugin(), // Generates SVG nodes
+    imagePlugin(), // Converts images and diagram SVGs to DOCX ImageRuns
+  ],
+});
 ```
 
 > ⚠️ **Plugin Ordering**: When combining with diagram plugins like `@m2d/mermaid` or HTML plugins like `@m2d/html`, place `imagePlugin()` **after** them in the `plugins` array.
@@ -155,8 +152,50 @@ export interface IImagePluginOptions {
   /** Cache configuration or sharing across instances */
   cache?: Record<string, Promise<unknown>>;
   maxAgeMinutes?: number; // default: 10080 (7 days)
+
+  /**
+   * Target font size in points for SVG diagrams to harmonize typography
+   * with Word body text (default: 9.5; pass false to disable).
+   */
+  targetFontSize?: number | false;
+
+  /** Offload SVG rasterization to an OffscreenCanvas Web Worker (default: true) */
+  useWorker?: boolean;
 }
 ```
+
+---
+
+## 📏 Controlling Image Dimensions (AI & Markdown Friendly)
+
+Both human authors and AI generators can specify explicit image dimensions directly in Markdown or HTML without custom plugins:
+
+### 1. Markdown Alt-Text Pipe Syntax (Obsidian-style)
+
+```markdown
+![Architecture Diagram|500](https://example.com/arch.png)
+![Architecture Diagram|500x300](https://example.com/arch.png)
+![Wide Chart|5.5in](https://example.com/chart.png)
+![Wide Chart|5.5inx2.5in](https://example.com/chart.png)
+```
+
+### 2. Markdown Title Attribute
+
+```markdown
+![Architecture Diagram](https://example.com/arch.png "width=500")
+![Architecture Diagram](https://example.com/arch.png "w=500 h=300")
+![Wide Chart](https://example.com/chart.png "width=5in height=2.5in")
+```
+
+### 3. HTML `<img>` Attributes
+
+```html
+<img src="https://example.com/arch.png" width="500" height="300" />
+```
+
+- **Units**: Unitless numbers or `px` are treated as pixels (at 96 DPI); `in` values are converted to pixels (`inches * 96`).
+- **Aspect Ratio**: Providing only `width` or only `height` automatically preserves the image's natural aspect ratio.
+- **Safety Clamping**: Final dimensions are clamped to `maxW` / `maxH` (or expanded up to `9.0in` printable width when `layout.autoRotate` rotates a wide panoramic diagram to Landscape).
 
 ---
 

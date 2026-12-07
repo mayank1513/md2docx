@@ -233,14 +233,10 @@ describe("@m2d/code-shiki", () => {
         ],
       };
 
-      const buffer = await toDocx(
-        ast,
-        {},
-        {
-          plugins: [plugin],
-        },
-        "uint8array",
-      );
+      const buffer = await toDocx(ast, {
+        plugins: [plugin],
+        outputType: "uint8array",
+      });
 
       expect(buffer).toBeInstanceOf(Uint8Array);
       expect((buffer as Uint8Array).byteLength).toBeGreaterThan(1000);
@@ -258,14 +254,10 @@ describe("@m2d/code-shiki", () => {
         ],
       };
 
-      const buffer = await toDocx(
-        ast,
-        {},
-        {
-          plugins: [codeShikiPlugin({ theme: "github-dark" })],
-        },
-        "uint8array",
-      );
+      const buffer = await toDocx(ast, {
+        plugins: [codeShikiPlugin({ theme: "github-dark" })],
+        outputType: "uint8array",
+      });
 
       expect(buffer).toBeInstanceOf(Uint8Array);
       expect((buffer as Uint8Array).byteLength).toBeGreaterThan(1000);

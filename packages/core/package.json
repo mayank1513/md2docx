@@ -45,52 +45,22 @@
     },
     "./utils": {
       "import": {
-        "types": "./dist/utils/index.d.mts",
-        "default": "./dist/utils/index.mjs"
+        "types": "./dist/utils.d.mts",
+        "default": "./dist/utils.mjs"
       },
       "require": {
-        "types": "./dist/utils/index.d.ts",
-        "default": "./dist/utils/index.js"
+        "types": "./dist/utils.d.ts",
+        "default": "./dist/utils.js"
       }
     },
     "./dist/utils": {
       "import": {
-        "types": "./dist/utils/index.d.mts",
-        "default": "./dist/utils/index.mjs"
+        "types": "./dist/utils.d.mts",
+        "default": "./dist/utils.mjs"
       },
       "require": {
-        "types": "./dist/utils/index.d.ts",
-        "default": "./dist/utils/index.js"
-      }
-    },
-    "./cache": {
-      "import": {
-        "types": "./dist/utils/cache.d.mts",
-        "default": "./dist/utils/cache.mjs"
-      },
-      "require": {
-        "types": "./dist/utils/cache.d.ts",
-        "default": "./dist/utils/cache.js"
-      }
-    },
-    "./utils/cache": {
-      "import": {
-        "types": "./dist/utils/cache.d.mts",
-        "default": "./dist/utils/cache.mjs"
-      },
-      "require": {
-        "types": "./dist/utils/cache.d.ts",
-        "default": "./dist/utils/cache.js"
-      }
-    },
-    "./dist/utils/cache": {
-      "import": {
-        "types": "./dist/utils/cache.d.mts",
-        "default": "./dist/utils/cache.mjs"
-      },
-      "require": {
-        "types": "./dist/utils/cache.d.ts",
-        "default": "./dist/utils/cache.js"
+        "types": "./dist/utils.d.ts",
+        "default": "./dist/utils.js"
       }
     },
     "./package.json": "./package.json"

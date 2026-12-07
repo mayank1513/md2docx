@@ -147,7 +147,7 @@ export const DocxViewer = ({
       </div>
 
       {/* Main Preview Viewport */}
-      <div className="relative flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+      <div className="relative flex-1 overflow-auto p-4 sm:p-8">
         {displayError ? (
           <div className="max-w-md mx-auto my-12 p-6 rounded-xl border border-destructive/40 bg-destructive/10 text-center">
             <AlertCircle className="w-8 h-8 text-destructive mx-auto mb-3" />
@@ -173,15 +173,14 @@ export const DocxViewer = ({
           </div>
         ) : (
           <div
-            className="transition-transform duration-150 origin-top flex justify-center w-full"
+            className="transition-transform duration-150 w-fit mx-auto"
             style={{
-              transform: `scale(${zoom / 100})`,
-              transformOrigin: "top center",
+              zoom: zoom / 100,
             }}
           >
             <div
               ref={containerRef}
-              className="docx-preview-mount w-fit shadow-2xl rounded-sm overflow-hidden bg-white text-black"
+              className="docx-preview-mount w-fit shadow-2xl rounded-sm bg-white text-black"
             />
           </div>
         )}

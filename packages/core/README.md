@@ -30,7 +30,7 @@
 - 📑 **Section & Layout Control**: Multi-section documents with individual page sizes, orientation (Portrait/Landscape), margins, headers, and footers.
 - 🔌 **Extensible Plugin Pipeline**: Rich lifecycle hooks (`preprocess`, `inline`, `block`, `postprocess`) for images, diagrams, math equations, and HTML.
 - 🛡️ **Defensive & Resilient**: Built-in warning deduplication (`warnOnce`), safe error fallbacks, and non-mutating option handling.
-- 💾 **Persistent Caching Engine**: Multi-tiered cache (`@m2d/core/cache`) using IndexedDB and in-memory caches with timestamped TTL and lock-free concurrency.
+- 💾 **Persistent Caching Engine**: Multi-tiered cache (`@m2d/cache`) using IndexedDB and in-memory caches with timestamped TTL and lock-free concurrency.
 
 ---
 
@@ -70,8 +70,10 @@ const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
 // 2. Convert MDAST to a DOCX Blob (or 'buffer' on server)
 const docxBlob = await toDocx(mdast, {
-  title: "Project Overview",
-  creator: "md2docx",
+  docxProps: {
+    title: "Project Overview",
+    creator: "md2docx",
+  },
 });
 
 // 3. In the browser, trigger download or save
@@ -88,17 +90,18 @@ a.click();
 
 `@m2d/core` stays lean by delegating domain-specific nodes to modular plugins. Install only what you need:
 
-| Plugin             | Package                                                                | Environment      | Purpose                                                              |
-| :----------------- | :--------------------------------------------------------------------- | :--------------- | :------------------------------------------------------------------- |
-| **HTML**           | [`@m2d/html`](https://www.npmjs.com/package/@m2d/html)                 | Browser / Node   | Parses inline HTML styling, `<kbd>`, `<mark>`, badges, and embeds    |
-| **Image**          | [`@m2d/image`](https://www.npmjs.com/package/@m2d/image)               | Browser          | In-browser canvas rasterization for SVGs, URLs, and Base64 images    |
-| **Image (Node)**   | [`@m2d/image-node`](https://www.npmjs.com/package/@m2d/image-node)     | Server (Node.js) | Server-side image and SVG rasterization via `sharp`                  |
-| **Mermaid**        | [`@m2d/mermaid`](https://www.npmjs.com/package/@m2d/mermaid)           | Browser          | Renders client-side Mermaid diagrams into SVG/PNG with auto-fixer    |
-| **Mermaid (Node)** | [`@m2d/mermaid-node`](https://www.npmjs.com/package/@m2d/mermaid-node) | Server (Node.js) | Server-side DOM-less Mermaid diagrams via `beautiful-mermaid`        |
-| **Math**           | [`@m2d/math`](https://www.npmjs.com/package/@m2d/math)                 | Browser / Node   | Compiles LaTeX math formulas into native Word `<m:oMath>` equations  |
-| **Table**          | [`@m2d/table`](https://www.npmjs.com/package/@m2d/table)               | Browser / Node   | Renders GFM tables with column alignments, borders, and header fills |
-| **List**           | [`@m2d/list`](https://www.npmjs.com/package/@m2d/list)                 | Browser / Node   | Formats ordered, unordered, and nested hierarchical lists            |
-| **MDAST Types**    | [`@m2d/mdast`](https://www.npmjs.com/package/@m2d/mdast)               | Browser / Node   | TypeScript types for extended MDAST AST nodes                        |
+| Plugin             | Package                                                                    | Environment      | Purpose                                                                          |
+| :----------------- | :------------------------------------------------------------------------- | :--------------- | :------------------------------------------------------------------------------- |
+| **HTML**           | [`@m2d/html`](https://www.npmjs.com/package/@m2d/html)                     | Browser / Node   | Parses inline HTML styling, `<kbd>`, `<mark>`, badges, and embeds                |
+| **Image**          | [`@m2d/image`](https://www.npmjs.com/package/@m2d/image)                   | Browser          | In-browser canvas rasterization for SVGs, URLs, and Base64 images                |
+| **Image (Node)**   | [`@m2d/image-node`](https://www.npmjs.com/package/@m2d/image-node)         | Server (Node.js) | Server-side image and SVG rasterization via `sharp`                              |
+| **Mermaid**        | [`@m2d/mermaid`](https://www.npmjs.com/package/@m2d/mermaid)               | Browser          | Renders client-side Mermaid diagrams into SVG/PNG with auto-fixer                |
+| **Mermaid (Node)** | [`@m2d/mermaid-node`](https://www.npmjs.com/package/@m2d/mermaid-node)     | Server (Node.js) | Server-side DOM-less Mermaid diagrams via `beautiful-mermaid`                    |
+| **Math**           | [`@m2d/math`](https://www.npmjs.com/package/@m2d/math)                     | Browser / Node   | Compiles LaTeX math formulas into native Word `<m:oMath>` equations              |
+| **Table**          | [`@m2d/table`](https://www.npmjs.com/package/@m2d/table)                   | Browser / Node   | Renders GFM tables with column alignments, borders, and header fills             |
+| **List**           | [`@m2d/list`](https://www.npmjs.com/package/@m2d/list)                     | Browser / Node   | Formats ordered, unordered, and nested hierarchical lists                        |
+| **Section**        | [`@m2d/remark-section`](https://www.npmjs.com/package/@m2d/remark-section) | Browser / Node   | Splits Markdown into `type: "section"` layout nodes (`~~~section` / `~~~layout`) |
+| **MDAST Types**    | [`@m2d/mdast`](https://www.npmjs.com/package/@m2d/mdast)                   | Browser / Node   | TypeScript types for extended MDAST AST nodes                                    |
 
 ### Using Plugins
 
@@ -107,56 +110,50 @@ import { toDocx } from "@m2d/core";
 import { tablePlugin } from "@m2d/table";
 import { imagePlugin } from "@m2d/image";
 
-const docxBlob = await toDocx(
-  mdast,
-  {},
-  {
-    plugins: [tablePlugin(), imagePlugin()],
-  },
-);
+const docxBlob = await toDocx(mdast, {
+  plugins: [tablePlugin(), imagePlugin()],
+});
 ```
 
 ---
 
 ## 📜 API Reference
 
-### `toDocx(astInputs, docxProps?, defaultSectionProps?, outputType?)`
+### `toDocx(astInput, options?)`
 
 ```typescript
 function toDocx(
-  astInputs: Root | { ast: Root; props?: ISectionProps }[],
-  docxProps?: IDocxProps,
-  defaultSectionProps?: IDefaultSectionOptions,
-  outputType?: "blob" | "buffer" | "arraybuffer",
+  astInput: Root,
+  options?: ToDocxOptions,
 ): Promise<Blob | Buffer | ArrayBuffer | Uint8Array>;
 ```
 
 #### Parameters
 
-- **`astInputs`**: An MDAST `Root` node, or an array of section descriptors `{ ast: Root, props?: ISectionProps }[]` for multi-section documents.
-  > ⚠️ **Deprecation Notice (Next Major Release)**: Passing an array of multiple AST inputs (`{ ast: Root, props?: ISectionProps }[]`) is deprecated and scheduled for removal in the next major version. Future multi-section support will be authored natively via markdown section directives within a single AST.
-- **`docxProps`** _(optional)_: Global document properties passed to `docx.Document`:
-  - `title`, `creator`, `description`, `subject`, `keywords`, `styles`, etc.
-  - `definitionsScope` _(`"shared" | "section"`, default: `"shared"`)_: Controls the visibility and resolution scope of Markdown reference link definitions (`[ref]: url`) and footnotes across multiple sections:
-    - `"shared"`: Aggregates link definitions and footnotes across all sections. Links defined anywhere in the document resolve globally. Footnote ID numbering uses deterministic section offsets so footnotes across sections never collide or overwrite one another. Local section definitions take precedence on key collisions.
-    - `"section"`: Strictly isolates link definitions and footnotes within the section where they are declared.
-- **`defaultSectionProps`** _(optional)_: Layout and conversion configuration applied to sections:
-  - `useTitle` _(boolean, default: `true`)_: Maps top-level `# Heading` to Word's `Title` style and demotes nested headings proportionally.
-  - `plugins` _(IPlugin[])_: Array of conversion plugins.
-  - `trimInnerSpaces` _(boolean, default: `true`)_: Normalizes repeated whitespace in text runs.
-  - Plus standard `docx` `ISectionOptions` (margins, paper size, orientation, headers, footers).
-- **`outputType`** _(optional, default: `'blob'`)_: Target binary format (`"blob"`, `"buffer"`, or `"arraybuffer"`).
+- **`astInput`**: A single MDAST `Root` node (which may contain `type: "section"` [`SectionNode`] container children for multi-section layouts).
+  > **Migrating from v1**: Passing `{ ast: Root, props?: ISectionProps }[]` directly to `toDocx` has been removed. Use `@m2d/remark-section` (`~~~section` / `~~~layout`) or `mergeSections` from `@m2d/core/utils` to build a single multi-section `Root`.
+- **`options`** _(optional, `ToDocxOptions`)_:
+  - **`plugins`** _(`IPlugin[]`)_: Array of conversion plugins applied across the document.
+  - **`docxProps`** _(`IDocxProps`)_: Pure `docx.Document` options (`title`, `creator`, `description`, `subject`, `keywords`, `styles`, `numbering`, etc.).
+  - **`sectionProps`** _(`ISectionProps`)_: Base layout and conversion configuration applied to sections (overridden by `SectionNode.data`):
+    - `useTitle` _(boolean, default: `true`)_: Maps top-level `# Heading` to Word's `Title` style and demotes nested headings proportionally.
+    - `trimInnerSpaces` _(boolean, default: `true`)_: Normalizes repeated whitespace in text runs.
+    - `headerAst` / `footerAst` _(`HeaderAst` | `FooterAst`)_: Pre-parsed MDAST `Root`, per-page `{ default?, first?, even? }` object, or `false`. **Note:** In Word (`.docx`), sections inherit headers and footers from the previous section when omitted; to suppress a header or footer for a specific section, you **must** explicitly pass `false`.
+    - Plus standard `docx` `ISectionOptions` (margins, paper size, orientation, headers, footers).
+  - **`autoLayout`** _(`AutoLayoutOptions`)_: Opt-in adaptive layout configuration (`enabled`, `autoScaleFont`, `autoRotate`, `autoResize`, `headerAst`/`footerAst`, `computeSectionProps`) shared across plugins.
+  - **`outputType`** _(default: `'blob'`)_: Target binary format (`"blob"`, `"buffer"`, `"arraybuffer"`, `"uint8array"`, etc.).
 
 ---
 
 ## 📑 Multi-Section Documents & Definitions Scope
 
-> ⚠️ **Deprecation Notice (Next Major Release)**: Passing an array of multiple AST inputs (`{ ast: Root, props?: ISectionProps }[]`) to `toDocx` is deprecated and will be removed in the next major version. Next-generation multi-section authoring will be handled seamlessly within a single Markdown AST via section break syntax.
+`@m2d/core` natively compiles single-AST multi-section Word documents where `Root.children` contains `type: "section"` (`SectionNode`) containers — either authored in Markdown via `@m2d/remark-section` (`~~~section` / `~~~layout`) or assembled programmatically with `mergeSections` (`toMultiSectionAst`) from `@m2d/core/utils`:
 
-`@m2d/core` natively compiles multi-section Word documents where individual chapters or appendices have independent layouts (such as switching from **Portrait** for body text to **Landscape** for wide architecture tables):
+> **Migrating from v1**: Passing an array of multiple AST inputs (`{ ast: Root, props?: ISectionProps }[]`) directly to `toDocx` has been removed. Wrap existing section arrays with `mergeSections([...])` from `@m2d/core/utils`.
 
 ```typescript
 import { toDocx } from "@m2d/core";
+import { mergeSections } from "@m2d/core/utils";
 import { PageOrientation } from "docx";
 import { tablePlugin } from "@m2d/table";
 import { unified } from "unified";
@@ -194,50 +191,47 @@ Additional notes and global resources.
 [arch-ref]: https://md2docx.com/docs/architecture "Technical Architecture Reference"
 `);
 
-// 4. Compile into a single unified Word document
-const docxBlob = await toDocx(
-  [
-    {
-      ast: chapter1Ast,
-      props: {
-        properties: {
-          page: { size: { orientation: PageOrientation.PORTRAIT } },
-        },
-      },
-    },
-    {
-      ast: chapter2Ast,
-      props: {
-        properties: {
-          page: { size: { orientation: PageOrientation.LANDSCAPE } },
-        },
-      },
-    },
-    {
-      ast: chapter3Ast,
-      props: {
-        properties: {
-          page: { size: { orientation: PageOrientation.PORTRAIT } },
-        },
-      },
-    },
-  ],
+// 4. Merge into a single unified Root with SectionNode children
+const unifiedAst = mergeSections([
   {
-    title: "System Evaluation",
-    definitionsScope: "shared", // default: resolves [arch-ref] and offsets [^fn1], [^fn2]
+    ast: chapter1Ast,
+    props: {
+      properties: {
+        page: { size: { orientation: PageOrientation.PORTRAIT } },
+      },
+    },
   },
   {
-    plugins: [tablePlugin()],
+    ast: chapter2Ast,
+    props: {
+      headerAst: false, // suppress inherited header on landscape appendix
+      properties: {
+        page: { size: { orientation: PageOrientation.LANDSCAPE } },
+      },
+    },
   },
-);
+  {
+    ast: chapter3Ast,
+    props: {
+      properties: {
+        page: { size: { orientation: PageOrientation.PORTRAIT } },
+      },
+    },
+  },
+]);
+
+// 5. Compile into a single unified Word document
+const docxBlob = await toDocx(unifiedAst, {
+  docxProps: { title: "System Evaluation" },
+  plugins: [tablePlugin()],
+});
 ```
 
-### Definitions & Footnotes Guarantees
+### Definitions, Footnotes & Merging Independent Documents
 
-1. **Collision-Free Footnote Offsets**: Multi-section documents automatically calculate sequential footnote ID offsets (`footnoteOffsets[sectionIndex]`). Section 2 footnotes will never overwrite Section 1 footnotes in the global Word document package.
-2. **Deterministic Precedence**: If Section 1 declares `[target]: https://local.com` and Section 3 declares `[target]: https://global.com`, Section 1 preserves its local definition while Section 2 inherits the global definition.
-3. **CommonMark Case-Insensitivity**: Both footnote identifiers (`[^MyNote]`) and link labels (`[MyLink][mylink]`) are matched case-insensitively in compliance with the CommonMark and GFM specifications.
-4. **Defensive Reference Handling**: Dangling footnote references (`[^missing]`) and undefined reference links (`[missing][undef]`) render cleanly as text without throwing unhandled runtime exceptions.
+1. **Single-AST Document Scope**: Within a single `Root` (including `SectionNode`s), link definitions (`[ref]: url`) and footnotes (`[^fn]: note`) resolve across the entire document per CommonMark/GFM rules, with case-insensitive identifier matching.
+2. **Independent Documents via `toSections`**: If you need to combine separate Markdown documents with isolated `[ref]` definitions, call `toSections(doc, options, footnotes)` from `@m2d/core/section` for each document using a shared `footnotes = {}` map — `toSections` returns `IPropertiesOptions` (`{ ...docProps, footnotes, sections }`) ready for `new Document(...)`, and footnote IDs automatically increment from `Object.keys(footnotes).length` so they never collide.
+3. **Defensive Reference Handling**: Dangling footnote references (`[^missing]`) and undefined reference links (`[missing][undef]`) render cleanly as text without throwing unhandled runtime exceptions.
 
 ---
 
@@ -247,7 +241,8 @@ Explore our dedicated documentation guides for advanced configurations and inter
 
 - ⚡ **[Caching Architecture Guide](./docs/caching.mdx)**: Multi-tiered cache design, why TTL avoids write-amplification, lock-free IndexedDB concurrency, and `shouldCache` validation.
 - 🔌 **[Plugin Authoring Guide](./docs/plugin-authoring.mdx)**: How to create custom plugins, hook into `preprocess`, `block`, `inline`, and `postprocess` lifecycles, and handle errors.
-- 📑 **[Sections & Layout Guide](./docs/sections-and-layout.mdx)**: Crafting multi-section documents, landscape pages, custom margins, and heading hierarchy.
+- 📑 **[Sections & Layout Guide](./docs/sections-and-layout.mdx)**: Crafting multi-section documents, landscape pages, adaptive `autoLayout`, custom margins, and heading hierarchy.
+- 🚀 **[v2 Migration Guide](./docs/migration-v2.mdx)**: Step-by-step upgrade guide from `v1` (`ToDocxOptions`, `SectionNode`, `@m2d/cache`, `peerDependencies`, and `IPlugin` hooks).
 
 ---
 

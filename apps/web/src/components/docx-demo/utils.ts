@@ -195,16 +195,154 @@ const mdast = unified()
   .parse(markdown);
 ${preInit}
 ${outComment}
-const ${outVar} = await toDocx(
-  mdast,
-  { title: "${outDocTitle}" },
+const ${outVar} = await toDocx(mdast, {
+  docxProps: { title: "${outDocTitle}" },
+  plugins: [
+    ${invocations.join(",\n    ")}
+  ],
+  outputType: ${outFormat},
+});${saveCall}`;
+};
+
+const buildMd2DocxSnippet = (
+  enabledPlugins: Record<PluginId, boolean>,
+  coverPage: boolean,
+  infoBox: boolean,
+  isServer: boolean,
+  codeEngine: CodeEngine,
+  customCode: ReturnType<typeof getCustomCodePluginSnippet>,
+): string => {
+  const pkg = isServer ? "@m2d/cli" : "@m2d/md2docx";
+  const fsImport = isServer ? 'import fs from "node:fs";\n' : "";
+  const codeImport = customCode ? `${customCode.importStatement}\n` : "";
+  const preInit = customCode ? `${customCode.preCode}` : "";
+  const sectionPropsStr = customCode
+    ? `{\n    plugins: [${customCode.pluginExpr}],\n  }`
+    : "undefined";
+  const pluginPropsStr = formatPluginProps(
+    enabledPlugins,
+    coverPage,
+    infoBox,
+    "    ",
+    codeEngine,
+  );
+  const creator = isServer
+    ? "md2docx Node.js Engine"
+    : "md2docx Browser Engine";
+  const outVar = isServer ? "docxBuffer" : "docxBlob";
+  const outType = isServer ? '"nodebuffer"' : '"blob"';
+  const comment = isServer
+    ? "// High-throughput Node.js conversion powered by @m2d/remark-docx-node"
+    : "// Client-side Markdown to DOCX conversion";
+  const tail = isServer
+    ? '\n\nfs.writeFileSync("output.docx", docxBuffer);'
+    : "";
+
+  if (pluginPropsStr || customCode) {
+    return `${codeImport}import { md2docx } from "${pkg}";
+${fsImport}${preInit}
+${comment}
+const ${outVar} = await md2docx(
+  markdown,
   {
-    plugins: [
-      ${invocations.join(",\n      ")}
-    ]
+    title: "My Document",
+    creator: "${creator}",
   },
-  ${outFormat}
-);${saveCall}`;
+  ${sectionPropsStr},
+  ${outType},
+  ${pluginPropsStr || "{}"}
+);${tail}`;
+  }
+
+  return `import { md2docx } from "${pkg}";
+${fsImport}
+${comment} (default plugins enabled)
+const ${outVar} = await md2docx(markdown, {
+  title: "My Document",
+  creator: "${creator}",
+});${tail}`;
+};
+
+const buildRemarkDocxSnippet = (
+  enabledPlugins: Record<PluginId, boolean>,
+  coverPage: boolean,
+  infoBox: boolean,
+  isServer: boolean,
+  codeEngine: CodeEngine,
+  customCode: ReturnType<typeof getCustomCodePluginSnippet>,
+): string => {
+  const pkg = isServer ? "@m2d/remark-docx-node" : "@m2d/remark-docx";
+  const fsImport = isServer ? 'import fs from "node:fs";\n' : "";
+  const codeImport = customCode ? `${customCode.importStatement}\n` : "";
+  const preInit = customCode ? `${customCode.preCode}` : "";
+  const pluginPropsStr = formatPluginProps(
+    enabledPlugins,
+    coverPage,
+    infoBox,
+    "    ",
+    codeEngine,
+  );
+  const sectionPropsStr = customCode
+    ? `,\n    {\n      plugins: [${customCode.pluginExpr}],\n    }`
+    : "";
+  const pluginPropsArg =
+    pluginPropsStr || customCode
+      ? `${sectionPropsStr || ", undefined"},\n    ${pluginPropsStr || "{}"}`
+      : "";
+  const outType = isServer ? '"buffer"' : '"blob"';
+  const title = isServer ? "Server Document" : "My Document";
+  const comment = isServer
+    ? "// Server-side Unified pipeline with Sharp image and beautiful-mermaid diagram rendering"
+    : "// Unified compiler pipeline in browser";
+  const tail = isServer
+    ? 'fs.writeFileSync("output.docx", result.result as Buffer);'
+    : "const docxBlob = result.result;";
+
+  if (pluginPropsStr || customCode) {
+    return `${codeImport}import { remarkDocx } from "${pkg}";
+${fsImport}import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import remarkFrontmatter from "remark-frontmatter";
+${preInit}
+${comment}
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath)
+  .use(remarkFrontmatter)
+  .use(
+    remarkDocx,
+    ${outType},
+    {
+      title: "${title}",
+    }${pluginPropsArg}
+  );
+
+const result = await processor.process(markdown);
+${tail}`;
+  }
+
+  return `import { remarkDocx } from "${pkg}";
+${fsImport}import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import remarkFrontmatter from "remark-frontmatter";
+
+${comment} (default plugins enabled)
+const processor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath)
+  .use(remarkFrontmatter)
+  .use(remarkDocx, ${outType}, {
+    title: "${title}",
+  });
+
+const result = await processor.process(markdown);
+${tail}`;
 };
 
 /**
@@ -214,249 +352,43 @@ export const generateSnippet = (
   selectedTarget: TargetId,
   enabledPlugins: Record<PluginId, boolean>,
   executionMode: ExecutionMode = "client",
-  coverPage: boolean = false,
-  infoBox: boolean = false,
+  coverPage = false,
+  infoBox = false,
   codeEngine: CodeEngine = "code",
 ): string => {
   const customCode =
     enabledPlugins.code !== false
       ? getCustomCodePluginSnippet(codeEngine)
       : null;
+  const isServer = executionMode === "server";
 
-  if (executionMode === "server") {
-    if (selectedTarget === "md2docx") {
-      const codeImport = customCode ? `${customCode.importStatement}\n` : "";
-      const preInit = customCode ? `${customCode.preCode}` : "";
-      const sectionPropsStr = customCode
-        ? `{\n    plugins: [${customCode.pluginExpr}],\n  }`
-        : "undefined";
-      const pluginPropsStr = formatPluginProps(
-        enabledPlugins,
-        coverPage,
-        infoBox,
-        "    ",
-        codeEngine,
-      );
-
-      if (pluginPropsStr || customCode) {
-        return `${codeImport}import { md2docx } from "@m2d/cli";
-import fs from "node:fs";
-${preInit}
-// High-throughput Node.js conversion powered by @m2d/remark-docx-node
-const docxBuffer = await md2docx(
-  markdown,
-  {
-    title: "My Document",
-    creator: "md2docx Node.js Engine",
-  },
-  ${sectionPropsStr},
-  "nodebuffer",
-  ${pluginPropsStr || "{}"}
-);
-
-fs.writeFileSync("output.docx", docxBuffer);`;
-      }
-
-      return `import { md2docx } from "@m2d/cli";
-import fs from "node:fs";
-
-// High-throughput Node.js conversion powered by @m2d/remark-docx-node (default plugins enabled)
-const docxBuffer = await md2docx(markdown, {
-  title: "My Document",
-  creator: "md2docx Node.js Engine",
-});
-
-fs.writeFileSync("output.docx", docxBuffer);`;
-    }
-
-    if (selectedTarget === "remark-docx") {
-      const codeImport = customCode ? `${customCode.importStatement}\n` : "";
-      const preInit = customCode ? `${customCode.preCode}` : "";
-      const pluginPropsStr = formatPluginProps(
-        enabledPlugins,
-        coverPage,
-        infoBox,
-        "    ",
-        codeEngine,
-      );
-      const sectionPropsStr = customCode
-        ? `,\n    {\n      plugins: [${customCode.pluginExpr}],\n    }`
-        : "";
-      const pluginPropsArg =
-        pluginPropsStr || customCode
-          ? `${sectionPropsStr || ", undefined"},\n    ${pluginPropsStr || "{}"}`
-          : "";
-
-      if (pluginPropsStr || customCode) {
-        return `${codeImport}import { remarkDocx } from "@m2d/remark-docx-node";
-import fs from "node:fs";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkFrontmatter from "remark-frontmatter";
-${preInit}
-// Server-side Unified pipeline with Sharp image and beautiful-mermaid diagram rendering
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath)
-  .use(remarkFrontmatter)
-  .use(
-    remarkDocx,
-    "buffer",
-    {
-      title: "Server Document",
-    }${pluginPropsArg}
-  );
-
-const result = await processor.process(markdown);
-fs.writeFileSync("output.docx", result.result as Buffer);`;
-      }
-
-      return `import { remarkDocx } from "@m2d/remark-docx-node";
-import fs from "node:fs";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkFrontmatter from "remark-frontmatter";
-
-// Server-side Unified pipeline with Sharp image and beautiful-mermaid diagram rendering (default plugins enabled)
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath)
-  .use(remarkFrontmatter)
-  .use(remarkDocx, "buffer", {
-    title: "Server Document",
-  });
-
-const result = await processor.process(markdown);
-fs.writeFileSync("output.docx", result.result as Buffer);`;
-    }
-
-    // mdast2docx (Server)
-    return buildMdast2DocxSnippet(
-      enabledPlugins,
-      coverPage,
-      infoBox,
-      true,
-      codeEngine,
-    );
-  }
-
-  // Client Mode
   if (selectedTarget === "md2docx") {
-    const codeImport = customCode ? `${customCode.importStatement}\n` : "";
-    const preInit = customCode ? `${customCode.preCode}` : "";
-    const sectionPropsStr = customCode
-      ? `{\n    plugins: [${customCode.pluginExpr}],\n  }`
-      : "undefined";
-    const pluginPropsStr = formatPluginProps(
+    return buildMd2DocxSnippet(
       enabledPlugins,
       coverPage,
       infoBox,
-      "    ",
+      isServer,
       codeEngine,
+      customCode,
     );
-
-    if (pluginPropsStr || customCode) {
-      return `${codeImport}import { md2docx } from "@m2d/md2docx";
-${preInit}
-// Client-side Markdown to DOCX conversion
-const docxBlob = await md2docx(
-  markdown,
-  {
-    title: "My Document",
-    creator: "md2docx Browser Engine",
-  },
-  ${sectionPropsStr},
-  "blob",
-  ${pluginPropsStr || "{}"}
-);`;
-    }
-
-    return `import { md2docx } from "@m2d/md2docx";
-
-// Fast, client-side Markdown to DOCX conversion (default plugins enabled)
-const docxBlob = await md2docx(markdown, {
-  title: "My Document",
-  creator: "md2docx Browser Engine",
-});`;
   }
 
   if (selectedTarget === "remark-docx") {
-    const codeImport = customCode ? `${customCode.importStatement}\n` : "";
-    const preInit = customCode ? `${customCode.preCode}` : "";
-    const pluginPropsStr = formatPluginProps(
+    return buildRemarkDocxSnippet(
       enabledPlugins,
       coverPage,
       infoBox,
-      "    ",
+      isServer,
       codeEngine,
+      customCode,
     );
-    const sectionPropsStr = customCode
-      ? `,\n    {\n      plugins: [${customCode.pluginExpr}],\n    }`
-      : "";
-    const pluginPropsArg =
-      pluginPropsStr || customCode
-        ? `${sectionPropsStr || ", undefined"},\n    ${pluginPropsStr || "{}"}`
-        : "";
-
-    if (pluginPropsStr || customCode) {
-      return `${codeImport}import { remarkDocx } from "@m2d/remark-docx";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkFrontmatter from "remark-frontmatter";
-${preInit}
-// Unified compiler pipeline in browser
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath)
-  .use(remarkFrontmatter)
-  .use(
-    remarkDocx,
-    "blob",
-    {
-      title: "My Document",
-    }${pluginPropsArg}
-  );
-
-const result = await processor.process(markdown);
-const docxBlob = result.result;`;
-    }
-
-    return `import { remarkDocx } from "@m2d/remark-docx";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkFrontmatter from "remark-frontmatter";
-
-// Unified compiler pipeline in browser (default plugins enabled)
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath)
-  .use(remarkFrontmatter)
-  .use(remarkDocx, "blob", {
-    title: "My Document",
-  });
-
-const result = await processor.process(markdown);
-const docxBlob = result.result;`;
   }
 
-  // mdast2docx (Client)
   return buildMdast2DocxSnippet(
     enabledPlugins,
     coverPage,
     infoBox,
-    false,
+    isServer,
     codeEngine,
   );
 };

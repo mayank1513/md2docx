@@ -71,17 +71,14 @@ graph TD
 
 const mdast = unified().use(remarkParse).parse(markdown);
 
-const docxBuffer = await toDocx(
-  mdast,
-  { title: "Architecture Report" },
-  {
-    plugins: [
-      mermaidNodePlugin({ theme: "github-light" }), // 1. Generates SVG AST nodes
-      nodeImagePlugin(), // 2. Rasterizes SVGs into DOCX images
-    ],
-  },
-  "buffer",
-);
+const docxBuffer = await toDocx(mdast, {
+  docxProps: { title: "Architecture Report" },
+  plugins: [
+    mermaidNodePlugin({ theme: "github-light" }), // 1. Generates SVG AST nodes
+    nodeImagePlugin(), // 2. Rasterizes SVGs into DOCX images
+  ],
+  outputType: "buffer",
+});
 ```
 
 > ⚠️ **Plugin Ordering**: Place `mermaidNodePlugin()` **before** `nodeImagePlugin()` in the `plugins` array.

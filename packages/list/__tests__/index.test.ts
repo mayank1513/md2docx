@@ -198,7 +198,7 @@ describe("toDocx integration with listPlugin", () => {
       .use(remarkGfm)
       .parse(sampleMarkdown);
 
-    const docxBlob = await toDocx(mdast, {}, { plugins: [listPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [listPlugin()] });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -223,7 +223,7 @@ describe("toDocx integration with listPlugin", () => {
 3. Step 3
 `;
     const mdast = unified().use(remarkParse).use(remarkGfm).parse(md);
-    const docxBlob = await toDocx(mdast, {}, { plugins: [listPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [listPlugin()] });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -234,11 +234,9 @@ describe("toDocx integration with listPlugin", () => {
 - Bullet item 2
 `;
     const mdast = unified().use(remarkParse).parse(md);
-    const docxBlob = await toDocx(
-      mdast,
-      {},
-      { plugins: [listPlugin({ defaultBullets: true })] },
-    );
+    const docxBlob = await toDocx(mdast, {
+      plugins: [listPlugin({ defaultBullets: true })],
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });

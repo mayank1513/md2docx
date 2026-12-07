@@ -3,13 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { htmlPlugin } from "@m2d/html";
 import { listPlugin } from "@m2d/list";
+import { Document, Packer } from "docx";
 import type { Root } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, expect, it, vi } from "vitest";
 import { toDocx } from "../src"; // Adjust path based on your setup
-import { warnOnce } from "../src/utils";
+import { toSections } from "../src/section";
+import { mergeSections, warnOnce } from "../src/utils";
 
 let lastDocumentOptions: any = null;
 let lastDocumentInstance: any = null;
@@ -57,11 +59,10 @@ describe("toDocx", () => {
   it("should convert a basic Markdown string to a DOCX Blob", async () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBlob = await toDocx(
-      mdast,
-      { title: "Test Document" },
-      { useTitle: false },
-    );
+    const docxBlob = await toDocx(mdast, {
+      docxProps: { title: "Test Document" },
+      sectionProps: { useTitle: false },
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -69,7 +70,7 @@ describe("toDocx", () => {
   it("should return a buffer if outputType is 'buffer'", async () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBuffer = await toDocx(mdast, {}, {}, "arraybuffer");
+    const docxBuffer = await toDocx(mdast, { outputType: "arraybuffer" });
 
     expect(docxBuffer).toBeInstanceOf(ArrayBuffer);
   });
@@ -77,24 +78,21 @@ describe("toDocx", () => {
   it("should include a title in the document properties", async () => {
     const mdast = unified().use(remarkParse).parse(markdown);
 
-    const docxBlob = await toDocx(
-      mdast,
-      { title: "Custom Title" },
-      { plugins: [htmlPlugin(), listPlugin()] },
-    );
+    const docxBlob = await toDocx(mdast, {
+      docxProps: { title: "Custom Title" },
+      plugins: [htmlPlugin(), listPlugin()],
+    });
 
     expect(docxBlob).toBeDefined(); // Ensure output exists
   });
 
-  it("should handle multiple MDAST inputs", async () => {
+  it("should handle multiple sections via mergeSections", async () => {
     const md1 = unified().use(remarkParse).parse("# First Section");
     const md2 = unified().use(remarkParse).parse("## Second Section");
 
-    const docxBlob = await toDocx(
-      [{ ast: md1 }, { ast: md2 }],
-      { title: "Multi-section Doc" },
-      {},
-    );
+    const docxBlob = await toDocx(mergeSections([{ ast: md1 }, { ast: md2 }]), {
+      docxProps: { title: "Multi-section Doc" },
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -103,7 +101,7 @@ describe("toDocx", () => {
     try {
       // Passing an invalid AST
       // skipcq: JS-0323
-      await toDocx(null as any, {}, {});
+      await toDocx(null as any, {});
     } catch (error) {
       expect(error).toBeDefined();
     }
@@ -113,8 +111,10 @@ describe("toDocx", () => {
     const docxBlob = await toDocx(
       // @ts-expect-error -- testing unknown type
       { type: "root", children: [{ type: "unknown" }] },
-      { title: "Test Document" },
-      { plugins: [{ inline: () => [], block: () => [] }] },
+      {
+        docxProps: { title: "Test Document" },
+        plugins: [{ inline: () => [], block: () => [] }],
+      },
     );
 
     expect(docxBlob).toBeInstanceOf(Blob);
@@ -123,30 +123,20 @@ describe("toDocx", () => {
   it("should handle footnotes", async ({ expect }) => {
     const mdast = unified().use(remarkParse).use(remarkGfm).parse(markdown);
 
-    const docxBlob = await toDocx(
-      mdast,
-      { title: "Test Document" },
-      { plugins: [{ inline: () => [], block: () => [] }] },
-    );
+    const docxBlob = await toDocx(mdast, {
+      docxProps: { title: "Test Document" },
+      plugins: [{ inline: () => [], block: () => [] }],
+    });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
-  it("should not mutate defaultSectionProps.plugins array in place", async ({
-    expect,
-  }) => {
-    const defaultPlugins: any[] = [];
-    const defaultSectionProps = { plugins: defaultPlugins };
-    const sectionPlugins = [{ inline: () => [] }];
-
+  it("should not mutate plugins array in place", async ({ expect }) => {
+    const plugins: any[] = [];
     const mdast = { type: "root", children: [] } as any;
-    await toDocx(
-      [{ ast: mdast, props: { plugins: sectionPlugins } }],
-      {},
-      defaultSectionProps,
-    );
+    await toDocx(mdast, { plugins });
 
-    expect(defaultPlugins).toHaveLength(0);
+    expect(plugins).toHaveLength(0);
   });
 
   it("warnOnce emits a warning only once per unique key", () => {
@@ -174,7 +164,6 @@ describe("toDocx", () => {
         // @ts-expect-error -- testing repeated unknown types
         children: [{ type: "customNode" }, { type: "customNode" }],
       },
-      {},
       { plugins: [] },
     );
 
@@ -249,7 +238,7 @@ describe("definitions and footnotes across sections", () => {
       ],
     };
 
-    await toDocx([{ ast: s1 }, { ast: s2 }]);
+    await toDocx(mergeSections([{ ast: s1 }, { ast: s2 }]));
 
     const passedFootnotes = lastDocumentOptions?.footnotes as Record<
       number,
@@ -296,22 +285,36 @@ describe("definitions and footnotes across sections", () => {
       ],
     };
 
-    // 1. Shared scope should resolve link in Section 1
-    await toDocx([{ ast: s1 }, { ast: s2 }]);
+    // Cross-section link resolves across sections
+    await toDocx(mergeSections([{ ast: s1 }, { ast: s2 }]));
     const sharedSections = lastDocumentOptions?.sections as any[];
     expect(findHyperlinkUrl(sharedSections[0].children)).toBe(
       "https://docs.example.com",
     );
-
-    // 2. Section isolated scope should keep link unresolved
-    await toDocx([{ ast: s1 }, { ast: s2 }], { definitionsScope: "section" });
-    const isolatedSections = lastDocumentOptions?.sections as any[];
-    expect(findHyperlinkUrl(isolatedSections[0].children)).toBeUndefined();
   });
 
-  it("preserves local section definition overrides over shared definitions on collision", async () => {
-    lastDocumentOptions = null;
+  it("supports merging independent documents via separate toSections calls with collision-free footnotes", async ({
+    expect,
+  }) => {
+    const doc1 = unified()
+      .use(remarkParse)
+      .use(remarkGfm)
+      .parse("Doc 1[^1]\n\n[^1]: Note 1");
+    const doc2 = unified()
+      .use(remarkParse)
+      .use(remarkGfm)
+      .parse("Doc 2[^1]\n\n[^1]: Note 2");
 
+    const footnotes: Record<number, any> = {};
+    const { sections: sections1 } = await toSections(doc1, {}, footnotes);
+    const { sections: sections2 } = await toSections(doc2, {}, footnotes);
+
+    expect(sections1).toHaveLength(1);
+    expect(sections2).toHaveLength(1);
+    expect(Object.keys(footnotes)).toEqual(["1", "2"]);
+  });
+
+  it("isolates colliding link definitions when independent documents use separate toSections calls", async () => {
     const s1: Root = {
       type: "root",
       children: [
@@ -356,13 +359,15 @@ describe("definitions and footnotes across sections", () => {
       ],
     };
 
-    await toDocx([{ ast: s1 }, { ast: s2 }]);
-    const sections = lastDocumentOptions?.sections as any[];
+    const res1 = await toSections(s1);
+    const res2 = await toSections(s2);
+    const mergedSections = [...res1.sections, ...res2.sections];
+    await Packer.toBlob(new Document({ ...res1, sections: mergedSections }));
 
-    expect(findHyperlinkUrl(sections[0].children)).toBe(
+    expect(findHyperlinkUrl(mergedSections[0].children as any[])).toBe(
       "https://local-s1.example.com",
     );
-    expect(findHyperlinkUrl(sections[1].children)).toBe(
+    expect(findHyperlinkUrl(mergedSections[1].children as any[])).toBe(
       "https://local-s2.example.com",
     );
   });
@@ -549,11 +554,97 @@ describe("definitions and footnotes across sections", () => {
         type: "root",
         children: [{ type: "code", value: "ignored" }],
       },
-      {},
       { plugins: [plugin] },
     );
 
     expect(blob).toBeInstanceOf(Blob);
     expect((blob as Blob).size).toBeGreaterThan(0);
+  });
+
+  it("compiles single-AST SectionNode trees via mergeSections without deprecation warning", async ({
+    expect,
+  }) => {
+    const md1 = unified().use(remarkParse).parse("# Portrait");
+    const md2 = unified().use(remarkParse).parse("# Landscape");
+    const merged = mergeSections([
+      { ast: md1 },
+      { ast: md2, props: { headerAst: false, footerAst: false } },
+    ]);
+
+    const blob = await toDocx(merged);
+    expect(blob).toBeInstanceOf(Blob);
+    expect((blob as Blob).size).toBeGreaterThan(0);
+  });
+
+  it("supports plugins wrapping block nodes into SectionNode during preprocess", async ({
+    expect,
+  }) => {
+    lastDocumentOptions = null;
+    const ast = unified()
+      .use(remarkParse)
+      .parse("Before\n\n```wide\ndata\n```\n\nAfter");
+
+    const autoLandscapePlugin = {
+      preprocess: (root: Root) => {
+        root.children = root.children.map((node) =>
+          node.type === "code" && node.lang === "wide"
+            ? ({
+                type: "section",
+                data: { headerAst: false },
+                children: [node],
+              } as any)
+            : node,
+        );
+      },
+    };
+
+    await toDocx(ast, { plugins: [autoLandscapePlugin] });
+    const sections = lastDocumentOptions?.sections as any[];
+    expect(sections).toHaveLength(3);
+    expect(sections[1].headers).toBeDefined();
+  });
+
+  it("parses ==highlight==, ~subscript~, and ^superscript^ inline syntax", async ({
+    expect,
+  }) => {
+    const ast = unified()
+      .use(remarkParse)
+      .parse("Use ==highlighted==, H~2~O, and X^2^.");
+    const blob = await toDocx(ast);
+    expect(blob).toBeInstanceOf(Blob);
+  });
+
+  it("renders GFM alert callouts ([!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION])", async ({
+    expect,
+  }) => {
+    const md = [
+      "> [!NOTE] Helpful note",
+      "",
+      "> [!TIP]\n> Useful tip",
+      "",
+      "> [!IMPORTANT] Key detail",
+      "",
+      "> [!WARNING] Watch out",
+      "",
+      "> [!CAUTION] Danger",
+      "",
+      "> Regular blockquote",
+    ].join("\n");
+    const ast = unified().use(remarkParse).parse(md);
+    const blob = await toDocx(ast);
+    expect(blob).toBeInstanceOf(Blob);
+  });
+
+  it("trims leading and trailing hyphens in heading bookmark slugs safely", async ({
+    expect,
+  }) => {
+    const repeatedHyphens = "-".repeat(500);
+    const ast = unified()
+      .use(remarkParse)
+      .parse(
+        `# ${repeatedHyphens}Heading Title${repeatedHyphens}\n\n# ${repeatedHyphens}`,
+      );
+    const blob = await toDocx(ast);
+    expect(blob).toBeInstanceOf(Blob);
   });
 });

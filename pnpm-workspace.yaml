@@ -11,6 +11,9 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - lucide-react@1.25.0
   - "@turboforge/sync@0.0.2"
+  - "@svg-fns/layout@0.2.0 || 0.2.1"
+  - "@svg-fns/svg2img@0.3.0"
+  - "@svg-fns/resvg-wasm@0.1.0"
 
 onlyBuiltDependencies:
   - "@parcel/watcher"

@@ -1,7 +1,7 @@
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { remarkDocx, remarkDocxNode } from "../src";
 
 describe("remarkDocx Node compiler plugin", () => {
@@ -99,5 +99,39 @@ describe("remarkDocx Node compiler plugin", () => {
       .then((res) => res.result);
 
     expect(result).toBeInstanceOf(Blob);
+  });
+
+  it("parses frontmatter header/footer, object headerMarkdown, and custom plugins", async () => {
+    const customSpy = vi.fn();
+    const customPlugin = {
+      preprocess: () => {
+        customSpy();
+      },
+    };
+    const processor = unified()
+      .use(remarkParse)
+      .use(() => (tree) => {
+        (tree as unknown as { children: unknown[] }).children.unshift({
+          type: "yaml",
+          value: 'header: "FM Header"\nfooter: "FM Footer"',
+        });
+      })
+      .use(
+        remarkDocx,
+        "blob",
+        {},
+        {
+          headerMarkdown: {
+            default: "Default Header",
+            first: "First Header",
+            even: "Even Header",
+          },
+        },
+        { plugins: [customPlugin] },
+      );
+
+    const result = await processor.process("# Main").then((res) => res.result);
+    expect(result).toBeInstanceOf(Blob);
+    expect(customSpy).toHaveBeenCalledTimes(1);
   });
 });

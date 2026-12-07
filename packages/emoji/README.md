@@ -68,7 +68,7 @@ Shipped with zero-server AST compilation :tada: :sparkles:
 
 const mdast = unified().use(remarkParse).parse(markdown);
 
-const docxBlob = await toDocx(mdast, {}, { plugins: [emojiPlugin()] });
+const docxBlob = await toDocx(mdast, { plugins: [emojiPlugin()] });
 ```
 
 ### Custom Emoji Shortcodes

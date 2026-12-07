@@ -55,13 +55,18 @@ const plugin = imagePlugin({
 2. **L2 IndexedDB Persistence**: Stores converted binary image buffers in browser IndexedDB under the `img` namespace.
 3. **Lock-Free TTL Purging**: Stale cache records expire automatically after `maxAgeMinutes` (default: 7 days) without write-amplification on cache hits.
 
-To share a cache across multiple plugin instances:
+To share a cache across multiple plugin instances or purge the in-memory L1 cache after conversion:
 
 ```typescript
+import { clearInMemoryCache, imagePlugin } from "@m2d/image";
+
 const sharedCache = {};
 
 const plugin = imagePlugin({
   cache: sharedCache,
   maxAgeMinutes: 1440, // 24 hours
 });
+
+// Optional: purge the shared in-memory L1 cache (e.g. after clearing IndexedDB)
+clearInMemoryCache();
 ```

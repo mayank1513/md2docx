@@ -57,6 +57,16 @@ export interface SVG extends Node {
   data?: SVGData;
 }
 
+export interface SectionData extends MdastData {
+  [key: string]: unknown;
+}
+
+export interface SectionNode extends Parent {
+  type: "section";
+  children: Exclude<RootContent, SectionNode>[];
+  data?: SectionData;
+}
+
 declare module "mdast" {
   interface BlockContentMap {
     fragment: Fragment;
@@ -73,6 +83,7 @@ declare module "mdast" {
     checkbox: Checkbox;
     empty: EmptyNode;
     fragment: Fragment;
+    section: SectionNode;
     svg: SVG;
   }
 

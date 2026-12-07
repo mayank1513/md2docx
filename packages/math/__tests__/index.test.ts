@@ -33,7 +33,7 @@ describe("toDocx", () => {
   it("should handle maths", async ({ expect }) => {
     const mdast = unified().use(remarkParse).use(remarkMath).parse(markdown);
 
-    const docxBlob = await toDocx(mdast, {}, { plugins: [mathPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [mathPlugin()] });
 
     expect(docxBlob).toBeInstanceOf(Blob);
   });
@@ -51,7 +51,7 @@ $$
     const mdast = unified().use(remarkParse).use(remarkMath).parse(md);
 
     // Should not throw or crash
-    const docxBlob = await toDocx(mdast, {}, { plugins: [mathPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [mathPlugin()] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -62,13 +62,9 @@ $$
     const md = `Equation: $${runawayText}$`;
     const mdast = unified().use(remarkParse).use(remarkMath).parse(md);
 
-    const docxBlob = await toDocx(
-      mdast,
-      {},
-      {
-        plugins: [mathPlugin({ maxInlineLength: 100 })],
-      },
-    );
+    const docxBlob = await toDocx(mdast, {
+      plugins: [mathPlugin({ maxInlineLength: 100 })],
+    });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -80,13 +76,9 @@ $$
 `;
     const mdast = unified().use(remarkParse).use(remarkMath).parse(md);
 
-    const docxBlob = await toDocx(
-      mdast,
-      {},
-      {
-        plugins: [mathPlugin({ errorMode: "raw" })],
-      },
-    );
+    const docxBlob = await toDocx(mdast, {
+      plugins: [mathPlugin({ errorMode: "raw" })],
+    });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -102,13 +94,9 @@ $$
     const mdast = unified().use(remarkParse).use(remarkMath).parse(md);
 
     await expect(
-      toDocx(
-        mdast,
-        {},
-        {
-          plugins: [mathPlugin({ errorMode: "throw" })],
-        },
-      ),
+      toDocx(mdast, {
+        plugins: [mathPlugin({ errorMode: "throw" })],
+      }),
     ).rejects.toThrow();
   });
 
@@ -138,7 +126,7 @@ $$
     // End-to-end toDocx conversion
     const md = "A: $e^{-x^2}$\n\nB: $a^{b^2}$\n\nC: $x_{i_j}$\n";
     const mdast = unified().use(remarkParse).use(remarkMath).parse(md);
-    const docxBlob = await toDocx(mdast, {}, { plugins: [mathPlugin()] });
+    const docxBlob = await toDocx(mdast, { plugins: [mathPlugin()] });
     expect(docxBlob).toBeInstanceOf(Blob);
   });
 
@@ -199,22 +187,18 @@ $$
       .use(remarkParse)
       .use(remarkMath)
       .parse(runawayInline);
-    const blobWarn = await toDocx(
-      mdastWarn,
-      {},
-      { plugins: [mathPlugin({ maxInlineLength: 50, errorMode: "warn" })] },
-    );
+    const blobWarn = await toDocx(mdastWarn, {
+      plugins: [mathPlugin({ maxInlineLength: 50, errorMode: "warn" })],
+    });
     expect(blobWarn).toBeInstanceOf(Blob);
 
     const mdastRaw = unified()
       .use(remarkParse)
       .use(remarkMath)
       .parse(runawayInline);
-    const blobRaw = await toDocx(
-      mdastRaw,
-      {},
-      { plugins: [mathPlugin({ maxInlineLength: 50, errorMode: "raw" })] },
-    );
+    const blobRaw = await toDocx(mdastRaw, {
+      plugins: [mathPlugin({ maxInlineLength: 50, errorMode: "raw" })],
+    });
     expect(blobRaw).toBeInstanceOf(Blob);
 
     // Block math error under warn mode
@@ -223,11 +207,9 @@ $$
       .use(remarkParse)
       .use(remarkMath)
       .parse(badBlockMd);
-    const blobBadBlock = await toDocx(
-      mdastBadBlock,
-      {},
-      { plugins: [mathPlugin({ errorMode: "warn" })] },
-    );
+    const blobBadBlock = await toDocx(mdastBadBlock, {
+      plugins: [mathPlugin({ errorMode: "warn" })],
+    });
     expect(blobBadBlock).toBeInstanceOf(Blob);
   });
 
@@ -423,13 +405,9 @@ $$
         .use(remarkMath)
         .parse(runawayInline);
       await expect(
-        toDocx(
-          mdast,
-          {},
-          {
-            plugins: [mathPlugin({ maxInlineLength: 50, errorMode: "throw" })],
-          },
-        ),
+        toDocx(mdast, {
+          plugins: [mathPlugin({ maxInlineLength: 50, errorMode: "throw" })],
+        }),
       ).rejects.toThrow();
     });
 
@@ -444,13 +422,9 @@ $$
 `;
       const mdast = unified().use(remarkParse).use(remarkMath).parse(markdown);
       await expect(
-        toDocx(
-          mdast,
-          {},
-          {
-            plugins: [mathPlugin({ errorMode: "throw" })],
-          },
-        ),
+        toDocx(mdast, {
+          plugins: [mathPlugin({ errorMode: "throw" })],
+        }),
       ).rejects.toThrow(/Unclosed equation delimiter/);
     });
 
@@ -464,7 +438,7 @@ $$
         .use(remarkParse)
         .use(remarkMath)
         .parse(spacesPayload);
-      await toDocx(mdast, {}, { plugins: [mathPlugin()] });
+      await toDocx(mdast, { plugins: [mathPlugin()] });
       const elapsed = Date.now() - start;
       expect(elapsed).toBeLessThan(1000);
     });
@@ -475,48 +449,76 @@ $$
       const pmatrixLatex = "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}";
       const alignedLatex = "\\begin{aligned} x &= 1 \\\\ y &= 2 \\end{aligned}";
 
-      expect(() => parseLatex(pmatrixLatex)).toThrow(
-        /Unsupported math environment "pmatrix"/,
-      );
-      expect(() => parseLatex(alignedLatex)).toThrow(
-        /Unsupported math environment "aligned"/,
+      expect(parseLatex(pmatrixLatex)[0]?.length).toBeGreaterThan(0);
+      expect(parseLatex(alignedLatex)[0]?.length).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{cases} x & x > 0 \\\\ 0 & x \\le 0 \\end{cases}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{matrix} 1 & 2 \\\\ 3 & 4 \\end{matrix}")[0]?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{Bmatrix} a & b \\\\ c & d \\end{Bmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{vmatrix} 1 & 0 \\\\ 0 & 1 \\end{vmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+      expect(
+        parseLatex("\\begin{Vmatrix} x & y \\\\ z & w \\end{Vmatrix}")[0]
+          ?.length,
+      ).toBeGreaterThan(0);
+
+      const unknownEnvLatex = "\\begin{customenv} x \\end{customenv}";
+      expect(() => parseLatex(unknownEnvLatex)).toThrow(
+        /Unsupported math environment "customenv"/,
       );
 
-      const blockMd = `$$\n${pmatrixLatex}\n$$\n\n$$\n${alignedLatex}\n$$`;
-      const inlineMd = `Matrix: $${pmatrixLatex}$`;
+      const supportedMd = `$$\n${pmatrixLatex}\n$$\n\n$$\n${alignedLatex}\n$$`;
+      const supportedMdast = unified()
+        .use(remarkParse)
+        .use(remarkMath)
+        .parse(supportedMd);
+      const supportedBlob = await toDocx(supportedMdast, {
+        plugins: [mathPlugin({ errorMode: "throw" })],
+      });
+      expect(supportedBlob).toBeInstanceOf(Blob);
+
+      const blockMd = `$$\n${unknownEnvLatex}\n$$`;
+      const inlineMd = `Unknown: $${unknownEnvLatex}$`;
 
       // warn (default) and raw modes produce valid DOCX Blobs instead of failing silently
       const warnMdast = unified()
         .use(remarkParse)
         .use(remarkMath)
         .parse(blockMd);
-      const warnBlob = await toDocx(
-        warnMdast,
-        {},
-        { plugins: [mathPlugin({ errorMode: "warn" })] },
-      );
+      const warnBlob = await toDocx(warnMdast, {
+        plugins: [mathPlugin({ errorMode: "warn" })],
+      });
       expect(warnBlob).toBeInstanceOf(Blob);
 
       const rawMdast = unified()
         .use(remarkParse)
         .use(remarkMath)
         .parse(blockMd);
-      const rawBlob = await toDocx(
-        rawMdast,
-        {},
-        { plugins: [mathPlugin({ errorMode: "raw" })] },
-      );
+      const rawBlob = await toDocx(rawMdast, {
+        plugins: [mathPlugin({ errorMode: "raw" })],
+      });
       expect(rawBlob).toBeInstanceOf(Blob);
 
       const inlineWarnMdast = unified()
         .use(remarkParse)
         .use(remarkMath)
         .parse(inlineMd);
-      const inlineWarnBlob = await toDocx(
-        inlineWarnMdast,
-        {},
-        { plugins: [mathPlugin()] },
-      );
+      const inlineWarnBlob = await toDocx(inlineWarnMdast, {
+        plugins: [mathPlugin()],
+      });
       expect(inlineWarnBlob).toBeInstanceOf(Blob);
 
       // throw mode rejects for both block and inline unsupported environments
@@ -525,24 +527,20 @@ $$
         .use(remarkMath)
         .parse(blockMd);
       await expect(
-        toDocx(
-          throwBlockMdast,
-          {},
-          { plugins: [mathPlugin({ errorMode: "throw" })] },
-        ),
-      ).rejects.toThrow(/Unsupported math environment "pmatrix"/);
+        toDocx(throwBlockMdast, {
+          plugins: [mathPlugin({ errorMode: "throw" })],
+        }),
+      ).rejects.toThrow(/Unsupported math environment "customenv"/);
 
       const throwInlineMdast = unified()
         .use(remarkParse)
         .use(remarkMath)
         .parse(inlineMd);
       await expect(
-        toDocx(
-          throwInlineMdast,
-          {},
-          { plugins: [mathPlugin({ errorMode: "throw" })] },
-        ),
-      ).rejects.toThrow(/Unsupported math environment "pmatrix"/);
+        toDocx(throwInlineMdast, {
+          plugins: [mathPlugin({ errorMode: "throw" })],
+        }),
+      ).rejects.toThrow(/Unsupported math environment "customenv"/);
     });
   });
 });

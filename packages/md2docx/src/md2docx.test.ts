@@ -35,7 +35,7 @@ describe("md2docx", () => {
   });
 
   it("should accept custom section properties", async () => {
-    const sectionProps = { plugins: [] };
+    const sectionProps = { useTitle: false };
     const result = await md2docx("# Test", {}, sectionProps);
     expect(result).toBeInstanceOf(Blob);
   });
