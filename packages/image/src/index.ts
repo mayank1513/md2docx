@@ -664,8 +664,12 @@ export const imagePlugin: (options?: IImagePluginOptions) => IPlugin = (
           const nat = data?.naturalTransformation;
           const natAspect =
             nat?.width && nat?.height ? nat.width / nat.height : 0;
-          // Only trigger landscape rotation for genuinely wide panoramic diagrams (e.g. Gantt charts)
-          const refDim = nat && natAspect >= 2.8 ? nat : data?.transformation;
+          const portraitMaxPx = options.maxW * options.dpi;
+          // Only trigger landscape rotation for genuinely wide panoramic diagrams that would shrink too small in portrait
+          const refDim =
+            nat && natAspect >= 2.8 && nat.width > portraitMaxPx * 1.5
+              ? nat
+              : data?.transformation;
           if (typeof refDim?.width !== "number") return undefined;
 
           const widthTwips = (refDim.width / options.dpi) * 1440;

@@ -1,5 +1,10 @@
 import type { SVG } from "@m2d/core";
-import { parseSvg } from "@svg-fns/io";
+import { parseSvg, serializeSvg } from "@svg-fns/io";
+import {
+  tightlyCropSvg as cropSvgLayout,
+  ensureSvgPixelDimensions,
+  measureSvgFontScale,
+} from "@svg-fns/layout";
 import { svgToBlob } from "@svg-fns/svg2img";
 import type { IImageOptions } from "docx";
 import type { IDefaultImagePluginOptions } from ".";
@@ -40,40 +45,9 @@ const getContainer = (options: IDefaultImagePluginOptions): HTMLDivElement => {
 };
 
 /**
- * Crops an SVG to tightly fit its contents by adjusting viewBox and dimensions.
- * Avoids `requestAnimationFrame` stalls by measuring synchronously inside the hidden container.
- *
- * @param svgRaw - Raw SVG string
- * @param container - Hidden container for DOM measurement
- * @returns Serialized cropped SVG and a relative scale factor
+ * Crops an SVG to tightly fit its contents by adjusting viewBox and dimensions,
+ * removing off-chart Gantt todayMarkers before delegating to `@svg-fns/layout`.
  */
-/**
- * Measures median `<text>` font size in an SVG and returns a downscale factor
- * to keep diagram typography closer to the surrounding Word body font size.
- */
-const measureSvgFontScale = (
-  svgEl: SVGSVGElement,
-  targetFontPx: number,
-): number => {
-  const nodes = svgEl.querySelectorAll(
-    "text, foreignObject span, foreignObject div, foreignObject p",
-  );
-  if (!nodes.length) return 1;
-  const sizes: number[] = [];
-  const limit = Math.min(nodes.length, 60);
-  for (let i = 0; i < limit; i++) {
-    const el = nodes[i];
-    if (!el.textContent?.trim()) continue;
-    const px = Number.parseFloat(getComputedStyle(el).fontSize);
-    if (!Number.isNaN(px) && px > 0) sizes.push(px);
-  }
-  if (!sizes.length) return 1;
-  sizes.sort((a, b) => a - b);
-  const medianPx = sizes[Math.floor(sizes.length / 2)];
-  if (medianPx <= targetFontPx) return 1;
-  return Math.max(0.55, Math.min(1, targetFontPx / medianPx));
-};
-
 const tightlyCropSvg = (
   svgRaw: string,
   container: HTMLDivElement,
@@ -98,36 +72,58 @@ const tightlyCropSvg = (
       }
     }
 
-    const bbox = svgEl.getBBox();
-    const margin = 4;
-    const croppedW = bbox.width + margin * 2;
-    const croppedH = bbox.height + margin * 2;
-
     const fontScale =
       targetFontSizePt === false
         ? 1
         : measureSvgFontScale(svgEl, targetFontSizePt * (96 / 72));
 
     const clone = svgEl.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute(
-      "viewBox",
-      `${bbox.x - margin} ${bbox.y - margin} ${croppedW} ${croppedH}`,
-    );
-    // Keep width/height proportional to viewBox so preserveAspectRatio never adds letterbox padding
-    clone.setAttribute("width", `${croppedW}`);
-    clone.setAttribute("height", `${croppedH}`);
-    clone.removeAttribute("style");
+    // Apply crop using @svg-fns/layout (sets proportional width/height and strips inline style)
+    const { apply } = cropSvgLayout(svgEl, {
+      padding: 4,
+      mutate: false,
+      stripStyle: true,
+      clipToViewBox: true,
+    });
+    apply(clone);
 
-    const serialized = new XMLSerializer().serializeToString(clone);
-
-    return { svg: serialized, scale: fontScale };
+    return { svg: serializeSvg(clone), scale: fontScale };
   } finally {
     svgEl.remove();
   }
 };
 
 /**
- * Fixes known quirks in generated SVGs (e.g., Mermaid pie chart title alignment).
+ * Hides overlapping X-axis `<g class="tick">` labels in Mermaid Gantt SVGs
+ * while preserving the vertical grid lines.
+ */
+const thinGanttTicks = (svg: string): string => {
+  let lastKeptX = Number.NEGATIVE_INFINITY;
+  return svg.replace(
+    /<g\b([^>]*\bclass="[^"]*\btick\b[^"]*"[^>]*transform="translate\(\s*([\d.-]+)[^"]*"[^>]*)>([\s\S]*?)<\/g>/gi,
+    (full, attrs: string, xStr: string, inner: string) => {
+      const x = Number.parseFloat(xStr);
+      if (!Number.isFinite(x)) return full;
+      const textMatch = /<text\b[^>]*>([^<]*)<\/text>/i.exec(inner);
+      if (!textMatch) return full;
+      const label = textMatch[1].trim();
+      const minSpacing = Math.max(label.length * 6.5, 24) + 12;
+      if (x - lastKeptX < minSpacing) {
+        const hiddenInner = inner.replace(
+          /<text\b([^>]*)>/i,
+          '<text$1 display="none">',
+        );
+        return `<g${attrs}>${hiddenInner}</g>`;
+      }
+      lastKeptX = x;
+      return full;
+    },
+  );
+};
+
+/**
+ * Fixes known quirks in generated SVGs (e.g., Mermaid pie chart title alignment,
+ * Gantt X-axis tick label collisions).
  * Override or extend this function for tool-specific handling.
  *
  * @param svg - Raw SVG string to transform.
@@ -137,129 +133,21 @@ export const fixGeneratedSvg = (
   svg: string,
   metadata: { diagramType: string },
 ): string => {
-  return metadata.diagramType === "pie"
-    ? svg
-        .replace(".pieTitleText{text-anchor:middle;", ".pieTitleText{")
-        .replace(
-          /<text[^>]*class="pieTitleText"[^>]*>(.*?)<\/text>/,
-          (match, m1) =>
-            match
-              .replace(m1, m1.replace(/^"|"$/g, ""))
-              .replace(/ x=".*?"/, ' x="-20%"'),
-        )
-    : svg;
-};
-
-const MAX_CANVAS_DIM = 4096;
-
-const WORKER_SCRIPT = `
-const MAX_CANVAS_DIM = ${MAX_CANVAS_DIM};
-self.onmessage = async (e) => {
-  const { id, svg, format, scale, quality } = e.data;
-  let bitmap;
-  try {
-    const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    bitmap = await createImageBitmap(svgBlob);
-    const origW = bitmap.width;
-    const origH = bitmap.height;
-    if (!origW || !origH) throw new Error("Invalid SVG dimensions");
-    const safeScale = Math.min(
-      scale,
-      MAX_CANVAS_DIM / origW,
-      MAX_CANVAS_DIM / origH,
-    );
-    const width = Math.max(1, Math.round(origW * safeScale));
-    const height = Math.max(1, Math.round(origH * safeScale));
-    const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("OffscreenCanvas 2d context unavailable");
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    const mime = format === "jpg" ? "image/jpeg" : "image/png";
-    const outBlob = await canvas.convertToBlob({ type: mime, quality });
-    if (!outBlob || outBlob.size === 0) {
-      throw new Error("OffscreenCanvas produced empty blob");
-    }
-    const buffer = await outBlob.arrayBuffer();
-    self.postMessage({ id, buffer, width: origW, height: origH }, [buffer]);
-  } catch (err) {
-    self.postMessage({ id, error: err instanceof Error ? err.message : String(err) });
-  } finally {
-    bitmap?.close?.();
+  if (metadata.diagramType === "pie") {
+    return svg
+      .replace(".pieTitleText{text-anchor:middle;", ".pieTitleText{")
+      .replace(
+        /<text[^>]*class="pieTitleText"[^>]*>(.*?)<\/text>/,
+        (match, m1) =>
+          match
+            .replace(m1, m1.replace(/^"|"$/g, ""))
+            .replace(/ x=".*?"/, ' x="-20%"'),
+      );
   }
-};
-`;
-
-let workerInstance: Worker | null = null;
-let workerFailed = false;
-let nextWorkerReqId = 1;
-const pendingWorkerReqs = new Map<
-  number,
-  {
-    resolve: (res: {
-      data: ArrayBuffer;
-      width: number;
-      height: number;
-    }) => void;
-    reject: (err: Error) => void;
+  if (metadata.diagramType === "gantt") {
+    return thinGanttTicks(svg);
   }
->();
-
-const getSvgWorker = (): Worker | null => {
-  if (workerFailed) return null;
-  if (workerInstance) return workerInstance;
-  if (
-    typeof Worker === "undefined" ||
-    typeof OffscreenCanvas === "undefined" ||
-    typeof createImageBitmap === "undefined" ||
-    typeof URL.createObjectURL !== "function"
-  ) {
-    return null;
-  }
-  try {
-    const blob = new Blob([WORKER_SCRIPT], { type: "application/javascript" });
-    const url = URL.createObjectURL(blob);
-    workerInstance = new Worker(url);
-    URL.revokeObjectURL(url);
-    workerInstance.onmessage = (e) => {
-      const { id, buffer, width, height, error } = e.data ?? {};
-      const entry = pendingWorkerReqs.get(id);
-      if (!entry) return;
-      pendingWorkerReqs.delete(id);
-      if (error || !buffer) {
-        entry.reject(new Error(error ?? "Worker rasterization failed"));
-      } else {
-        entry.resolve({ data: buffer, width, height });
-      }
-    };
-    workerInstance.onerror = () => {
-      workerFailed = true;
-      for (const [, entry] of pendingWorkerReqs) {
-        entry.reject(new Error("SVG Worker failed"));
-      }
-      pendingWorkerReqs.clear();
-      workerInstance?.terminate();
-      workerInstance = null;
-    };
-    return workerInstance;
-  } catch {
-    workerFailed = true;
-    return null;
-  }
-};
-
-const rasterizeWithWorker = (
-  svg: string,
-  opts: { format: "png" | "jpg"; scale: number; quality: number },
-): Promise<{ data: ArrayBuffer; width: number; height: number }> => {
-  const worker = getSvgWorker();
-  if (!worker) {
-    return Promise.reject(new Error("SVG Worker unavailable"));
-  }
-  const id = nextWorkerReqId++;
-  return new Promise((resolve, reject) => {
-    pendingWorkerReqs.set(id, { resolve, reject });
-    worker.postMessage({ id, svg, ...opts });
-  });
+  return svg;
 };
 
 const rasterizeSvg = async (
@@ -277,15 +165,10 @@ const rasterizeSvg = async (
     return options.svgRasterizer(svg, rasterOpts);
   }
 
-  if (options.useWorker !== false) {
-    try {
-      return await rasterizeWithWorker(svg, rasterOpts);
-    } catch {
-      // Fallback to main-thread svgToBlob when OffscreenCanvas/Worker SVG decode is unsupported
-    }
-  }
-
-  const { blob, width, height } = await svgToBlob(svg, rasterOpts);
+  const { blob, width, height } = await svgToBlob(svg, {
+    ...rasterOpts,
+    useWorker: options.useWorker !== false,
+  });
   if (!blob || !width || !height) {
     throw new Error("Failed to convert SVG to raster");
   }
@@ -306,27 +189,6 @@ const rasterizeSvg = async (
  * @link {IDefaultImagePluginOptions}
  * @returns Image options for docx.js consumption
  */
-const ensureSvgPixelDimensions = (svg: string): string => {
-  const vbMatch =
-    /viewBox=["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*["']/i.exec(svg);
-  if (!vbMatch) return svg;
-  const [, vbW, vbH] = vbMatch;
-  return svg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
-    let next = attrs;
-    if (/\bwidth=["'][^"']*%["']/i.test(next)) {
-      next = next.replace(/\bwidth=["'][^"']*["']/i, `width="${vbW}"`);
-    } else if (!/\bwidth=/i.test(next)) {
-      next += ` width="${vbW}"`;
-    }
-    if (/\bheight=["'][^"']*%["']/i.test(next)) {
-      next = next.replace(/\bheight=["'][^"']*["']/i, `height="${vbH}"`);
-    } else if (!/\bheight=/i.test(next)) {
-      next += ` height="${vbH}"`;
-    }
-    return `<svg${next}>`;
-  });
-};
-
 export const handleSvg = async (
   svgNode: SVG,
   options: IDefaultImagePluginOptions,
