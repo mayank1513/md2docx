@@ -1,0 +1,104 @@
+[**@m2d/mdast**](../index.mdx)
+
+***
+
+[@m2d/mdast](../index.mdx) / Link
+
+# Interface: Link
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:805
+
+Markdown link.
+
+## Extends
+
+- [`Parent`](Parent.mdx)
+- [`Resource`](Resource.mdx)
+
+## Properties
+
+### children
+
+> **children**: [`PhrasingContent`](../type-aliases/PhrasingContent.mdx)[]
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:813
+
+Children of link.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`children`](Parent.mdx#children)
+
+***
+
+### data?
+
+> `optional` **data?**: [`LinkData`](LinkData.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:817
+
+Data associated with the mdast link.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`data`](Parent.mdx#data)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Parent`](Parent.mdx).[`position`](Parent.mdx#position)
+
+***
+
+### title?
+
+> `optional` **title?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:107
+
+Advisory information for the resource, such as would be appropriate for
+a tooltip.
+
+#### Inherited from
+
+[`Resource`](Resource.mdx).[`title`](Resource.mdx#title)
+
+***
+
+### type
+
+> **type**: `"link"`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:809
+
+Node type of mdast link.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`type`](Parent.mdx#type)
+
+***
+
+### url
+
+> **url**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:102
+
+URL to the referenced resource.
+
+#### Inherited from
+
+[`Resource`](Resource.mdx).[`url`](Resource.mdx#url)

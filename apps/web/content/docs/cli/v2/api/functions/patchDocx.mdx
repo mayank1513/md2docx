@@ -1,0 +1,30 @@
+[**@m2d/cli**](../index.mdx)
+
+***
+
+[@m2d/cli](../index.mdx) / patchDocx
+
+# Function: patchDocx()
+
+> **patchDocx**\<`T`\>(`__namedParameters`): `Promise`\<[`OutputByType`](../type-aliases/OutputByType.mdx)\[`T`\]\>
+
+Defined in: [packages/cli/src/shared.ts:118](https://github.com/md2docx/md2docx/blob/main/packages/cli/src/shared.ts#L118)
+
+Patches an existing `.docx` template on Node.js using Markdown strings, MDAST trees,
+or native `docx` patches with native Sharp/Mermaid rasterization.
+
+## Type Parameters
+
+### T
+
+`T` *extends* keyof [`OutputByType`](../type-aliases/OutputByType.mdx) = `"nodebuffer"`
+
+## Parameters
+
+### \_\_namedParameters
+
+[`NodePatchDocxOptions`](../interfaces/NodePatchDocxOptions.mdx)\<`T`\>
+
+## Returns
+
+`Promise`\<[`OutputByType`](../type-aliases/OutputByType.mdx)\[`T`\]\>

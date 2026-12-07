@@ -1,0 +1,98 @@
+[**@m2d/core**](../index.mdx)
+
+***
+
+[@m2d/core](../index.mdx) / ListItem
+
+# Interface: ListItem
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:888
+
+Markdown list item.
+
+## Extends
+
+- [`Parent`](Parent.mdx)
+
+## Properties
+
+### checked?
+
+> `optional` **checked?**: `boolean` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:899
+
+Whether the item is a tasklist item (when `boolean`).
+
+When `true`, the item is complete.
+When `false`, the item is incomplete.
+
+***
+
+### children
+
+> **children**: ([`BlockContent`](../type-aliases/BlockContent.mdx) \| [`DefinitionContent`](../type-aliases/DefinitionContent.mdx))[]
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:908
+
+Children of list item.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`children`](Parent.mdx#children)
+
+***
+
+### data?
+
+> `optional` **data?**: [`ListItemData`](ListItemData.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:912
+
+Data associated with the mdast list item.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`data`](Parent.mdx#data)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Parent`](Parent.mdx).[`position`](Parent.mdx#position)
+
+***
+
+### spread?
+
+> `optional` **spread?**: `boolean` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:904
+
+Whether one or more of the children are separated with a blank line from
+its siblings (when `true`), or not (when `false` or not present).
+
+***
+
+### type
+
+> **type**: `"listItem"`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:892
+
+Node type of mdast list item.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`type`](Parent.mdx#type)

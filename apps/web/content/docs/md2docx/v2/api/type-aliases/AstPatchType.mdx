@@ -1,0 +1,15 @@
+[**@m2d/md2docx**](../index.mdx)
+
+***
+
+[@m2d/md2docx](../index.mdx) / AstPatchType
+
+# Type Alias: AstPatchType
+
+> **AstPatchType** = `"document"` \| `"paragraph"`
+
+Defined in: [packages/patch/src/patch.ts:47](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L47)
+
+Patch rendering mode for an MDAST patch:
+- `"document"`: Replaces a placeholder paragraph with block-level content (headings, paragraphs, tables, lists, code, images).
+- `"paragraph"`: Replaces an inline placeholder inside an existing paragraph with inline runs, preserving surrounding text.

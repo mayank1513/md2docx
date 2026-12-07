@@ -1,0 +1,253 @@
+[**@m2d/cli**](../index.mdx)
+
+***
+
+[@m2d/cli](../index.mdx) / NodePatchDocxOptions
+
+# Interface: NodePatchDocxOptions\<T\>
+
+Defined in: [packages/cli/src/shared.ts:76](https://github.com/md2docx/md2docx/blob/main/packages/cli/src/shared.ts#L76)
+
+## Extends
+
+- `Omit`\<`PatchDocxOptions`\<`T`\>, `"patches"`\>
+
+## Type Parameters
+
+### T
+
+`T` *extends* `PatchDocumentOutputType` = `"nodebuffer"`
+
+## Properties
+
+### autoLayout?
+
+> `readonly` `optional` **autoLayout?**: `AutoLayoutOptions`\<`RootContent`\>
+
+Defined in: [packages/patch/src/patch.ts:88](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L88)
+
+Adaptive layout / auto-scaling configuration shared across plugins.
+
+#### Inherited from
+
+`Omit.autoLayout`
+
+***
+
+### data
+
+> `readonly` **data**: `InputDataType`
+
+Defined in: [packages/patch/src/patch.ts:76](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L76)
+
+Input `.docx` template bytes or Blob.
+
+#### Inherited from
+
+`Omit.data`
+
+***
+
+### docxProps?
+
+> `readonly` `optional` **docxProps?**: `IDocxProps`
+
+Defined in: [packages/patch/src/patch.ts:84](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L84)
+
+Global DOCX properties (styles, numbering, metadata) merged with plugin `preprocess` hooks.
+
+#### Inherited from
+
+`Omit.docxProps`
+
+***
+
+### endnotes?
+
+> `readonly` `optional` **endnotes?**: `Readonly`\<`Record`\<`string`, \{ `children`: readonly `Paragraph`[]; \}\>\>
+
+Defined in: [packages/patch/src/patch.ts:100](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L100)
+
+Additional endnotes passed directly to `patchDocument`.
+
+#### Inherited from
+
+`Omit.endnotes`
+
+***
+
+### footnotes?
+
+> `readonly` `optional` **footnotes?**: `Readonly`\<`Record`\<`string`, \{ `children`: readonly `Paragraph`[]; \}\>\>
+
+Defined in: [packages/patch/src/patch.ts:98](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L98)
+
+Additional footnotes passed directly to `patchDocument`.
+
+#### Inherited from
+
+`Omit.footnotes`
+
+***
+
+### frontmatter?
+
+> `readonly` `optional` **frontmatter?**: `string`
+
+Defined in: [packages/cli/src/shared.ts:81](https://github.com/md2docx/md2docx/blob/main/packages/cli/src/shared.ts#L81)
+
+***
+
+### keepOriginalStyles?
+
+> `readonly` `optional` **keepOriginalStyles?**: `boolean`
+
+Defined in: [packages/patch/src/patch.ts:90](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L90)
+
+Preserve original formatting of replaced placeholder text (default: `true`).
+
+#### Inherited from
+
+`Omit.keepOriginalStyles`
+
+***
+
+### numbering?
+
+> `readonly` `optional` **numbering?**: `INumberingOptions`
+
+Defined in: [packages/patch/src/patch.ts:102](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L102)
+
+Additional numbering configuration merged with plugin numbering.
+
+#### Inherited from
+
+`Omit.numbering`
+
+***
+
+### outputType?
+
+> `readonly` `optional` **outputType?**: `T`
+
+Defined in: [packages/patch/src/patch.ts:80](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L80)
+
+Desired output format (default: `"blob"`).
+
+#### Inherited from
+
+`Omit.outputType`
+
+***
+
+### pageNumbers?
+
+> `readonly` `optional` **pageNumbers?**: `TemplatePageNumberEstimator`
+
+Defined in: [packages/patch/src/patch.ts:104](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L104)
+
+Page number estimator options passed to `patchDocument`.
+
+#### Inherited from
+
+`Omit.pageNumbers`
+
+***
+
+### patches
+
+> `readonly` **patches**: `Readonly`\<`Record`\<`string`, [`NodeMarkdownPatchEntry`](../type-aliases/NodeMarkdownPatchEntry.mdx)\>\>
+
+Defined in: [packages/cli/src/shared.ts:79](https://github.com/md2docx/md2docx/blob/main/packages/cli/src/shared.ts#L79)
+
+***
+
+### placeholderDelimiters?
+
+> `readonly` `optional` **placeholderDelimiters?**: `Readonly`\<\{ `end`: `string`; `start`: `string`; \}\>
+
+Defined in: [packages/patch/src/patch.ts:92](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L92)
+
+Custom placeholder delimiters (default: `{{` and `}}`).
+
+#### Inherited from
+
+`Omit.placeholderDelimiters`
+
+***
+
+### pluginProps?
+
+> `readonly` `optional` **pluginProps?**: [`Mdast2DocxNodePluginProps`](Mdast2DocxNodePluginProps.mdx)
+
+Defined in: [packages/cli/src/shared.ts:80](https://github.com/md2docx/md2docx/blob/main/packages/cli/src/shared.ts#L80)
+
+***
+
+### plugins?
+
+> `readonly` `optional` **plugins?**: `Optional`\<`IPlugin`\<`EmptyNode`\>\>[]
+
+Defined in: [packages/patch/src/patch.ts:86](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L86)
+
+Plugins to extend MDAST-to-DOCX patch compilation.
+
+#### Inherited from
+
+`Omit.plugins`
+
+***
+
+### properties?
+
+> `readonly` `optional` **properties?**: `PatchDocumentProperties`
+
+Defined in: [packages/patch/src/patch.ts:106](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L106)
+
+Document properties passed to `patchDocument`.
+
+#### Inherited from
+
+`Omit.properties`
+
+***
+
+### recursive?
+
+> `readonly` `optional` **recursive?**: `boolean`
+
+Defined in: [packages/patch/src/patch.ts:94](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L94)
+
+Replace every occurrence of a placeholder in a paragraph (default: `true`).
+
+#### Inherited from
+
+`Omit.recursive`
+
+***
+
+### sectionProps?
+
+> `readonly` `optional` **sectionProps?**: `Optional`\<`IDefaultMdastToDocxSectionProps`\>
+
+Defined in: [packages/patch/src/patch.ts:82](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L82)
+
+Default section/plugin options applied when compiling MDAST patches.
+
+#### Inherited from
+
+`Omit.sectionProps`
+
+***
+
+### trimPlaceholders?
+
+> `readonly` `optional` **trimPlaceholders?**: `boolean`
+
+Defined in: [packages/patch/src/patch.ts:96](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L96)
+
+Trim whitespace inside placeholder delimiters such as `{{ name }}` (default: `false`).
+
+#### Inherited from
+
+`Omit.trimPlaceholders`

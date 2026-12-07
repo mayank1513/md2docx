@@ -1,0 +1,84 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / Table
+
+# Interface: Table
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:990
+
+Markdown GFM table.
+
+## Extends
+
+- [`Parent`](Parent.mdx)
+
+## Properties
+
+### align?
+
+> `optional` **align?**: [`AlignType`](../type-aliases/AlignType.mdx)[] \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:998
+
+How cells in columns are aligned.
+
+***
+
+### children
+
+> **children**: [`TableRow`](TableRow.mdx)[]
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:1002
+
+Children of GFM table.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`children`](Parent.mdx#children)
+
+***
+
+### data?
+
+> `optional` **data?**: [`TableData`](TableData.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:1006
+
+Data associated with the mdast GFM table.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`data`](Parent.mdx#data)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Parent`](Parent.mdx).[`position`](Parent.mdx#position)
+
+***
+
+### type
+
+> **type**: `"table"`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:994
+
+Node type of mdast GFM table.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`type`](Parent.mdx#type)

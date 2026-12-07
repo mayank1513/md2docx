@@ -1,0 +1,84 @@
+[**@m2d/mdast**](../index.mdx)
+
+***
+
+[@m2d/mdast](../index.mdx) / Node
+
+# Interface: Node
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:488
+
+Abstract mdast node.
+
+This interface is supposed to be extended.
+If you can use [Literal](Literal.mdx) or [Parent](Parent.mdx), you should.
+But for example in markdown, a thematic break (`***`) is neither literal nor
+parent, but still a node.
+
+To register custom mdast nodes, add them to [RootContentMap](RootContentMap.mdx) and other
+places where relevant (such as ElementContentMap).
+
+For a union of all registered mdast nodes, see [Nodes](../type-aliases/Nodes.mdx).
+
+## Extends
+
+- `Node`
+
+## Extended by
+
+- [`EmptyNode`](EmptyNode.mdx)
+- [`Checkbox`](Checkbox.mdx)
+- [`SVG`](SVG.mdx)
+- [`Literal`](Literal.mdx)
+- [`Parent`](Parent.mdx)
+- [`Break`](Break.mdx)
+- [`Definition`](Definition.mdx)
+- [`FootnoteReference`](FootnoteReference.mdx)
+- [`Image`](Image.mdx)
+- [`ImageReference`](ImageReference.mdx)
+- [`ThematicBreak`](ThematicBreak.mdx)
+
+## Properties
+
+### data?
+
+> `optional` **data?**: [`Data`](Data.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:492
+
+Info from the ecosystem.
+
+#### Overrides
+
+`UnistNode.data`
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+`UnistNode.position`
+
+***
+
+### type
+
+> **type**: `string`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:90
+
+Node type.
+
+#### Inherited from
+
+`UnistNode.type`

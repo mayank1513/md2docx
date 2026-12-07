@@ -1,0 +1,97 @@
+[**@m2d/core**](../index.mdx)
+
+***
+
+[@m2d/core](../index.mdx) / AutoLayoutOptions
+
+# Interface: AutoLayoutOptions\<TNode\>
+
+Defined in: [packages/core/src/utils.ts:414](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L414)
+
+Uniform adaptive layout & scaling configuration supported by `@m2d/*` plugins.
+
+## Type Parameters
+
+### TNode
+
+`TNode` *extends* [`RootContent`](../type-aliases/RootContent.mdx) = [`RootContent`](../type-aliases/RootContent.mdx)
+
+## Properties
+
+### autoResize?
+
+> `optional` **autoResize?**: `boolean`
+
+Defined in: [packages/core/src/utils.ts:422](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L422)
+
+Step up page dimensions (e.g. A4 → A3) if Landscape still overflows.
+
+***
+
+### autoRotate?
+
+> `optional` **autoRotate?**: `boolean`
+
+Defined in: [packages/core/src/utils.ts:420](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L420)
+
+Wrap overflowing content in a Landscape `SectionNode`.
+
+***
+
+### autoScaleFont?
+
+> `optional` **autoScaleFont?**: `boolean` \| \{ `minScale?`: `number`; \}
+
+Defined in: [packages/core/src/utils.ts:418](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L418)
+
+Scale font sizes down (default `minScale: 0.75`) when content overflows before rotating.
+
+***
+
+### computeSectionProps?
+
+> `optional` **computeSectionProps?**: (`ctx`) => [`Optional`](../type-aliases/Optional.mdx)\<`IDefaultMdastToDocxSectionProps`\> \| `undefined`
+
+Defined in: [packages/core/src/utils.ts:428](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L428)
+
+Custom hook to compute or override `ISectionProps` for the wrapped `SectionNode`.
+
+#### Parameters
+
+##### ctx
+
+[`ContentLayoutMetrics`](ContentLayoutMetrics.mdx) & `object`
+
+#### Returns
+
+[`Optional`](../type-aliases/Optional.mdx)\<`IDefaultMdastToDocxSectionProps`\> \| `undefined`
+
+***
+
+### enabled?
+
+> `optional` **enabled?**: `boolean`
+
+Defined in: [packages/core/src/utils.ts:416](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L416)
+
+Master toggle (default: `false` to prevent unexpected page breaks).
+
+***
+
+### footerAst?
+
+> `optional` **footerAst?**: `FooterAst`
+
+Defined in: [packages/core/src/utils.ts:426](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L426)
+
+Override or suppress (`false`) the footer on any generated `SectionNode`.
+
+***
+
+### headerAst?
+
+> `optional` **headerAst?**: `HeaderAst`
+
+Defined in: [packages/core/src/utils.ts:424](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L424)
+
+Override or suppress (`false`) the header on any generated `SectionNode`.

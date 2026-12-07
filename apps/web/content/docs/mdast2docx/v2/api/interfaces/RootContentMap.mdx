@@ -1,0 +1,303 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / RootContentMap
+
+# Interface: RootContentMap
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:328
+
+Registry of all mdast nodes that can occur as children of [Root](Root.mdx).
+
+> **Note**: [Root](Root.mdx) does not need to be an entire document.
+> it can also be a fragment.
+
+This interface can be augmented to register custom node types:
+
+```ts
+declare module 'mdast' {
+  interface RootContentMap {
+    // Allow using toml nodes defined by `remark-frontmatter`.
+    toml: TOML;
+  }
+}
+```
+
+For a union of all [Root](Root.mdx) children, see [RootContent](../type-aliases/RootContent.mdx).
+
+## Properties
+
+### blockquote
+
+> **blockquote**: [`Blockquote`](Blockquote.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:329
+
+***
+
+### break
+
+> **break**: [`Break`](Break.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:330
+
+***
+
+### checkbox
+
+> **checkbox**: [`Checkbox`](Checkbox.mdx)
+
+Defined in: [packages/mdast/src/index.ts:83](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L83)
+
+***
+
+### code
+
+> **code**: [`Code`](Code.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:331
+
+***
+
+### definition
+
+> **definition**: [`Definition`](Definition.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:332
+
+***
+
+### delete
+
+> **delete**: [`Delete`](Delete.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:333
+
+***
+
+### emphasis
+
+> **emphasis**: [`Emphasis`](Emphasis.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:334
+
+***
+
+### empty
+
+> **empty**: [`EmptyNode`](EmptyNode.mdx)
+
+Defined in: [packages/mdast/src/index.ts:84](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L84)
+
+***
+
+### footnoteDefinition
+
+> **footnoteDefinition**: [`FootnoteDefinition`](FootnoteDefinition.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:335
+
+***
+
+### footnoteReference
+
+> **footnoteReference**: [`FootnoteReference`](FootnoteReference.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:336
+
+***
+
+### fragment
+
+> **fragment**: [`Fragment`](Fragment.mdx)
+
+Defined in: [packages/mdast/src/index.ts:85](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L85)
+
+***
+
+### heading
+
+> **heading**: [`Heading`](Heading.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:337
+
+***
+
+### html
+
+> **html**: [`Html`](Html.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:338
+
+***
+
+### image
+
+> **image**: [`Image`](Image.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:339
+
+***
+
+### imageReference
+
+> **imageReference**: [`ImageReference`](ImageReference.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:340
+
+***
+
+### inlineCode
+
+> **inlineCode**: [`InlineCode`](InlineCode.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:341
+
+***
+
+### inlineMath
+
+> **inlineMath**: `InlineMath`
+
+Defined in: node\_modules/.pnpm/mdast-util-math@3.0.0\_supports-color@7.2.0/node\_modules/mdast-util-math/index.d.ts:104
+
+***
+
+### link
+
+> **link**: [`Link`](Link.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:342
+
+***
+
+### linkReference
+
+> **linkReference**: [`LinkReference`](LinkReference.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:343
+
+***
+
+### list
+
+> **list**: [`List`](List.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:344
+
+***
+
+### listItem
+
+> **listItem**: [`ListItem`](ListItem.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:345
+
+***
+
+### math
+
+> **math**: `Math`
+
+Defined in: node\_modules/.pnpm/mdast-util-math@3.0.0\_supports-color@7.2.0/node\_modules/mdast-util-math/index.d.ts:105
+
+***
+
+### mdxJsxFlowElement
+
+> **mdxJsxFlowElement**: `MdxJsxFlowElement`
+
+Defined in: node\_modules/.pnpm/mdast-util-mdx-jsx@3.2.2\_supports-color@7.2.0/node\_modules/mdast-util-mdx-jsx/index.d.ts:273
+
+MDX JSX element node, occurring in flow (block).
+
+***
+
+### mdxJsxTextElement
+
+> **mdxJsxTextElement**: `MdxJsxTextElement`
+
+Defined in: node\_modules/.pnpm/mdast-util-mdx-jsx@3.2.2\_supports-color@7.2.0/node\_modules/mdast-util-mdx-jsx/index.d.ts:277
+
+MDX JSX element node, occurring in text (phrasing).
+
+***
+
+### paragraph
+
+> **paragraph**: [`Paragraph`](Paragraph.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:346
+
+***
+
+### section
+
+> **section**: [`SectionNode`](SectionNode.mdx)
+
+Defined in: [packages/mdast/src/index.ts:86](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L86)
+
+***
+
+### strong
+
+> **strong**: [`Strong`](Strong.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:347
+
+***
+
+### svg
+
+> **svg**: [`SVG`](SVG.mdx)
+
+Defined in: [packages/mdast/src/index.ts:87](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L87)
+
+***
+
+### table
+
+> **table**: [`Table`](Table.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:348
+
+***
+
+### tableCell
+
+> **tableCell**: [`TableCell`](TableCell.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:349
+
+***
+
+### tableRow
+
+> **tableRow**: [`TableRow`](TableRow.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:350
+
+***
+
+### text
+
+> **text**: [`Text`](Text.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:351
+
+***
+
+### thematicBreak
+
+> **thematicBreak**: [`ThematicBreak`](ThematicBreak.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:352
+
+***
+
+### yaml
+
+> **yaml**: [`Yaml`](Yaml.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:353

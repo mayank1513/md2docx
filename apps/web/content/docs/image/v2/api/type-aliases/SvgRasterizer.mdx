@@ -1,0 +1,37 @@
+[**@m2d/image**](../index.mdx)
+
+***
+
+[@m2d/image](../index.mdx) / SvgRasterizer
+
+# Type Alias: SvgRasterizer
+
+> **SvgRasterizer** = (`svg`, `options`) => `Promise`\<\{ `data`: `ArrayBuffer`; `height`: `number`; `width`: `number`; \}\>
+
+Defined in: [image/src/svg-utils.ts:15](https://github.com/md2docx/md2docx/blob/main/packages/image/src/svg-utils.ts#L15)
+
+Custom SVG-to-raster implementation signature (e.g. Web Worker or `@resvg/resvg-wasm`).
+
+## Parameters
+
+### svg
+
+`string`
+
+### options
+
+#### format
+
+`"png"` \| `"jpg"`
+
+#### quality
+
+`number`
+
+#### scale
+
+`number`
+
+## Returns
+
+`Promise`\<\{ `data`: `ArrayBuffer`; `height`: `number`; `width`: `number`; \}\>

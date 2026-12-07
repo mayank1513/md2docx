@@ -1,0 +1,16 @@
+[**@m2d/remark-section**](../index.mdx)
+
+***
+
+[@m2d/remark-section](../index.mdx) / remarkSection
+
+# Variable: remarkSection
+
+> `const` **remarkSection**: `Plugin`\<\[[`RemarkSectionOptions`](../interfaces/RemarkSectionOptions.mdx)?\], `Root`\>
+
+Defined in: [remark-section.ts:405](https://github.com/md2docx/md2docx/blob/main/packages/remark-section/src/remark-section.ts#L405)
+
+Unified/Remark plugin that splits a Markdown AST into discrete `type: "section"`
+container nodes wherever a `~~~section` or `~~~layout` fenced block appears.
+
+Supports simple YAML (via `@m2d/frontmatter`), JSON objects, or a custom `parser`.

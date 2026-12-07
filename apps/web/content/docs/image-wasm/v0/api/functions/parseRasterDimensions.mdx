@@ -1,0 +1,24 @@
+[**@m2d/image-wasm**](../index.mdx)
+
+***
+
+[@m2d/image-wasm](../index.mdx) / parseRasterDimensions
+
+# Function: parseRasterDimensions()
+
+> **parseRasterDimensions**(`data`): \{ `height`: `number`; `width`: `number`; \} \| `undefined`
+
+Defined in: [packages/image-wasm/src/raster-utils.ts:25](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/raster-utils.ts#L25)
+
+Parses intrinsic pixel dimensions (`width`, `height`) from PNG, GIF, BMP, or JPEG
+binary headers in pure TypeScript (zero DOM, zero `createImageBitmap`, zero WASM).
+
+## Parameters
+
+### data
+
+`ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\>
+
+## Returns
+
+\{ `height`: `number`; `width`: `number`; \} \| `undefined`

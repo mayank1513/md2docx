@@ -1,0 +1,24 @@
+[**@m2d/image-wasm**](../index.mdx)
+
+***
+
+[@m2d/image-wasm](../index.mdx) / decodeBase64DataUrl
+
+# Function: decodeBase64DataUrl()
+
+> **decodeBase64DataUrl**(`src`): \{ `bytes`: `Uint8Array`; `mimeType`: `string`; \} \| `undefined`
+
+Defined in: [packages/image-wasm/src/raster-utils.ts:5](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/raster-utils.ts#L5)
+
+Decodes a Base64 `data:` URL into its subtype (e.g. `"png"`, `"jpeg"`) and raw bytes
+without requiring browser DOM APIs (`Image` or `HTMLCanvasElement`).
+
+## Parameters
+
+### src
+
+`string`
+
+## Returns
+
+\{ `bytes`: `Uint8Array`; `mimeType`: `string`; \} \| `undefined`

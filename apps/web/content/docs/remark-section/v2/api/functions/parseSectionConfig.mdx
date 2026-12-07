@@ -1,0 +1,33 @@
+[**@m2d/remark-section**](../index.mdx)
+
+***
+
+[@m2d/remark-section](../index.mdx) / parseSectionConfig
+
+# Function: parseSectionConfig()
+
+> **parseSectionConfig**(`raw`, `customParser?`, `onError?`): `Record`\<`string`, `unknown`\>
+
+Defined in: [remark-section.ts:123](https://github.com/md2docx/md2docx/blob/main/packages/remark-section/src/remark-section.ts#L123)
+
+Parses a section/layout block body into a plain key-value record.
+Supports JSON objects (when starting with `{`) and simple YAML via `@m2d/frontmatter`.
+Falls back to `{}` on invalid input and notifies `onError` if provided.
+
+## Parameters
+
+### raw
+
+`string`
+
+### customParser?
+
+(`raw`) => `Record`\<`string`, `unknown`\>
+
+### onError?
+
+(`error`, `raw`) => `void`
+
+## Returns
+
+`Record`\<`string`, `unknown`\>

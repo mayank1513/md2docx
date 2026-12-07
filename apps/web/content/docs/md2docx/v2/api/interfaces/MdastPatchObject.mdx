@@ -1,0 +1,41 @@
+[**@m2d/md2docx**](../index.mdx)
+
+***
+
+[@m2d/md2docx](../index.mdx) / MdastPatchObject
+
+# Interface: MdastPatchObject
+
+Defined in: [packages/patch/src/patch.ts:52](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L52)
+
+Explicit MDAST patch configuration object.
+
+## Properties
+
+### ast
+
+> `readonly` **ast**: `Root`
+
+Defined in: [packages/patch/src/patch.ts:54](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L54)
+
+Parsed MDAST Root tree to compile into DOCX nodes.
+
+***
+
+### sectionProps?
+
+> `readonly` `optional` **sectionProps?**: `Optional`\<`IDefaultMdastToDocxSectionProps`\>
+
+Defined in: [packages/patch/src/patch.ts:58](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L58)
+
+Optional per-patch sectionProps overrides (plugins, useTitle, trimInnerSpaces, etc.).
+
+***
+
+### type?
+
+> `readonly` `optional` **type?**: [`AstPatchType`](../type-aliases/AstPatchType.mdx)
+
+Defined in: [packages/patch/src/patch.ts:56](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L56)
+
+Target patch level (`"document"` by default, or `"paragraph"` for inline runs).

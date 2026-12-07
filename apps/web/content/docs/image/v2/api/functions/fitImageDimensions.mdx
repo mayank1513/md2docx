@@ -1,0 +1,32 @@
+[**@m2d/image**](../index.mdx)
+
+***
+
+[@m2d/image](../index.mdx) / fitImageDimensions
+
+# Function: fitImageDimensions()
+
+> **fitImageDimensions**(`imgOptions`, `options`, `node?`): `IImageOptions`
+
+Defined in: [image/src/index.ts:375](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L375)
+
+Applies Markdown/node size hints, preserves aspect ratio, enforces `maxW`/`maxH`,
+and records `naturalTransformation` for adaptive auto-layout.
+
+## Parameters
+
+### imgOptions
+
+`IImageOptions`
+
+### options
+
+`Pick`\<[`IDefaultImagePluginOptions`](../interfaces/IDefaultImagePluginOptions.mdx), `"maxW"` \| `"maxH"` \| `"dpi"`\>
+
+### node?
+
+`Image` \| `SVG`
+
+## Returns
+
+`IImageOptions`

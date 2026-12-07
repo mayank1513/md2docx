@@ -1,0 +1,480 @@
+[**@m2d/image-wasm**](../index.mdx)
+
+***
+
+[@m2d/image-wasm](../index.mdx) / IImageWasmPluginOptions
+
+# Interface: IImageWasmPluginOptions
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:36](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L36)
+
+Configuration options for `@m2d/image-wasm`.
+
+## Extends
+
+- `IImagePluginOptions`
+
+## Properties
+
+### cache?
+
+> `optional` **cache?**: `Record`\<`string`, `Promise`\<`unknown`\>\>
+
+Defined in: [packages/image/src/index.ts:153](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L153)
+
+In-memory cache object, useful for cache sharing across plugins/tabs.
+
+#### Inherited from
+
+`IImagePluginOptions.cache`
+
+***
+
+### cacheConfig?
+
+> `optional` **cacheConfig?**: `CacheConfigType`\<`IImageOptions`\>
+
+Defined in: [packages/image/src/index.ts:156](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L156)
+
+Configure caching
+
+#### Inherited from
+
+`IImagePluginOptions.cacheConfig`
+
+***
+
+### collapsibleHeading?
+
+> `optional` **collapsibleHeading?**: `string` \| `boolean`
+
+Defined in: [packages/image/src/index.ts:148](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L148)
+
+Optional heading added above fallback code blocks (H6 level, maps to Heading 5 in Word).
+- `false`: No heading is inserted (only the code block).
+- `true`: Inserts an H6 heading (`###### ⚠️ Diagram Source (Render Fallback)`).
+- `string`: Inserts custom heading text at H6 level.
+
+#### Default
+
+```ts
+true
+```
+
+#### Inherited from
+
+`IImagePluginOptions.collapsibleHeading`
+
+***
+
+### defaultFontFamily?
+
+> `optional` **defaultFontFamily?**: `string`
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:67](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L67)
+
+Default font family fallback passed to `resvg`.
+
+***
+
+### errorMode?
+
+> `optional` **errorMode?**: `ImageErrorMode`
+
+Defined in: [packages/image/src/index.ts:121](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L121)
+
+General image error behavior.
+- "warn": Emits a styled, muted text run with alt text.
+- "silent": Drops the node completely (0 relationships, 0 XML overhead).
+- "throw": Rejects the toDocx conversion promise with the underlying Error.
+- "placeholder": Uses custom options.placeholder image. If placeholder is omitted, emits a warning badge.
+
+#### Default
+
+```ts
+"warn"
+```
+
+#### Inherited from
+
+`IImagePluginOptions.errorMode`
+
+***
+
+### fallbackImageType?
+
+> `optional` **fallbackImageType?**: `"png"` \| `"jpg"`
+
+Defined in: [packages/image/src/index.ts:88](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L88)
+
+Fallback format to convert unsupported image types.
+
+#### Default
+
+```ts
+"png"
+```
+
+#### Inherited from
+
+`IImagePluginOptions.fallbackImageType`
+
+***
+
+### fixGeneratedSvg?
+
+> `optional` **fixGeneratedSvg?**: (`svg`, `metadata`) => `string`
+
+Defined in: [packages/image/src/index.ts:178](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L178)
+
+Applies generic fixes to known SVG rendering issues (e.g., Mermaid pie chart title alignment).
+Designed to be overridden to handle tool-specific quirks in generated SVGs.
+
+#### Parameters
+
+##### svg
+
+`string`
+
+Raw SVG string to transform.
+
+##### metadata
+
+Optional metadata such as diagram type or render info.
+
+###### diagramType
+
+`string`
+
+#### Returns
+
+`string`
+
+Modified SVG string.
+
+#### Inherited from
+
+`IImagePluginOptions.fixGeneratedSvg`
+
+***
+
+### fontBuffers?
+
+> `optional` **fontBuffers?**: `Uint8Array`\<`ArrayBufferLike`\>[]
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:52](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L52)
+
+Font file buffers (`.ttf` / `.otf`) made available inside WASM for SVG `<text>` elements.
+
+***
+
+### imageResolver?
+
+> `optional` **imageResolver?**: `ImageResolver`
+
+Defined in: [packages/image/src/index.ts:94](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L94)
+
+Image resolution function used to convert URL/base64/SVG to image options
+
+#### Inherited from
+
+`IImagePluginOptions.imageResolver`
+
+***
+
+### layout?
+
+> `optional` **layout?**: `AutoLayoutOptions`\<`Image` \| `SVG`\>
+
+Defined in: [packages/image/src/index.ts:181](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L181)
+
+Adaptive layout options for overflowing images/diagrams.
+
+#### Inherited from
+
+`IImagePluginOptions.layout`
+
+***
+
+### loadSystemFonts?
+
+> `optional` **loadSystemFonts?**: `boolean`
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:64](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L64)
+
+Whether `resvg` should attempt to load system fonts (only supported in Node.js, not browser/Edge WASM).
+
+#### Default
+
+```ts
+false
+```
+
+***
+
+### maxAgeMinutes?
+
+> `optional` **maxAgeMinutes?**: `number`
+
+Defined in: [packages/image/src/index.ts:167](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L167)
+
+Duration in minutes after which cached records are removed as stale. Default: 7 days (10080 minutes).
+
+#### Inherited from
+
+`IImagePluginOptions.maxAgeMinutes`
+
+***
+
+### maxH?
+
+> `optional` **maxH?**: `number`
+
+Defined in: [packages/image/src/index.ts:100](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L100)
+
+Max image height (in inches) for inserted image
+
+#### Inherited from
+
+`IImagePluginOptions.maxH`
+
+***
+
+### maxW?
+
+> `optional` **maxW?**: `number`
+
+Defined in: [packages/image/src/index.ts:97](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L97)
+
+Max image width (in inches) for inserted image
+
+#### Inherited from
+
+`IImagePluginOptions.maxW`
+
+***
+
+### mermaidFallback?
+
+> `optional` **mermaidFallback?**: `MermaidFallbackMode`
+
+Defined in: [packages/image/src/index.ts:130](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L130)
+
+Fallback strategy specifically for failed Mermaid diagrams (when data.mermaid is present).
+- "code": Renders the raw Mermaid diagram definition as a formatted monospace code block.
+- "warn": Emits a warning badge [Mermaid Diagram Error: ...].
+- "silent": Drops the node completely.
+
+#### Default
+
+```ts
+"code" (or inherits "silent" if errorMode is "silent")
+```
+
+#### Inherited from
+
+`IImagePluginOptions.mermaidFallback`
+
+***
+
+### placeholder?
+
+> `optional` **placeholder?**: `string`
+
+Defined in: [packages/image/src/index.ts:111](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L111)
+
+Optional placeholder image (base64 or URL) used on errors
+
+#### Inherited from
+
+`IImagePluginOptions.placeholder`
+
+***
+
+### quality?
+
+> `optional` **quality?**: `number`
+
+Defined in: [packages/image/src/index.ts:91](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L91)
+
+Quality factor (0–1). Applies only to lossy formats (`jpeg`/`webp`/`avif`). Default: `0.92`.
+
+#### Inherited from
+
+`IImagePluginOptions.quality`
+
+***
+
+### resvg?
+
+> `optional` **resvg?**: [`ResvgWasmModule`](ResvgWasmModule.mdx)
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:73](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L73)
+
+Optional injected `@resvg/resvg-wasm` module (useful for testing or custom WASM builds).
+
+***
+
+### resvgOptions?
+
+> `optional` **resvgOptions?**: `Record`\<`string`, `unknown`\>
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:70](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L70)
+
+Additional options forwarded to `new Resvg(svg, options)`.
+
+***
+
+### salt?
+
+> `optional` **salt?**: `string`
+
+Defined in: [packages/image/src/index.ts:161](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L161)
+
+Optional salt string used to differentiate cache keys for similar images (e.g., dark/light theme).
+
+#### Inherited from
+
+`IImagePluginOptions.salt`
+
+***
+
+### scale?
+
+> `optional` **scale?**: `number`
+
+Defined in: [packages/image/src/index.ts:85](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L85)
+
+Scale factor for base64 (data URL) images.
+
+#### Default
+
+```ts
+3
+```
+
+#### Inherited from
+
+`IImagePluginOptions.scale`
+
+***
+
+### skipDefaultFont?
+
+> `optional` **skipDefaultFont?**: `boolean`
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:58](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L58)
+
+Skip fetching the default CDN font when `fontBuffers` is omitted in browser environments.
+
+#### Default
+
+```ts
+false
+```
+
+***
+
+### skipInit?
+
+> `optional` **skipInit?**: `boolean`
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:47](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L47)
+
+Skip calling `initWasm` automatically (use when the host app initializes `@resvg/resvg-wasm` itself).
+
+#### Default
+
+```ts
+false
+```
+
+***
+
+### svgFallback?
+
+> `optional` **svgFallback?**: `SvgFallbackMode`
+
+Defined in: [packages/image/src/index.ts:139](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L139)
+
+Fallback strategy for failed non-Mermaid SVGs.
+- "warn": Emits styled muted text badge `[Image: <alt or 'SVG unavailable'>]`.
+- "code": Renders the raw SVG XML markup in a standard DOCX code block (`lang: "xml"`).
+- "silent": Drops the node completely.
+
+#### Default
+
+```ts
+"warn"
+```
+
+#### Inherited from
+
+`IImagePluginOptions.svgFallback`
+
+***
+
+### svgRasterizer?
+
+> `optional` **svgRasterizer?**: `SvgRasterizer`
+
+Defined in: [packages/image/src/index.ts:187](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L187)
+
+Optional custom SVG-to-raster implementation (e.g. `@resvg/resvg-wasm`).
+
+#### Inherited from
+
+`IImagePluginOptions.svgRasterizer`
+
+***
+
+### targetFontSize?
+
+> `optional` **targetFontSize?**: `number` \| `false`
+
+Defined in: [packages/image/src/index.ts:108](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L108)
+
+Target body font size (in pt) for harmonizing SVG `<text>` scale.
+Oversized SVG diagrams whose median text exceeds this size are gently downscaled.
+Set to `false` to disable automatic SVG font-size harmonization.
+
+#### Default
+
+```ts
+11
+```
+
+#### Inherited from
+
+`IImagePluginOptions.targetFontSize`
+
+***
+
+### useWorker?
+
+> `optional` **useWorker?**: `boolean`
+
+Defined in: [packages/image/src/index.ts:184](https://github.com/md2docx/md2docx/blob/main/packages/image/src/index.ts#L184)
+
+Offload SVG rasterization to an OffscreenCanvas Web Worker when available.
+
+#### Default
+
+```ts
+true
+```
+
+#### Inherited from
+
+`IImagePluginOptions.useWorker`
+
+***
+
+### wasm?
+
+> `optional` **wasm?**: `unknown`
+
+Defined in: [packages/image-wasm/src/image-wasm.ts:41](https://github.com/md2docx/md2docx/blob/main/packages/image-wasm/src/image-wasm.ts#L41)
+
+Optional `.wasm` binary, `WebAssembly.Module`, `Response`, or URL passed to `initWasm(...)`.
+Omit if `initWasm` was already called by the host or if `@resvg/resvg-wasm` resolves its default WASM.

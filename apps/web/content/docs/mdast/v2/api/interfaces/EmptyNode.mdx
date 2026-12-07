@@ -1,0 +1,75 @@
+[**@m2d/mdast**](../index.mdx)
+
+***
+
+[@m2d/mdast](../index.mdx) / EmptyNode
+
+# Interface: EmptyNode
+
+Defined in: [packages/mdast/src/index.ts:24](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L24)
+
+This is used to avoid multiple times processing of a given node.
+Acts like event.stopPropagation.
+
+## Extends
+
+- [`Node`](Node.mdx)
+
+## Indexable
+
+> \[`key`: `string`\]: `unknown`
+
+## Properties
+
+### \_type
+
+> **\_type**: `string`
+
+Defined in: [packages/mdast/src/index.ts:27](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L27)
+
+original type of the node
+
+***
+
+### data?
+
+> `optional` **data?**: [`Data`](Data.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:492
+
+Info from the ecosystem.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`data`](Node.mdx#data)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`position`](Node.mdx#position)
+
+***
+
+### type
+
+> **type**: `""`
+
+Defined in: [packages/mdast/src/index.ts:25](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L25)
+
+Node type.
+
+#### Overrides
+
+[`Node`](Node.mdx).[`type`](Node.mdx#type)

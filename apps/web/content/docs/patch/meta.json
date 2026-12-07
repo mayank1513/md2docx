@@ -1,0 +1,12 @@
+{
+  "title": "@m2d/patch",
+  "description": "AST-Driven DOCX Template Patching",
+  "tagLine": "AST-driven DOCX template patching powered by @m2d/core and docx patchDocument. Inject MDAST trees (tables, lists, headings, inline runs) into pre-designed .docx templates.",
+  "lastModified": "2026-12-07T12:05:16.083Z",
+  "version": "2.0.0",
+  "root": true,
+  "icon": "FileEdit",
+  "pages": [
+    "v2"
+  ]
+}

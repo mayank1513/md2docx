@@ -1,0 +1,10 @@
+{
+  "title": "Version 2.0.0",
+  "description": "Convert Markdown Abstract Syntax Tree (MDAST) to DOCX seamlessly. Supports footnotes, images, links, and customizable document properties.",
+  "pages": [
+    "overview",
+    "umbrella-architecture",
+    "migration-and-best-practices",
+    "api"
+  ]
+}

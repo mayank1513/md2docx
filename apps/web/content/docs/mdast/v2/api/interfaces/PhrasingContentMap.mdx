@@ -1,0 +1,171 @@
+[**@m2d/mdast**](../index.mdx)
+
+***
+
+[@m2d/mdast](../index.mdx) / PhrasingContentMap
+
+# Interface: PhrasingContentMap
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:286
+
+Registry of all mdast nodes that can occur where [PhrasingContent](../type-aliases/PhrasingContent.mdx)
+is expected.
+
+This interface can be augmented to register custom node types:
+
+```ts
+declare module 'mdast' {
+  interface PhrasingContentMap {
+    // Allow using MDX JSX (text) nodes defined by `remark-mdx`.
+    mdxJsxTextElement: MDXJSXTextElement;
+  }
+}
+```
+
+For a union of all phrasing content, see [RootContent](../type-aliases/RootContent.mdx).
+
+## Properties
+
+### break
+
+> **break**: [`Break`](Break.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:287
+
+***
+
+### checkbox
+
+> **checkbox**: [`Checkbox`](Checkbox.mdx)
+
+Defined in: [packages/mdast/src/index.ts:76](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L76)
+
+***
+
+### delete
+
+> **delete**: [`Delete`](Delete.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:288
+
+***
+
+### emphasis
+
+> **emphasis**: [`Emphasis`](Emphasis.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:289
+
+***
+
+### empty
+
+> **empty**: [`EmptyNode`](EmptyNode.mdx)
+
+Defined in: [packages/mdast/src/index.ts:77](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L77)
+
+***
+
+### footnoteReference
+
+> **footnoteReference**: [`FootnoteReference`](FootnoteReference.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:290
+
+***
+
+### fragment
+
+> **fragment**: [`Fragment`](Fragment.mdx)
+
+Defined in: [packages/mdast/src/index.ts:78](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L78)
+
+***
+
+### html
+
+> **html**: [`Html`](Html.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:291
+
+***
+
+### image
+
+> **image**: [`Image`](Image.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:292
+
+***
+
+### imageReference
+
+> **imageReference**: [`ImageReference`](ImageReference.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:293
+
+***
+
+### inlineCode
+
+> **inlineCode**: [`InlineCode`](InlineCode.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:294
+
+***
+
+### inlineMath
+
+> **inlineMath**: `InlineMath`
+
+Defined in: node\_modules/.pnpm/mdast-util-math@3.0.0\_supports-color@7.2.0/node\_modules/mdast-util-math/index.d.ts:100
+
+***
+
+### link
+
+> **link**: [`Link`](Link.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:295
+
+***
+
+### linkReference
+
+> **linkReference**: [`LinkReference`](LinkReference.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:296
+
+***
+
+### mdxJsxTextElement
+
+> **mdxJsxTextElement**: `MdxJsxTextElement`
+
+Defined in: node\_modules/.pnpm/mdast-util-mdx-jsx@3.2.2\_supports-color@7.2.0/node\_modules/mdast-util-mdx-jsx/index.d.ts:266
+
+MDX JSX element node, occurring in text (phrasing).
+
+***
+
+### strong
+
+> **strong**: [`Strong`](Strong.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:297
+
+***
+
+### svg
+
+> **svg**: [`SVG`](SVG.mdx)
+
+Defined in: [packages/mdast/src/index.ts:79](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L79)
+
+***
+
+### text
+
+> **text**: [`Text`](Text.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:298

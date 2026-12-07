@@ -1,0 +1,107 @@
+[**@m2d/tiptap**](../index.mdx)
+
+***
+
+[@m2d/tiptap](../index.mdx) / DocxExtensionOptions
+
+# Interface: DocxExtensionOptions
+
+Defined in: [tiptap.ts:102](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L102)
+
+## Extends
+
+- [`DocxExportOptions`](DocxExportOptions.mdx)
+
+## Properties
+
+### defaultFilename?
+
+> `optional` **defaultFilename?**: `string`
+
+Defined in: [tiptap.ts:107](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L107)
+
+Default filename for downloaded docx files.
+
+#### Default
+
+```ts
+"document.docx"
+```
+
+***
+
+### docxProps?
+
+> `optional` **docxProps?**: `IDocxProps`
+
+Defined in: [tiptap.ts:89](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L89)
+
+Document metadata properties (e.g., title, creator, description, keywords).
+
+#### Inherited from
+
+[`DocxExportOptions`](DocxExportOptions.mdx).[`docxProps`](DocxExportOptions.mdx#docxprops)
+
+***
+
+### filename?
+
+> `optional` **filename?**: `string`
+
+Defined in: [tiptap.ts:84](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L84)
+
+Filename to use when downloading the document.
+
+#### Default
+
+```ts
+"document.docx"
+```
+
+#### Inherited from
+
+[`DocxExportOptions`](DocxExportOptions.mdx).[`filename`](DocxExportOptions.mdx#filename)
+
+***
+
+### pluginProps?
+
+> `optional` **pluginProps?**: `Mdast2DocxPluginProps`
+
+Defined in: [tiptap.ts:99](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L99)
+
+Sub-plugin options (mermaid, math, table, emoji, image, frontmatter).
+
+#### Inherited from
+
+[`DocxExportOptions`](DocxExportOptions.mdx).[`pluginProps`](DocxExportOptions.mdx#pluginprops)
+
+***
+
+### preserveFrontmatter?
+
+> `optional` **preserveFrontmatter?**: `boolean`
+
+Defined in: [tiptap.ts:113](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L113)
+
+Automatically preserve YAML/TOML frontmatter delimiters outside ProseMirror canvas.
+
+#### Default
+
+```ts
+true
+```
+
+***
+
+### sectionProps?
+
+> `optional` **sectionProps?**: `Optional`\<`IDefaultMdastToDocxSectionProps`\>
+
+Defined in: [tiptap.ts:94](https://github.com/md2docx/md2docx/blob/main/packages/tiptap/src/tiptap.ts#L94)
+
+Section properties (e.g., margins, page orientation, headerAst, footerAst).
+
+#### Inherited from
+
+[`DocxExportOptions`](DocxExportOptions.mdx).[`sectionProps`](DocxExportOptions.mdx#sectionprops)

@@ -1,0 +1,60 @@
+[**@m2d/core**](../index.mdx)
+
+***
+
+[@m2d/core](../index.mdx) / Association
+
+# Interface: Association
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:57
+
+Internal relation from one node to another.
+
+Whether the value of `identifier` is expected to be a unique identifier or
+not depends on the type of node including the Association.
+An example of this is that they should be unique on [Definition](Definition.mdx),
+whereas multiple [LinkReference](LinkReference.mdx)s can be non-unique to be associated
+with one definition.
+
+## Extended by
+
+- [`Reference`](Reference.mdx)
+- [`Definition`](Definition.mdx)
+- [`FootnoteDefinition`](FootnoteDefinition.mdx)
+- [`FootnoteReference`](FootnoteReference.mdx)
+
+## Properties
+
+### identifier
+
+> **identifier**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:71
+
+Relation of association.
+
+`identifier` is a source value: character escapes and character
+references are not parsed.
+
+It can match another node.
+
+Its value must be normalized.
+To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a space,
+trim the optional initial and/or final space, and perform Unicode-aware
+case-folding.
+
+***
+
+### label?
+
+> `optional` **label?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:82
+
+Relation of association, in parsed form.
+
+`label` is a `string` value: it works just like `title` on [Link](Link.mdx)
+or a `lang` on [Code](Code.mdx): character escapes and character references
+are parsed.
+
+It can match another node.

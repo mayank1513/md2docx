@@ -1,0 +1,9 @@
+{
+  "title": "Version 0.1.0",
+  "description": "Universal WebAssembly image and SVG rasterization plugin for @m2d/core powered by @resvg/resvg-wasm. Works in browsers, Edge Workers, and Node.js without native sharp or DOM dependencies.",
+  "pages": [
+    "overview",
+    "wasm-runtime-and-fonts",
+    "api"
+  ]
+}

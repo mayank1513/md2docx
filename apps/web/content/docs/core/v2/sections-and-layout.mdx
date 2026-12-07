@@ -1,0 +1,197 @@
+---
+title: Sections & Layout
+description: Guide to multi-section documents, page orientation, headers, and footers.
+---
+
+# Sections, Layouts & Heading Hierarchy
+
+`@m2d/core` allows full control over page layout, multi-section documents, page numbering, headers, and footers.
+
+---
+
+## Heading Level Adaptation (`useTitle`)
+
+By default, `@m2d/core` enables `useTitle: true`:
+- Top-level Markdown headings (`# Title`, depth 1) map to Word's **Title** style.
+- Second-level headings (`## Heading`, depth 2) map to Word's **Heading 1** style.
+- Third-level headings (`### Heading`, depth 3) map to Word's **Heading 2** style, and so on.
+
+If you prefer standard 1:1 mapping (where `# Heading` maps directly to Word's **Heading 1**), set:
+
+```typescript
+await toDocx(mdast, {
+  sectionProps: {
+    useTitle: false,
+  },
+});
+```
+
+---
+
+## Multi-Section Documents
+
+`@m2d/core` natively compiles single-AST multi-section documents where `Root.children` contains `type: "section"` (`SectionNode`) containers. You can author them directly in Markdown with [`@m2d/remark-section`](https://www.npmjs.com/package/@m2d/remark-section) (`~~~section` / `~~~layout`) or assemble them programmatically using `mergeSections` (`toMultiSectionAst`) from `@m2d/core/utils`:
+
+> **Migrating from v1**: Passing an array of multiple AST inputs (`\{ ast: Root, props?: ISectionProps \}[]`) directly to `toDocx` has been removed. Wrap existing `\{ ast, props \}[]` arrays with `mergeSections([...])` from `@m2d/core/utils` for drop-in migration.
+
+```typescript
+import { toDocx } from "@m2d/core";
+import { mergeSections } from "@m2d/core/utils";
+import { PageOrientation } from "docx";
+
+const unifiedAst = mergeSections([
+  {
+    ast: coverPageAst,
+    props: {
+      properties: {
+        page: {
+          margin: { top: 720, bottom: 720, left: 720, right: 720 },
+        },
+      },
+    },
+  },
+  {
+    ast: bodyContentAst,
+    props: {
+      useTitle: true,
+    },
+  },
+  {
+    ast: appendixTableAst,
+    props: {
+      headerAst: false, // suppress inherited header on landscape section
+      footerAst: false, // suppress inherited footer on landscape section
+      properties: {
+        page: {
+          size: {
+            orientation: PageOrientation.LANDSCAPE,
+          },
+        },
+      },
+    },
+  },
+]);
+
+const document = await toDocx(unifiedAst);
+```
+
+Each section supports the full range of `docx` `ISectionOptions` properties, including:
+- Page margins and paper sizes (A4, Letter, Custom)
+- Header and footer definitions (`headerAst` / `footerAst`)
+- Page numbering restarts and formats
+- Column layouts
+
+> **Suppressing Inherited Headers & Footers:** In Word (OOXML), if `headers` or `footers` is omitted (`undefined`) on a section, Word automatically inherits the header/footer from the previous section. To suppress a header or footer for a specific section (e.g. a cover page or landscape appendix), you **must** explicitly pass `headerAst: false` and/or `footerAst: false` — this emits an empty header/footer that unlinks inheritance.
+
+---
+
+## Definitions, Footnotes & Merging Independent Documents
+
+Within a single `Root` tree (including `SectionNode`s), Markdown link definitions (`[label]: https://example.com`) and footnotes (`[^note]: Note body`) resolve document-wide per the CommonMark/GFM specification.
+
+If you need to merge **independent** Markdown documents that have colliding `[label]` definitions into a single `.docx`, call `toSections` from `@m2d/core/section` separately for each document while sharing one `footnotes` object:
+
+```typescript
+import { Document, Packer } from "docx";
+import { toSections } from "@m2d/core/section";
+
+const footnotes = {};
+const res1 = await toSections(doc1Ast, { plugins: [] }, footnotes);
+const res2 = await toSections(doc2Ast, { plugins: [] }, footnotes);
+
+const doc = new Document({
+  ...res1,
+  sections: [...res1.sections, ...res2.sections],
+  footnotes,
+});
+const blob = await Packer.toBlob(doc);
+```
+
+Each `toSections` call isolates its own `[label]` link definitions and automatically offsets footnote IDs from `Object.keys(footnotes).length` so footnotes never collide.
+
+### Complete Implementation Example
+
+```typescript
+import { toDocx } from "@m2d/core";
+import { PageOrientation } from "docx";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+
+const parser = unified().use(remarkParse).use(remarkGfm);
+
+const section1 = parser.parse(`
+# Quarterly Report
+Refer to the [System Overview][overview] for details.
+Key finding on latency[^latency-note].
+
+[^latency-note]: Observed under peak p99 loads.
+`);
+
+const section2 = parser.parse(`
+# Performance Topology Matrix
+Wide table rendered with landscape dimensions.
+
+| Region | P50 (ms) | P99 (ms) | Availability |
+| :--- | :---: | :---: | ---: |
+| us-east-1 | 12 | 28 | 99.99% |
+| eu-west-1 | 14 | 31 | 99.98% |
+
+Further analysis is in the [System Overview][overview].
+`);
+
+const section3 = parser.parse(`
+# Appendix & References
+
+[overview]: https://internal.corp/arch/system-overview "Corporate System Overview"
+`);
+
+// Merge and compile with shared definitions scope
+import { mergeSections } from "@m2d/core/utils";
+
+const docxBlob = await toDocx(
+  mergeSections([
+    { ast: section1, props: { properties: { page: { size: { orientation: PageOrientation.PORTRAIT } } } } },
+    { ast: section2, props: { properties: { page: { size: { orientation: PageOrientation.LANDSCAPE } } } } },
+    { ast: section3, props: { properties: { page: { size: { orientation: PageOrientation.PORTRAIT } } } } },
+  ]),
+  {
+    docxProps: {
+      title: "Quarterly Performance Report",
+    },
+  },
+);
+```
+
+---
+
+## Adaptive Page Layout (`autoLayout`)
+
+For documents containing wide multi-column tables or large diagrams, you can opt into `autoLayout` globally via `toDocx` or per-plugin (`tablePlugin({ layout })`, `imagePlugin({ layout })`):
+
+```typescript
+import { toDocx } from "@m2d/core";
+import { tablePlugin } from "@m2d/table";
+import { imagePlugin } from "@m2d/image";
+
+const docxBlob = await toDocx(mdast, {
+  plugins: [
+    tablePlugin({
+      // Partial plugin overrides merge over root autoLayout
+      layout: { autoScaleFont: { minScale: 0.65 } },
+    }),
+    imagePlugin({ maxW: 14 }),
+  ],
+  autoLayout: {
+    enabled: true,
+    autoScaleFont: true,
+    autoRotate: true,
+    autoResize: true,
+  },
+});
+```
+
+1. **`autoScaleFont`:** Shrinks cell font sizes down to `minScale` (default `0.75`) to fit on Portrait pages.
+2. **`autoRotate`:** Wraps still-overflowing blocks in a **Landscape** `SectionNode` (splitting enclosing `SectionNode`s if needed).
+3. **`autoResize`:** Expands page dimensions to **A3** if content still overflows in Landscape.
+4. **`headerAst` / `footerAst` & `computeSectionProps`:** Suppress/override headers & footers or compute custom `ISectionProps` dynamically.

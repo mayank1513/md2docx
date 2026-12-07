@@ -1,0 +1,32 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / RowContentMap
+
+# Interface: RowContentMap
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:381
+
+Registry of all mdast nodes that can occur where [RowContent](../type-aliases/RowContent.mdx)
+is expected.
+
+This interface can be augmented to register custom node types:
+
+```ts
+declare module 'mdast' {
+  interface RowContentMap {
+    custom: Custom;
+  }
+}
+```
+
+For a union of all row content, see [RootContent](../type-aliases/RootContent.mdx).
+
+## Properties
+
+### tableCell
+
+> **tableCell**: [`TableCell`](TableCell.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:382

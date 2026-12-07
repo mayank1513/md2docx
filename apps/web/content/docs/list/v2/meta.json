@@ -1,0 +1,10 @@
+{
+  "title": "Version 2.0.0",
+  "description": "Plugin to convert ordered and unordered lists from Markdown (MDAST) to DOCX. Supports nesting, custom bullets, and numbering styles.",
+  "pages": [
+    "overview",
+    "ordered-lists-and-numbering",
+    "bullet-styles-and-nesting",
+    "api"
+  ]
+}

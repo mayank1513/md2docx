@@ -1,0 +1,74 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / Reference
+
+# Interface: Reference
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:88
+
+Marker that is associated to another node.
+
+## Extends
+
+- [`Association`](Association.mdx)
+
+## Extended by
+
+- [`ImageReference`](ImageReference.mdx)
+- [`LinkReference`](LinkReference.mdx)
+
+## Properties
+
+### identifier
+
+> **identifier**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:71
+
+Relation of association.
+
+`identifier` is a source value: character escapes and character
+references are not parsed.
+
+It can match another node.
+
+Its value must be normalized.
+To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a space,
+trim the optional initial and/or final space, and perform Unicode-aware
+case-folding.
+
+#### Inherited from
+
+[`Association`](Association.mdx).[`identifier`](Association.mdx#identifier)
+
+***
+
+### label?
+
+> `optional` **label?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:82
+
+Relation of association, in parsed form.
+
+`label` is a `string` value: it works just like `title` on [Link](Link.mdx)
+or a `lang` on [Code](Code.mdx): character escapes and character references
+are parsed.
+
+It can match another node.
+
+#### Inherited from
+
+[`Association`](Association.mdx).[`label`](Association.mdx#label)
+
+***
+
+### referenceType
+
+> **referenceType**: [`ReferenceType`](../type-aliases/ReferenceType.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:92
+
+Explicitness of the reference.

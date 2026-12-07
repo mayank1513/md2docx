@@ -1,0 +1,115 @@
+[**@m2d/core**](../index.mdx)
+
+***
+
+[@m2d/core](../index.mdx) / BlockContentMap
+
+# Interface: BlockContentMap
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:160
+
+Registry of all mdast nodes that can occur where [BlockContent](../type-aliases/BlockContent.mdx) is
+expected.
+
+This interface can be augmented to register custom node types:
+
+```ts
+declare module 'mdast' {
+  interface BlockContentMap {
+    // Allow using MDX ESM nodes defined by `remark-mdx`.
+    mdxjsEsm: MdxjsEsm;
+  }
+}
+```
+
+For a union of all block content, see [RootContent](../type-aliases/RootContent.mdx).
+
+## Properties
+
+### blockquote
+
+> **blockquote**: [`Blockquote`](Blockquote.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:161
+
+***
+
+### code
+
+> **code**: [`Code`](Code.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:162
+
+***
+
+### fragment
+
+> **fragment**: [`Fragment`](Fragment.mdx)
+
+Defined in: [packages/mdast/src/index.ts:72](https://github.com/md2docx/md2docx/blob/main/packages/mdast/src/index.ts#L72)
+
+***
+
+### heading
+
+> **heading**: [`Heading`](Heading.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:163
+
+***
+
+### html
+
+> **html**: [`Html`](Html.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:164
+
+***
+
+### list
+
+> **list**: [`List`](List.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:165
+
+***
+
+### math
+
+> **math**: `Math`
+
+Defined in: node\_modules/.pnpm/mdast-util-math@3.0.0\_supports-color@7.2.0/node\_modules/mdast-util-math/index.d.ts:96
+
+***
+
+### mdxJsxFlowElement
+
+> **mdxJsxFlowElement**: `MdxJsxFlowElement`
+
+Defined in: node\_modules/.pnpm/mdast-util-mdx-jsx@3.2.2\_supports-color@7.2.0/node\_modules/mdast-util-mdx-jsx/index.d.ts:259
+
+MDX JSX element node, occurring in flow (block).
+
+***
+
+### paragraph
+
+> **paragraph**: [`Paragraph`](Paragraph.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:166
+
+***
+
+### table
+
+> **table**: [`Table`](Table.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:167
+
+***
+
+### thematicBreak
+
+> **thematicBreak**: [`ThematicBreak`](ThematicBreak.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:168

@@ -1,0 +1,45 @@
+[**@m2d/patch**](../index.mdx)
+
+***
+
+[@m2d/patch](../index.mdx) / PatchType
+
+# Variable: PatchType
+
+> `const` **PatchType**: `object`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:11967
+
+Patch type enumeration.
+
+Determines how the replacement content should be inserted into the document.
+
+## Type Declaration
+
+### DOCUMENT
+
+> `readonly` **DOCUMENT**: `"file"`
+
+Replace entire file-level elements (e.g., whole paragraphs)
+
+### DRAWING
+
+> `readonly` **DRAWING**: `"drawing"`
+
+Change a drawing whose alt text holds the placeholder, and the parts it refers to, such as the data of a chart made
+in Word. See DrawingPatch
+
+### PARAGRAPH
+
+> `readonly` **PARAGRAPH**: `"paragraph"`
+
+Replace content within paragraphs (inline replacement)
+
+### TABLE\_ROWS
+
+> `readonly` **TABLE\_ROWS**: `"tableRows"`
+
+Repeat the rows of a table that hold the placeholder's fields, such as `{{items.name}}`, once for each row of
+data. See TableRowsPatch
+
+## Public Api

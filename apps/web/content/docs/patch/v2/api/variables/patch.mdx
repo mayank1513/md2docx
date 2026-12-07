@@ -1,0 +1,35 @@
+[**@m2d/patch**](../index.mdx)
+
+***
+
+[@m2d/patch](../index.mdx) / patch
+
+# Variable: patch
+
+> `const` **patch**: \<`T`\>(`__namedParameters`) => `Promise`\<`OutputByType`\[`T`\]\> = `patchDocx`
+
+Defined in: [packages/patch/src/patch.ts:361](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L361)
+
+Alias for [patchDocx](../functions/patchDocx.mdx).
+
+Patches an existing `.docx` template by compiling MDAST patches into OpenXML nodes
+using `@m2d/core` and `docx`'s `patchDocument`.
+
+Accepts only pre-parsed MDAST `Root` trees (or native `docx` patches) — Markdown string
+parsing belongs in higher-level wrappers such as `@m2d/md2docx` or `@m2d/cli`.
+
+## Type Parameters
+
+### T
+
+`T` *extends* keyof `OutputByType` = `"blob"`
+
+## Parameters
+
+### \_\_namedParameters
+
+[`PatchDocxOptions`](../interfaces/PatchDocxOptions.mdx)\<`T`\>
+
+## Returns
+
+`Promise`\<`OutputByType`\[`T`\]\>

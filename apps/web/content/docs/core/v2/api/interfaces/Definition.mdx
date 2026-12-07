@@ -1,0 +1,135 @@
+[**@m2d/core**](../index.mdx)
+
+***
+
+[@m2d/core](../index.mdx) / Definition
+
+# Interface: Definition
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:585
+
+Markdown definition.
+
+## Extends
+
+- [`Node`](Node.mdx)
+- [`Association`](Association.mdx)
+- [`Resource`](Resource.mdx)
+
+## Properties
+
+### data?
+
+> `optional` **data?**: [`DefinitionData`](DefinitionData.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:593
+
+Data associated with the mdast definition.
+
+#### Overrides
+
+[`Node`](Node.mdx).[`data`](Node.mdx#data)
+
+***
+
+### identifier
+
+> **identifier**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:71
+
+Relation of association.
+
+`identifier` is a source value: character escapes and character
+references are not parsed.
+
+It can match another node.
+
+Its value must be normalized.
+To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a space,
+trim the optional initial and/or final space, and perform Unicode-aware
+case-folding.
+
+#### Inherited from
+
+[`Association`](Association.mdx).[`identifier`](Association.mdx#identifier)
+
+***
+
+### label?
+
+> `optional` **label?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:82
+
+Relation of association, in parsed form.
+
+`label` is a `string` value: it works just like `title` on [Link](Link.mdx)
+or a `lang` on [Code](Code.mdx): character escapes and character references
+are parsed.
+
+It can match another node.
+
+#### Inherited from
+
+[`Association`](Association.mdx).[`label`](Association.mdx#label)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`position`](Node.mdx#position)
+
+***
+
+### title?
+
+> `optional` **title?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:107
+
+Advisory information for the resource, such as would be appropriate for
+a tooltip.
+
+#### Inherited from
+
+[`Resource`](Resource.mdx).[`title`](Resource.mdx#title)
+
+***
+
+### type
+
+> **type**: `"definition"`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:589
+
+Node type of mdast definition.
+
+#### Overrides
+
+[`Node`](Node.mdx).[`type`](Node.mdx#type)
+
+***
+
+### url
+
+> **url**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:102
+
+URL to the referenced resource.
+
+#### Inherited from
+
+[`Resource`](Resource.mdx).[`url`](Resource.mdx#url)

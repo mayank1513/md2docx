@@ -1,0 +1,33 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / toDocx
+
+# Function: toDocx()
+
+> **toDocx**(`astInput`, `options?`): `Promise`\<`string` \| readonly `number`[] \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> \| `Blob` \| `Buffer`\<`ArrayBufferLike`\>\>
+
+Defined in: [packages/core/src/index.ts:12](https://github.com/md2docx/md2docx/blob/main/packages/core/src/index.ts#L12)
+
+Converts an MDAST (Markdown Abstract Syntax Tree) into a DOCX document.
+
+## Parameters
+
+### astInput
+
+[`Root`](../interfaces/Root.mdx)
+
+Single `Root` MDAST tree (may contain `type: "section"` container nodes for multi-section layouts).
+
+### options?
+
+[`ToDocxOptions`](../interfaces/ToDocxOptions.mdx) = `{}`
+
+Conversion configuration (`plugins`, `docxProps`, `sectionProps`, `autoLayout`, `outputType`).
+
+## Returns
+
+`Promise`\<`string` \| readonly `number`[] \| `ArrayBuffer` \| `Uint8Array`\<`ArrayBufferLike`\> \| `Blob` \| `Buffer`\<`ArrayBufferLike`\>\>
+
+A DOCX document in the specified format.

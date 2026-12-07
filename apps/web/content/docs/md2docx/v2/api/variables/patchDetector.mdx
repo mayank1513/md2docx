@@ -1,0 +1,50 @@
+[**@m2d/md2docx**](../index.mdx)
+
+***
+
+[@m2d/md2docx](../index.mdx) / patchDetector
+
+# Variable: patchDetector
+
+> `const` **patchDetector**: (`{ data, placeholderDelimiters, trimPlaceholders, }`) => `Promise`\<readonly `string`[]\>
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:11799
+
+Detects all placeholders present in a document template.
+
+Scans through all XML content in a .docx file to find placeholder text
+enclosed in delimiters (default: \{\{placeholder\}\}, or `placeholderDelimiters`), and placeholders in the
+alt text of drawings, such as a chart for `docx/charts`' `ChartDataPatch`.
+This is useful for discovering what patches a template expects before
+performing replacement.
+
+## Parameters
+
+### \{ data, placeholderDelimiters, trimPlaceholders, \}
+
+`PatchDetectorOptions`
+
+## Returns
+
+`Promise`\<readonly `string`[]\>
+
+Array of placeholder keys found in the document
+
+## Example
+
+```typescript
+const placeholders = await patchDetector({ data: templateBuffer });
+// Returns: ["name", "date", "address"] if template contains {{name}}, {{date}}, {{address}}
+
+// With the delimiters given to patchDocument, such as for <<name>>
+const keys = await patchDetector({ data: templateBuffer, placeholderDelimiters: { start: "<<", end: ">>" } });
+
+// Use detected placeholders to create patches
+const patches = {};
+placeholders.forEach(key => {
+  patches[key] = {
+    type: PatchType.PARAGRAPH,
+    children: [new TextRun(getUserData(key))],
+  };
+});
+```

@@ -1,0 +1,30 @@
+[**@m2d/md2docx**](../index.mdx)
+
+***
+
+[@m2d/md2docx](../index.mdx) / patchDocx
+
+# Function: patchDocx()
+
+> **patchDocx**\<`T`\>(`__namedParameters`): `Promise`\<`OutputByType`\[`T`\]\>
+
+Defined in: [packages/md2docx/src/patch.ts:77](https://github.com/md2docx/md2docx/blob/main/packages/md2docx/src/patch.ts#L77)
+
+Patches an existing `.docx` template using Markdown strings, MDAST trees, or native `docx` patches.
+Automatically wires default `@m2d/*` browser plugins and optional frontmatter placeholder mapping.
+
+## Type Parameters
+
+### T
+
+`T` *extends* keyof `OutputByType` = `"blob"`
+
+## Parameters
+
+### \_\_namedParameters
+
+[`Md2DocxPatchOptions`](../interfaces/Md2DocxPatchOptions.mdx)\<`T`\>
+
+## Returns
+
+`Promise`\<`OutputByType`\[`T`\]\>

@@ -1,0 +1,69 @@
+---
+title: Section & Layout Syntax
+description: Split Markdown documents into DOCX sections with custom orientation, page size, margins, and headers/footers.
+---
+
+# Section & Layout Syntax
+
+`@m2d/remark-section` (also exported as `remarkLayout`) splits a single Markdown AST into `type: "section"` container nodes whenever a `~~~section` or `~~~layout` fenced block appears.
+
+---
+
+## Supported Formats
+
+### 1. Simple YAML (Default)
+> **Important:** The built-in YAML parser only supports **simple YAML** (flat `key: value` pairs, strings, numbers, booleans, inline `[a, b]` arrays). Multi-line YAML objects or anchors are not supported unless you provide a custom `parser`.
+
+```markdown
+~~~layout
+orientation: landscape
+pageSize: A4
+header: "Confidential — Appendix"
+footer: false
+~~~
+```
+
+### 2. JSON (For Nested Options & LLMs)
+If the fence body starts with `{`, it is parsed with `JSON.parse`:
+
+```markdown
+~~~section
+{
+  "orientation": "landscape",
+  "margin": { "top": 720, "right": 720, "bottom": 720, "left": 720 },
+  "type": "nextPage"
+}
+~~~
+```
+
+### 3. Custom YAML Parser & Diagnostics
+Pass a `parser` option (e.g. `yaml` package — must return a plain object) if you need full YAML 1.2 support, and an optional `onError` callback to inspect invalid JSON/YAML or unknown `pageSize` presets (by default, invalid configs fall back cleanly to `{}` / `"A4"`):
+
+```typescript
+import YAML from "yaml";
+import { remarkSection } from "@m2d/remark-section";
+
+processor.use(remarkSection, {
+  parser: (raw) => YAML.parse(raw),
+  onError: (err, raw) => console.warn("[remark-section]", err.message, raw),
+});
+```
+
+---
+
+## Supported Section Properties
+
+| Key | Type | Description |
+| :--- | :--- | :--- |
+| `orientation` | `"portrait" \| "landscape"` | Sets `PageOrientation` and normalizes `pageSize` dimensions for `docx`. |
+| `pageSize` | `"A4" \| "LETTER" \| "LEGAL" \| "A3"` | Base page dimensions in twips (default `"A4"`). |
+| `width` / `height` | `number` | Explicit positive page dimensions in twips (partial dimensions inherit the corresponding `pageSize` preset dimension). |
+| `margin` / `margins` | `IPageMarginAttributes` | Page margins (`top`, `right`, `bottom`, `left`, `header`, `footer`, `gutter`) — use JSON or custom `parser` for nested objects. |
+| `type` | `"nextPage" \| "continuous" \| "evenPage" \| "oddPage" \| "nextColumn"` | OpenXML section break behavior. |
+| `header` / `footer` | `string \| false` | Markdown string compiled to `headerAst` / `footerAst`. Word inherits the previous section's header/footer when omitted; pass `false` to explicitly suppress it. |
+| `useTitle` | `boolean` | Overrides `ISectionProps.useTitle` for this section. |
+| `trimInnerSpaces` | `boolean` | Overrides `ISectionProps.trimInnerSpaces` for this section. |
+
+> **Note on Suppressing Headers & Footers:** Because Word (`.docx`) sections inherit headers and footers from the preceding section by default, omitting `header` or `footer` keeps the previous section's header/footer. To turn off a header or footer on a specific section, you **must** explicitly set `header: false` or `footer: false`.
+>
+> **Empty & Consecutive Sections:** Consecutive `~~~section` / `~~~layout` fences preserve empty `SectionNode`s so explicit DOCX section breaks and header/footer boundaries are never silently dropped.

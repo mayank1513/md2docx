@@ -1,0 +1,42 @@
+[**@m2d/remark-docx**](../index.mdx)
+
+***
+
+[@m2d/remark-docx](../index.mdx) / remarkDocx
+
+# Variable: remarkDocx
+
+> `const` **remarkDocx**: `Plugin`\<\[`outputType?`: `OutputType`, `docxProps?`: `IDocxProps`, `sectionProps?`: [`RemarkSectionProps`](../interfaces/RemarkSectionProps.mdx), `pluginProps?`: [`Mdast2DocxPluginProps`](../interfaces/Mdast2DocxPluginProps.mdx)\], `Root`\>
+
+Defined in: [packages/remark-docx/src/index.ts:86](https://github.com/md2docx/md2docx/blob/main/packages/remark-docx/src/index.ts#L86)
+
+A unified compiler plugin to convert MDAST to DOCX output using `mdast2docx`.
+
+## Param
+
+**outputType**
+
+The output type for DOCX generation (e.g. "blob", "buffer", "base64").
+                    Defaults to `"blob"`.
+
+## Param
+
+**docxProps**
+
+Global DOCX document properties passed to `toDocx`. Optional.
+
+## Param
+
+**sectionProps**
+
+Section-level props including plugin overrides. Optional.
+
+## Param
+
+**pluginProps**
+
+Configurations for default plugins, or pass `false` to disable any default plugin.
+
+## Returns
+
+A unified plugin that injects a DOCX compiler.

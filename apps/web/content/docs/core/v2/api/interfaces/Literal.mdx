@@ -1,0 +1,82 @@
+[**@m2d/core**](../index.mdx)
+
+***
+
+[@m2d/core](../index.mdx) / Literal
+
+# Interface: Literal
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:468
+
+Abstract mdast node that contains the smallest possible value.
+
+This interface is supposed to be extended if you make custom mdast nodes.
+
+For a union of all registered mdast literals, see [Literals](../type-aliases/Literals.mdx).
+
+## Extends
+
+- [`Node`](Node.mdx)
+
+## Extended by
+
+- [`Code`](Code.mdx)
+- [`Html`](Html.mdx)
+- [`InlineCode`](InlineCode.mdx)
+- [`Text`](Text.mdx)
+- [`Yaml`](Yaml.mdx)
+
+## Properties
+
+### data?
+
+> `optional` **data?**: [`Data`](Data.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:492
+
+Info from the ecosystem.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`data`](Node.mdx#data)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`position`](Node.mdx#position)
+
+***
+
+### type
+
+> **type**: `string`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:90
+
+Node type.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`type`](Node.mdx#type)
+
+***
+
+### value
+
+> **value**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:472
+
+Plain-text value.

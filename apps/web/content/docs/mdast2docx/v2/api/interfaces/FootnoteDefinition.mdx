@@ -1,0 +1,119 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / FootnoteDefinition
+
+# Interface: FootnoteDefinition
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:650
+
+Markdown GFM footnote definition.
+
+## Extends
+
+- [`Parent`](Parent.mdx)
+- [`Association`](Association.mdx)
+
+## Properties
+
+### children
+
+> **children**: ([`BlockContent`](../type-aliases/BlockContent.mdx) \| [`DefinitionContent`](../type-aliases/DefinitionContent.mdx))[]
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:658
+
+Children of GFM footnote definition.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`children`](Parent.mdx#children)
+
+***
+
+### data?
+
+> `optional` **data?**: [`FootnoteDefinitionData`](FootnoteDefinitionData.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:662
+
+Data associated with the mdast GFM footnote definition.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`data`](Parent.mdx#data)
+
+***
+
+### identifier
+
+> **identifier**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:71
+
+Relation of association.
+
+`identifier` is a source value: character escapes and character
+references are not parsed.
+
+It can match another node.
+
+Its value must be normalized.
+To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a space,
+trim the optional initial and/or final space, and perform Unicode-aware
+case-folding.
+
+#### Inherited from
+
+[`Association`](Association.mdx).[`identifier`](Association.mdx#identifier)
+
+***
+
+### label?
+
+> `optional` **label?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:82
+
+Relation of association, in parsed form.
+
+`label` is a `string` value: it works just like `title` on [Link](Link.mdx)
+or a `lang` on [Code](Code.mdx): character escapes and character references
+are parsed.
+
+It can match another node.
+
+#### Inherited from
+
+[`Association`](Association.mdx).[`label`](Association.mdx#label)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Parent`](Parent.mdx).[`position`](Parent.mdx#position)
+
+***
+
+### type
+
+> **type**: `"footnoteDefinition"`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:654
+
+Node type of mdast GFM footnote definition.
+
+#### Overrides
+
+[`Parent`](Parent.mdx).[`type`](Parent.mdx#type)

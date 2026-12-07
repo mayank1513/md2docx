@@ -1,0 +1,226 @@
+[**@m2d/table**](../index.mdx)
+
+***
+
+[@m2d/table](../index.mdx) / ICellProps
+
+# Interface: ICellProps
+
+Defined in: [packages/table/src/index.ts:68](https://github.com/md2docx/md2docx/blob/main/packages/table/src/index.ts#L68)
+
+## Extends
+
+- [`CellProps`](../type-aliases/CellProps.mdx)
+
+## Properties
+
+### borders?
+
+> `readonly` `optional` **borders?**: `ITableCellBorders`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8183
+
+Border settings for the cell edges
+
+#### Inherited from
+
+`CellProps.borders`
+
+***
+
+### cellMerge?
+
+> `readonly` `optional` **cellMerge?**: `ICellMergeAttributes`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8186
+
+#### Inherited from
+
+`CellProps.cellMerge`
+
+***
+
+### columnSpan?
+
+> `readonly` `optional` **columnSpan?**: `number`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8179
+
+Number of columns this cell spans (horizontal merge)
+
+#### Inherited from
+
+`CellProps.columnSpan`
+
+***
+
+### data?
+
+> `optional` **data?**: `Omit`\<`Mutable`\<`IParagraphOptions`\>, `"children"`\> & `object` & `Mutable`\<`Omit`\<`IRunOptions`, `"children"`\>\> & `object`
+
+Defined in: [packages/table/src/index.ts:75](https://github.com/md2docx/md2docx/blob/main/packages/table/src/index.ts#L75)
+
+Content and styling options for the cell.
+
+Combines mutable paragraph and run options,
+and optionally supports alignment.
+
+#### Type Declaration
+
+##### checked?
+
+> `optional` **checked?**: `boolean` \| `null`
+
+##### pre?
+
+> `optional` **pre?**: `boolean`
+
+##### pre?
+
+> `optional` **pre?**: `boolean`
+
+***
+
+### deletion?
+
+> `readonly` `optional` **deletion?**: `IChangedAttributesProperties`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8185
+
+#### Inherited from
+
+`CellProps.deletion`
+
+***
+
+### includeIfEmpty?
+
+> `readonly` `optional` **includeIfEmpty?**: `boolean`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8162
+
+#### Inherited from
+
+`CellProps.includeIfEmpty`
+
+***
+
+### insertion?
+
+> `readonly` `optional` **insertion?**: `IChangedAttributesProperties`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8184
+
+#### Inherited from
+
+`CellProps.insertion`
+
+***
+
+### margins?
+
+> `readonly` `optional` **margins?**: `ITableCellMarginOptions`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8169
+
+Cell margins (padding) for the cell content
+
+#### Inherited from
+
+`CellProps.margins`
+
+***
+
+### revision?
+
+> `readonly` `optional` **revision?**: `ITableCellPropertiesChangeOptions`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8161
+
+#### Inherited from
+
+`CellProps.revision`
+
+***
+
+### rowSpan?
+
+> `readonly` `optional` **rowSpan?**: `number`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8181
+
+Number of rows this cell spans (vertical merge)
+
+#### Inherited from
+
+`CellProps.rowSpan`
+
+***
+
+### shading?
+
+> `readonly` `optional` **shading?**: `IShadingAttributesProperties`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8167
+
+Shading (background color/pattern) for the cell
+
+#### Inherited from
+
+`CellProps.shading`
+
+***
+
+### textDirection?
+
+> `readonly` `optional` **textDirection?**: `"btLr"` \| `"lrTb"` \| `"tbRl"`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8173
+
+Text direction/flow within the cell
+
+#### Inherited from
+
+`CellProps.textDirection`
+
+***
+
+### verticalAlign?
+
+> `readonly` `optional` **verticalAlign?**: `TableVerticalAlign`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8171
+
+Vertical alignment of content within the cell
+
+#### Inherited from
+
+`CellProps.verticalAlign`
+
+***
+
+### verticalMerge?
+
+> `readonly` `optional` **verticalMerge?**: `"continue"` \| `"restart"`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8175
+
+Vertical merge setting for the cell
+
+#### Inherited from
+
+`CellProps.verticalMerge`
+
+***
+
+### width?
+
+> `readonly` `optional` **width?**: `ITableWidthProperties`
+
+Defined in: node\_modules/.pnpm/docx@9.16.2/node\_modules/docx/dist/index.d.ts:8177
+
+Width specification for the cell
+
+#### Inherited from
+
+`CellProps.width`

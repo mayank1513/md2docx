@@ -1,0 +1,28 @@
+[**@m2d/math**](../index.mdx)
+
+***
+
+[@m2d/math](../index.mdx) / mathPlugin
+
+# Variable: mathPlugin
+
+> `const` **mathPlugin**: (`options?`) => `IPlugin`\<\{ `type`: `""` \| `"math"` \| `"inlineMath"`; `value?`: `string`; \}\>
+
+Defined in: [math.ts:828](https://github.com/md2docx/md2docx/blob/main/packages/math/src/math.ts#L828)
+
+Creates the md2docx math plugin for compiling LaTeX math expressions (MDAST `math` and `inlineMath`)
+to native Microsoft Word OpenXML Math elements (`m:oMath`).
+
+## Parameters
+
+### options?
+
+[`IMathPluginOptions`](../interfaces/IMathPluginOptions.mdx)
+
+Configuration options for error modes and inline length constraints.
+
+## Returns
+
+`IPlugin`\<\{ `type`: `""` \| `"math"` \| `"inlineMath"`; `value?`: `string`; \}\>
+
+Configured md2docx plugin object with inline and block handlers.

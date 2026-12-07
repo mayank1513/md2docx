@@ -1,0 +1,124 @@
+---
+title: Migrating to v2
+description: Complete upgrade guide from md2docx v1 to v2 across @m2d/core, plugins, wrappers, and peerDependencies.
+---
+
+# Migrating to `md2docx` v2
+
+`v2` modernizes the entire `md2docx` ecosystem with a single config object API (`ToDocxOptions`), native `SectionNode` multi-section ASTs, decoupled `docx` plugin signatures, standalone caching (`@m2d/cache`), and `peerDependencies` for heavy/native engines.
+
+---
+
+## 1. `toDocx` & `toSections` Signature (`ToDocxOptions`)
+
+`toDocx` and `toSections` now take a single `options` object instead of 4 positional arguments, and `IDocxProps` is strictly pure `docx.Document` options (`title`, `creator`, `styles`, etc.):
+
+```typescript
+// v1
+const blob = await toDocx(
+  mdast,
+  { title: "Report", plugins: [tablePlugin()] },
+  { useTitle: false },
+  "blob",
+);
+
+// v2
+const blob = await toDocx(mdast, {
+  plugins: [tablePlugin()],
+  docxProps: { title: "Report" },
+  sectionProps: { useTitle: false },
+  autoLayout: { enabled: true, autoRotate: true },
+  outputType: "blob",
+});
+```
+
+For `toSections` (from `@m2d/core/section`):
+
+```typescript
+// v1
+const res = await toSections(mdast, { title: "Doc", plugins: [] }, { useTitle: false }, footnotes);
+
+// v2
+const res = await toSections(
+  mdast,
+  {
+    plugins: [],
+    docxProps: { title: "Doc" },
+    sectionProps: { useTitle: false },
+  },
+  footnotes,
+);
+```
+
+---
+
+## 2. Multi-Section Inputs (`SectionNode` + `mergeSections`)
+
+Passing `{ ast: Root, props?: ISectionProps }[]` directly to `toDocx` has been removed. Wrap section arrays with `mergeSections` from `@m2d/core/utils` (or author `~~~section` / `~~~layout` fences with `@m2d/remark-section`):
+
+```typescript
+import { toDocx } from "@m2d/core";
+import { mergeSections } from "@m2d/core/utils";
+
+const unifiedAst = mergeSections([
+  { ast: section1, props: { ... } },
+  { ast: section2, props: { ... } },
+]);
+
+const blob = await toDocx(unifiedAst, { plugins: [...] });
+```
+
+---
+
+## 3. `@m2d/core/cache` Removed → Use `@m2d/cache`
+
+The deprecated `@m2d/core/cache` subpath has been removed and `@m2d/core/utils/index.ts` has been flattened to `@m2d/core/utils`:
+
+```typescript
+// v1
+import { createPersistentCache } from "@m2d/core/cache";
+
+// v2
+import { createPersistentCache } from "@m2d/cache";
+```
+
+---
+
+## 4. Plugin Authoring (`IPlugin`) Breaking Changes
+
+1. **`docx` parameter removed from `block` and `inline`:** Import `docx` primitives directly (`docx@^9.15.3` supports cross-copy component serialization).
+2. **`IPlugin.root` removed:** Use `preprocess(tree, definitions, docxProps, autoLayout)` instead.
+3. **`autoLayout` passed as 4th `preprocess` argument:** Plugins should not read `plugins` or `autoLayout` from `docxProps`.
+
+```typescript
+const myPlugin: IPlugin = {
+  preprocess: (tree, definitions, docxProps, autoLayout) => { ... },
+  block: (node, paraProps, blockChildrenProcessor, inlineChildrenProcessor) => [ ... ],
+  inline: (node, runProps, definitions, footnoteDefinitions, inlineChildrenProcessor) => [ ... ],
+};
+```
+
+---
+
+## 5. Wrapper Packages (`@m2d/patch`, `@m2d/remark-docx*`, `@m2d/cli`)
+
+`plugins` and `autoLayout` moved out of `docxProps`:
+
+- **`@m2d/patch`:** Pass `plugins` and `autoLayout` at the top level of `patchDocx({ data, patches, plugins, autoLayout, docxProps })`.
+- **`@m2d/remark-docx` / `@m2d/remark-docx-node` / `@m2d/md2docx`:** Pass custom `plugins` and `autoLayout` inside `pluginProps` (`{ plugins: [...], autoLayout: { ... } }`).
+
+---
+
+## 6. Heavy & Native Engines Moved to `peerDependencies`
+
+To let host apps upgrade heavy/native dependencies independently of the `md2docx` release cycle and avoid duplicate bundles or native ABI conflicts:
+
+| Package | New `peerDependency` | Install Command |
+| :--- | :--- | :--- |
+| `@m2d/code-shiki` | `shiki` (`^4.6.0`) | `pnpm add @m2d/code-shiki shiki` |
+| `@m2d/mermaid` | `mermaid` (`^12.4.1`) | `pnpm add @m2d/mermaid mermaid` |
+| `@m2d/image-node` | `sharp` (`^0.35.6`) | `pnpm add @m2d/image-node sharp` |
+
+Also, `docx` minimum `peerDependency` across plugins is `^9.15.3`, and redundant `docx` was removed from `peerDependencies` in `@m2d/remark-docx-node`.
+
+> **Umbrella Packages:** Because `@m2d/mermaid` and `@m2d/image-node` declare `mermaid` and `sharp` as `peerDependencies`, umbrella packages (`mdast2docx`, `@m2d/remark-docx`, `@m2d/remark-docx-node`, `@m2d/md2docx`, `@m2d/cli`) bubble those peer requirements to host apps when Mermaid or Node image rendering is used.

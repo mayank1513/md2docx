@@ -1,0 +1,41 @@
+---
+title: Template Patching
+description: Patch existing .docx templates with Markdown strings, frontmatter metadata, and @m2d/* plugins.
+---
+
+# Template Patching (`patchDocx`)
+
+`@m2d/md2docx` exports `patchDocx` (and `patch` alias) for injecting Markdown content into pre-designed `.docx` templates containing `{{placeholders}}`.
+
+---
+
+## Quick Example
+
+```typescript
+import { detectPlaceholders, patchDocx } from "@m2d/md2docx";
+
+// 1. Optional: inspect placeholders in your template
+const keys = await detectPlaceholders({ data: templateBytes });
+
+// 2. Patch with Markdown strings, MDAST trees, or native docx patches
+const patchedBlob = await patchDocx({
+  data: templateBytes, // Blob | ArrayBuffer | Uint8Array | Buffer
+  outputType: "blob",
+  patches: {
+    // Single-paragraph Markdown -> PatchType.PARAGRAPH (preserves surrounding styles)
+    company_name: "**Acme Corp** :rocket:",
+    // Multi-block Markdown -> PatchType.DOCUMENT (headings, tables, lists, diagrams)
+    report_body: "# Executive Summary\n\n| Metric | Value |\n|---|---|\n| Uptime | 99.98% |",
+  },
+  // Optional: auto-fills unmapped scalar placeholders from YAML/TOML frontmatter
+  frontmatter: markdownWithFrontmatter,
+});
+```
+
+---
+
+## Smart Inference & Overrides
+
+- **Single paragraph / empty string**: Inferred as `"paragraph"` (`PatchType.PARAGRAPH`), preserving surrounding text and template styles.
+- **Headings, tables, lists, code blocks, or multiple blocks**: Inferred as `"document"` (`PatchType.DOCUMENT`).
+- **Explicit override**: Pass `{ markdown: "...", type: "document" | "paragraph", sectionProps }` to force a specific patch mode.

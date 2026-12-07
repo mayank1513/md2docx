@@ -1,0 +1,95 @@
+[**@m2d/mermaid-node**](../index.mdx)
+
+***
+
+[@m2d/mermaid-node](../index.mdx) / IMermaidNodePluginOptions
+
+# Interface: IMermaidNodePluginOptions
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:24](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L24)
+
+## Properties
+
+### cache?
+
+> `optional` **cache?**: `Record`\<`string`, `Promise`\<`unknown`\>\>
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:50](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L50)
+
+In-memory cache object, useful for cache sharing across plugins.
+
+***
+
+### cacheConfig?
+
+> `optional` **cacheConfig?**: `CacheConfigType`\<[`RenderResultLike`](RenderResultLike.mdx) \| `undefined`\>
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:53](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L53)
+
+Configure caching
+
+***
+
+### fixMermaid?
+
+> `optional` **fixMermaid?**: (`mermaidCode`, `error`) => `string`
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:45](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L45)
+
+Optional fixer function to repair invalid Mermaid code before retrying render.
+
+#### Parameters
+
+##### mermaidCode
+
+`string`
+
+##### error
+
+`Error`
+
+#### Returns
+
+`string`
+
+***
+
+### renderOptions?
+
+> `optional` **renderOptions?**: [`RenderOptions`](RenderOptions.mdx)
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:40](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L40)
+
+Additional render options passed to beautiful-mermaid (e.g. font, padding, nodeSpacing, layerSpacing, componentSpacing).
+
+***
+
+### theme?
+
+> `optional` **theme?**: [`MermaidTheme`](../type-aliases/MermaidTheme.mdx)
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:29](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L29)
+
+Built-in theme name (e.g. 'zinc-light', 'zinc-dark', 'github-light', 'github-dark', 'dracula') or custom theme object.
+
+#### Default
+
+```ts
+'zinc-light'
+```
+
+***
+
+### transparent?
+
+> `optional` **transparent?**: `boolean`
+
+Defined in: [packages/mermaid-node/src/mermaid-node.ts:35](https://github.com/md2docx/md2docx/blob/main/packages/mermaid-node/src/mermaid-node.ts#L35)
+
+Whether to render with a transparent background.
+
+#### Default
+
+```ts
+true
+```

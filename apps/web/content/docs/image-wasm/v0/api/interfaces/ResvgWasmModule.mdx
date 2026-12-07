@@ -1,0 +1,100 @@
+[**@m2d/image-wasm**](../index.mdx)
+
+***
+
+[@m2d/image-wasm](../index.mdx) / ResvgWasmModule
+
+# Interface: ResvgWasmModule
+
+Defined in: node\_modules/.pnpm/@svg-fns+resvg-wasm@0.1.0\_@resvg+resvg-wasm@2.6.2/node\_modules/@svg-fns/resvg-wasm/dist/index.d.mts:5
+
+Minimal structural interface for `@resvg/resvg-wasm` so custom or mocked
+WASM instances can be injected without hard-bundling the `.wasm` binary.
+
+## Properties
+
+### initWasm
+
+> **initWasm**: (`moduleOrUrl?`) => `Promise`\<`void`\>
+
+Defined in: node\_modules/.pnpm/@svg-fns+resvg-wasm@0.1.0\_@resvg+resvg-wasm@2.6.2/node\_modules/@svg-fns/resvg-wasm/dist/index.d.mts:6
+
+#### Parameters
+
+##### moduleOrUrl?
+
+`unknown`
+
+#### Returns
+
+`Promise`\<`void`\>
+
+***
+
+### Resvg
+
+> **Resvg**: new (`svg`, `options?`) => `object`
+
+Defined in: node\_modules/.pnpm/@svg-fns+resvg-wasm@0.1.0\_@resvg+resvg-wasm@2.6.2/node\_modules/@svg-fns/resvg-wasm/dist/index.d.mts:7
+
+#### Parameters
+
+##### svg
+
+`string`
+
+##### options?
+
+`Record`\<`string`, `unknown`\>
+
+#### Returns
+
+`object`
+
+##### free?
+
+> `optional` **free?**: () => `void`
+
+###### Returns
+
+`void`
+
+##### height?
+
+> `optional` **height?**: `number`
+
+##### render
+
+> **render**: () => `object`
+
+###### Returns
+
+`object`
+
+###### asPng
+
+> **asPng**: () => `Uint8Array`
+
+###### Returns
+
+`Uint8Array`
+
+###### free?
+
+> `optional` **free?**: () => `void`
+
+###### Returns
+
+`void`
+
+###### height?
+
+> `optional` **height?**: `number`
+
+###### width?
+
+> `optional` **width?**: `number`
+
+##### width?
+
+> `optional` **width?**: `number`

@@ -1,0 +1,138 @@
+[**@m2d/cli**](../index.mdx)
+
+***
+
+[@m2d/cli](../index.mdx) / IPlugin
+
+# Interface: IPlugin\<T\>
+
+Defined in: [packages/core/src/utils.ts:248](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L248)
+
+Interface for extending MDAST to DOCX conversion using plugins.
+
+## Type Parameters
+
+### T
+
+`T` *extends* `Node` = `EmptyNode`
+
+## Properties
+
+### block?
+
+> `optional` **block?**: (`node`, `paraProps`, `blockChildrenProcessor`, `inlineChildrenProcessor`) => (`Paragraph` \| `Table`)[]
+
+Defined in: [packages/core/src/utils.ts:252](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L252)
+
+Processes block-level MDAST nodes and converts them to DOCX elements.
+
+#### Parameters
+
+##### node
+
+`ExtendedRootContent`\<`T`\>
+
+##### paraProps
+
+`MutableParaOptions`
+
+##### blockChildrenProcessor
+
+`BlockNodeChildrenProcessor`
+
+##### inlineChildrenProcessor
+
+`InlineChildrenProcessor`
+
+#### Returns
+
+(`Paragraph` \| `Table`)[]
+
+***
+
+### inline?
+
+> `optional` **inline?**: (`node`, `runProps`, `definitions`, `footnoteDefinitions`, `inlineChildrenProcessor`) => `InlineDocxNodes`[]
+
+Defined in: [packages/core/src/utils.ts:262](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L262)
+
+Processes inline-level MDAST nodes and converts them to DOCX runs.
+
+#### Parameters
+
+##### node
+
+`ExtendedRootContent`\<`T`\>
+
+##### runProps
+
+`MutableRunOptions`
+
+##### definitions
+
+`Definitions`
+
+##### footnoteDefinitions
+
+`FootnoteDefinitions`
+
+##### inlineChildrenProcessor
+
+`InlineChildrenProcessor`
+
+#### Returns
+
+`InlineDocxNodes`[]
+
+***
+
+### postprocess?
+
+> `optional` **postprocess?**: (`sections`) => `void` \| `Promise`\<`void`\>
+
+Defined in: [packages/core/src/utils.ts:284](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L284)
+
+Post-processes the final DOCX document after conversion.
+Plugins can use this for cleanup or applying final transformations.
+
+#### Parameters
+
+##### sections
+
+`DocxSection`[]
+
+#### Returns
+
+`void` \| `Promise`\<`void`\>
+
+***
+
+### preprocess?
+
+> `optional` **preprocess?**: (`tree`, `definitions`, `docxProps?`, `autoLayout?`) => `void` \| `Promise`\<`void`\>
+
+Defined in: [packages/core/src/utils.ts:273](https://github.com/md2docx/md2docx/blob/main/packages/core/src/utils.ts#L273)
+
+Preprocesses the MDAST tree before the DOCX conversion begins.
+
+#### Parameters
+
+##### tree
+
+`Root`
+
+##### definitions
+
+`Definitions`
+
+##### docxProps?
+
+[`IDocxProps`](../type-aliases/IDocxProps.mdx)
+
+##### autoLayout?
+
+`AutoLayoutOptions`\<`RootContent`\>
+
+#### Returns
+
+`void` \| `Promise`\<`void`\>

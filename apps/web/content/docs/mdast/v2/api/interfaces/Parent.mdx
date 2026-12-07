@@ -1,0 +1,94 @@
+[**@m2d/mdast**](../index.mdx)
+
+***
+
+[@m2d/mdast](../index.mdx) / Parent
+
+# Interface: Parent
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:502
+
+Abstract mdast node that contains other mdast nodes (*children*).
+
+This interface is supposed to be extended if you make custom mdast nodes.
+
+For a union of all registered mdast parents, see [Parents](../type-aliases/Parents.mdx).
+
+## Extends
+
+- [`Node`](Node.mdx)
+
+## Extended by
+
+- [`Fragment`](Fragment.mdx)
+- [`SectionNode`](SectionNode.mdx)
+- [`Blockquote`](Blockquote.mdx)
+- [`Delete`](Delete.mdx)
+- [`Emphasis`](Emphasis.mdx)
+- [`FootnoteDefinition`](FootnoteDefinition.mdx)
+- [`Heading`](Heading.mdx)
+- [`Link`](Link.mdx)
+- [`LinkReference`](LinkReference.mdx)
+- [`List`](List.mdx)
+- [`ListItem`](ListItem.mdx)
+- [`Paragraph`](Paragraph.mdx)
+- [`Root`](Root.mdx)
+- [`Strong`](Strong.mdx)
+- [`Table`](Table.mdx)
+- [`TableRow`](TableRow.mdx)
+- [`TableCell`](TableCell.mdx)
+
+## Properties
+
+### children
+
+> **children**: [`RootContent`](../type-aliases/RootContent.mdx)[]
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:506
+
+List of children.
+
+***
+
+### data?
+
+> `optional` **data?**: [`Data`](Data.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:492
+
+Info from the ecosystem.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`data`](Node.mdx#data)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`position`](Node.mdx#position)
+
+***
+
+### type
+
+> **type**: `string`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:90
+
+Node type.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`type`](Node.mdx#type)

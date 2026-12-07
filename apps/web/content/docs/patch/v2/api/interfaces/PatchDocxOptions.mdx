@@ -1,0 +1,177 @@
+[**@m2d/patch**](../index.mdx)
+
+***
+
+[@m2d/patch](../index.mdx) / PatchDocxOptions
+
+# Interface: PatchDocxOptions\<T\>
+
+Defined in: [packages/patch/src/patch.ts:74](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L74)
+
+Options for [patchDocx](../functions/patchDocx.mdx).
+
+## Type Parameters
+
+### T
+
+`T` *extends* `PatchDocumentOutputType` = `"blob"`
+
+## Properties
+
+### autoLayout?
+
+> `readonly` `optional` **autoLayout?**: `AutoLayoutOptions`\<`RootContent`\>
+
+Defined in: [packages/patch/src/patch.ts:88](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L88)
+
+Adaptive layout / auto-scaling configuration shared across plugins.
+
+***
+
+### data
+
+> `readonly` **data**: `InputDataType`
+
+Defined in: [packages/patch/src/patch.ts:76](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L76)
+
+Input `.docx` template bytes or Blob.
+
+***
+
+### docxProps?
+
+> `readonly` `optional` **docxProps?**: `IDocxProps`
+
+Defined in: [packages/patch/src/patch.ts:84](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L84)
+
+Global DOCX properties (styles, numbering, metadata) merged with plugin `preprocess` hooks.
+
+***
+
+### endnotes?
+
+> `readonly` `optional` **endnotes?**: `Readonly`\<`Record`\<`string`, \{ `children`: readonly `Paragraph`[]; \}\>\>
+
+Defined in: [packages/patch/src/patch.ts:100](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L100)
+
+Additional endnotes passed directly to `patchDocument`.
+
+***
+
+### footnotes?
+
+> `readonly` `optional` **footnotes?**: `Readonly`\<`Record`\<`string`, \{ `children`: readonly `Paragraph`[]; \}\>\>
+
+Defined in: [packages/patch/src/patch.ts:98](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L98)
+
+Additional footnotes passed directly to `patchDocument`.
+
+***
+
+### keepOriginalStyles?
+
+> `readonly` `optional` **keepOriginalStyles?**: `boolean`
+
+Defined in: [packages/patch/src/patch.ts:90](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L90)
+
+Preserve original formatting of replaced placeholder text (default: `true`).
+
+***
+
+### numbering?
+
+> `readonly` `optional` **numbering?**: `INumberingOptions`
+
+Defined in: [packages/patch/src/patch.ts:102](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L102)
+
+Additional numbering configuration merged with plugin numbering.
+
+***
+
+### outputType?
+
+> `readonly` `optional` **outputType?**: `T`
+
+Defined in: [packages/patch/src/patch.ts:80](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L80)
+
+Desired output format (default: `"blob"`).
+
+***
+
+### pageNumbers?
+
+> `readonly` `optional` **pageNumbers?**: `TemplatePageNumberEstimator`
+
+Defined in: [packages/patch/src/patch.ts:104](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L104)
+
+Page number estimator options passed to `patchDocument`.
+
+***
+
+### patches
+
+> `readonly` **patches**: `Readonly`\<`Record`\<`string`, [`PatchEntry`](../type-aliases/PatchEntry.mdx)\>\>
+
+Defined in: [packages/patch/src/patch.ts:78](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L78)
+
+Map of placeholder keys (without delimiters) to MDAST or native `docx` patches.
+
+***
+
+### placeholderDelimiters?
+
+> `readonly` `optional` **placeholderDelimiters?**: `Readonly`\<\{ `end`: `string`; `start`: `string`; \}\>
+
+Defined in: [packages/patch/src/patch.ts:92](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L92)
+
+Custom placeholder delimiters (default: `{{` and `}}`).
+
+***
+
+### plugins?
+
+> `readonly` `optional` **plugins?**: `Optional`\<`IPlugin`\<`EmptyNode`\>\>[]
+
+Defined in: [packages/patch/src/patch.ts:86](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L86)
+
+Plugins to extend MDAST-to-DOCX patch compilation.
+
+***
+
+### properties?
+
+> `readonly` `optional` **properties?**: `PatchDocumentProperties`
+
+Defined in: [packages/patch/src/patch.ts:106](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L106)
+
+Document properties passed to `patchDocument`.
+
+***
+
+### recursive?
+
+> `readonly` `optional` **recursive?**: `boolean`
+
+Defined in: [packages/patch/src/patch.ts:94](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L94)
+
+Replace every occurrence of a placeholder in a paragraph (default: `true`).
+
+***
+
+### sectionProps?
+
+> `readonly` `optional` **sectionProps?**: `Optional`\<`IDefaultMdastToDocxSectionProps`\>
+
+Defined in: [packages/patch/src/patch.ts:82](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L82)
+
+Default section/plugin options applied when compiling MDAST patches.
+
+***
+
+### trimPlaceholders?
+
+> `readonly` `optional` **trimPlaceholders?**: `boolean`
+
+Defined in: [packages/patch/src/patch.ts:96](https://github.com/md2docx/md2docx/blob/main/packages/patch/src/patch.ts#L96)
+
+Trim whitespace inside placeholder delimiters such as `{{ name }}` (default: `false`).

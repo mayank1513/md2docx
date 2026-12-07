@@ -1,0 +1,73 @@
+[**@m2d/remark-section**](../index.mdx)
+
+***
+
+[@m2d/remark-section](../index.mdx) / RemarkSectionOptions
+
+# Interface: RemarkSectionOptions
+
+Defined in: [remark-section.ts:100](https://github.com/md2docx/md2docx/blob/main/packages/remark-section/src/remark-section.ts#L100)
+
+Configuration options accepted by the `remarkSection` / `remarkLayout` Unified plugin.
+
+## Properties
+
+### fenceLangs?
+
+> `readonly` `optional` **fenceLangs?**: readonly `string`[]
+
+Defined in: [remark-section.ts:110](https://github.com/md2docx/md2docx/blob/main/packages/remark-section/src/remark-section.ts#L110)
+
+Fence `lang` identifiers that trigger a section boundary.
+
+#### Default
+
+```ts
+["section", "layout"]
+```
+
+***
+
+### onError?
+
+> `readonly` `optional` **onError?**: (`error`, `raw`) => `void`
+
+Defined in: [remark-section.ts:115](https://github.com/md2docx/md2docx/blob/main/packages/remark-section/src/remark-section.ts#L115)
+
+Optional error/diagnostic handler invoked when a section block fails to parse
+or references an unknown `pageSize` preset. Defaults to silent fallback (`{}` / `"A4"`).
+
+#### Parameters
+
+##### error
+
+`Error`
+
+##### raw
+
+`string`
+
+#### Returns
+
+`void`
+
+***
+
+### parser?
+
+> `readonly` `optional` **parser?**: (`raw`) => `Record`\<`string`, `unknown`\>
+
+Defined in: [remark-section.ts:105](https://github.com/md2docx/md2docx/blob/main/packages/remark-section/src/remark-section.ts#L105)
+
+Custom parser function to override the built-in simple YAML + JSON parser
+(e.g. using `yaml` for full YAML 1.2 support). Must return a plain object.
+
+#### Parameters
+
+##### raw
+
+`string`
+
+#### Returns
+
+`Record`\<`string`, `unknown`\>

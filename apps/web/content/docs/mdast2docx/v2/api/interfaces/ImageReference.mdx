@@ -1,0 +1,135 @@
+[**mdast2docx**](../index.mdx)
+
+***
+
+[mdast2docx](../index.mdx) / ImageReference
+
+# Interface: ImageReference
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:767
+
+Markdown image reference.
+
+## Extends
+
+- [`Alternative`](Alternative.mdx)
+- [`Node`](Node.mdx)
+- [`Reference`](Reference.mdx)
+
+## Properties
+
+### alt?
+
+> `optional` **alt?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:45
+
+Equivalent content for environments that cannot represent the node as
+intended.
+
+#### Inherited from
+
+[`Alternative`](Alternative.mdx).[`alt`](Alternative.mdx#alt)
+
+***
+
+### data?
+
+> `optional` **data?**: [`ImageReferenceData`](ImageReferenceData.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:775
+
+Data associated with the mdast image reference.
+
+#### Overrides
+
+[`Node`](Node.mdx).[`data`](Node.mdx#data)
+
+***
+
+### identifier
+
+> **identifier**: `string`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:71
+
+Relation of association.
+
+`identifier` is a source value: character escapes and character
+references are not parsed.
+
+It can match another node.
+
+Its value must be normalized.
+To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a space,
+trim the optional initial and/or final space, and perform Unicode-aware
+case-folding.
+
+#### Inherited from
+
+[`Reference`](Reference.mdx).[`identifier`](Reference.mdx#identifier)
+
+***
+
+### label?
+
+> `optional` **label?**: `string` \| `null`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:82
+
+Relation of association, in parsed form.
+
+`label` is a `string` value: it works just like `title` on [Link](Link.mdx)
+or a `lang` on [Code](Code.mdx): character escapes and character references
+are parsed.
+
+It can match another node.
+
+#### Inherited from
+
+[`Reference`](Reference.mdx).[`label`](Reference.mdx#label)
+
+***
+
+### position?
+
+> `optional` **position?**: `Position`
+
+Defined in: node\_modules/.pnpm/@types+unist@3.0.3/node\_modules/@types/unist/index.d.ts:103
+
+Position of a node in a source document.
+
+Nodes that are generated (not in the original source document) must not
+have a position.
+
+#### Inherited from
+
+[`Node`](Node.mdx).[`position`](Node.mdx#position)
+
+***
+
+### referenceType
+
+> **referenceType**: [`ReferenceType`](../type-aliases/ReferenceType.mdx)
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:92
+
+Explicitness of the reference.
+
+#### Inherited from
+
+[`Reference`](Reference.mdx).[`referenceType`](Reference.mdx#referencetype)
+
+***
+
+### type
+
+> **type**: `"imageReference"`
+
+Defined in: node\_modules/.pnpm/@types+mdast@4.0.4/node\_modules/@types/mdast/index.d.ts:771
+
+Node type of mdast image reference.
+
+#### Overrides
+
+[`Node`](Node.mdx).[`type`](Node.mdx#type)
