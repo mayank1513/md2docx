@@ -224,4 +224,41 @@ describe("applyAutoLayout", () => {
     expect(tree.children[0]?.type).toBe("section");
     expect(scaled.length).toBeGreaterThanOrEqual(0);
   });
+
+  it("applies autoResize to A3, preserves headerAst/footerAst, and respects computeSectionProps", ({
+    expect,
+  }) => {
+    const tree: Root = {
+      type: "root",
+      children: [
+        {
+          type: "paragraph",
+          children: [{ type: "text", value: "ultra-wide" }],
+        },
+      ],
+    };
+
+    applyAutoLayout(
+      tree,
+      (node) =>
+        node.type === "paragraph"
+          ? { node, metrics: { widthTwips: 25000 } }
+          : undefined,
+      {
+        enabled: true,
+        autoScaleFont: false,
+        autoRotate: true,
+        autoResize: true,
+        headerAst: false,
+        footerAst: false,
+        computeSectionProps: ({ suggestedProps }) => suggestedProps,
+      },
+    );
+
+    expect(tree.children[0]?.type).toBe("section");
+    const secData = (tree.children[0] as any).data;
+    expect(secData?.headerAst).toBe(false);
+    expect(secData?.footerAst).toBe(false);
+    expect(secData?.properties?.page?.size?.width).toBeGreaterThan(15000);
+  });
 });

@@ -228,6 +228,7 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
       _docxProps?: IDocxProps,
       autoLayout?: AutoLayoutOptions,
     ) => {
+      /** Recursively clears cached auto-layout font scale entries for table nodes in the subtree. */
       const clearScales = (node: Root | RootContent) => {
         if (node.type === "table") autoFontScales.delete(node);
         if ("children" in node && Array.isArray(node.children)) {
@@ -327,6 +328,7 @@ export const tablePlugin: (options?: ITablePluginProps) => IPlugin = (
         rawScale < 1
           ? rawScale
           : 1;
+      /** Scales paragraph/run `size` by `autoFontScale`, clamped to `MIN_FONT_SIZE_HALF_PTS`. */
       const scaleFontSize = <T extends MutableParaOptions & MutableRunOptions>(
         opts: T,
       ): T => {

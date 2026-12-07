@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/suspicious/noExplicitAny: required for testing */
 import fs from "node:fs";
 import path from "node:path";
 import { toDocx } from "@m2d/core";
@@ -109,4 +110,45 @@ gantt
     const docxBlob = await toDocx(ast, { plugins: [mermaidPlugin()] });
     expect(docxBlob).toBeDefined();
   }, 30000);
+
+  it("parses JSON and key=value width/height metadata and mindmap prefix", async ({
+    expect,
+  }) => {
+    const md = [
+      '```mermaid {"width": 700, "height": "4in"}',
+      "flowchart LR",
+      "  A --> B",
+      "```",
+      "",
+      "```mermaid width=5in h=250px",
+      "flowchart TD",
+      "  X --> Y",
+      "```",
+      "",
+      "```mermaid {invalid w=480",
+      "flowchart LR",
+      "  M --> N",
+      "```",
+      "",
+      "```mindmap",
+      "  root((Mindmap))",
+      "    Child",
+      "```",
+    ].join("\n");
+
+    const ast = unified().use(remarkParse).parse(md);
+    const plugin = mermaidPlugin({ cacheConfig: { cacheMode: "memory" } });
+    await plugin.preprocess?.(ast as any, {});
+    const p0 = (ast.children[0] as any).children[0];
+    const p1 = (ast.children[1] as any).children[0];
+    const p2 = (ast.children[2] as any).children[0];
+    expect(p0.data.width).toBe(700);
+    expect(p0.data.height).toBe(384);
+    expect(p1.data.width).toBe(480);
+    expect(p1.data.height).toBe(250);
+    expect(p2.data.width).toBe(480);
+    expect((ast.children[3] as any).children[0].data.mermaid).toMatch(
+      /^mindmap\n/,
+    );
+  });
 });

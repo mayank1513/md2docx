@@ -11,6 +11,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, it, vi } from "vitest";
 import { imagePlugin, type SvgRasterizer } from "../src";
+import { fixGeneratedSvg } from "../src/svg-utils";
 import { getImageMimeType, getPlaceHolderImage } from "../src/utils";
 
 const markdown = fs.readFileSync(
@@ -200,7 +201,9 @@ describe.concurrent("toDocx", () => {
       PageOrientation.LANDSCAPE,
     );
   });
+});
 
+describe("imagePlugin svgRasterizer & layout", () => {
   it("supports custom svgRasterizer without mutating scale on gantt diagrams", async ({
     expect,
   }) => {
@@ -226,6 +229,7 @@ describe.concurrent("toDocx", () => {
     const plugin = imagePlugin({
       scale: 3,
       svgRasterizer,
+      cache: {},
       cacheConfig: { cacheMode: "memory" },
     });
     await plugin.preprocess?.(mdast as any, {});
@@ -241,22 +245,23 @@ describe.concurrent("toDocx", () => {
     });
   });
 
-  it("expands wide gantt svg to 9in landscape printable width when autoLayout rotates it", async ({
+  it("expands panoramic gantt diagrams inside auto-rotated landscape sections and keeps moderate gantt in portrait", async ({
     expect,
   }) => {
-    const svgRasterizer = vi.fn<SvgRasterizer>(async () => ({
+    const svgRasterizer = vi.fn<SvgRasterizer>(async (svg) => ({
       data: new ArrayBuffer(16),
-      width: 784,
+      width: svg.includes("1200") ? 1200 : 784,
       height: 180,
     }));
 
-    const mdast = {
+    const wideMdast = {
       type: "root",
       children: [
         {
           type: "svg",
+          id: "wide-panoramic-gantt",
           value: Promise.resolve({
-            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 180" width="100%" height="180"><rect width="784" height="180"/></svg>',
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="100%" height="180"><rect width="1200" height="180"/></svg>',
             diagramType: "gantt",
           }),
         },
@@ -266,10 +271,11 @@ describe.concurrent("toDocx", () => {
     const plugin = imagePlugin({
       scale: 3,
       svgRasterizer,
+      cache: {},
       cacheConfig: { cacheMode: "memory" },
     });
     await plugin.preprocess?.(
-      mdast as any,
+      wideMdast as any,
       {},
       {},
       {
@@ -278,12 +284,66 @@ describe.concurrent("toDocx", () => {
       },
     );
 
-    expect(mdast.children[0]?.type).toBe("section");
-    const sectionNode = mdast.children[0] as any;
+    expect(wideMdast.children[0]?.type).toBe("section");
+    const sectionNode = wideMdast.children[0] as any;
     expect(sectionNode.data?.properties?.page?.size?.orientation).toBe(
       PageOrientation.LANDSCAPE,
     );
     const svgNode = sectionNode.children[0];
     expect(svgNode.data?.transformation?.width).toBeCloseTo(9.0 * 96, 1);
+
+    const moderateMdast = {
+      type: "root",
+      children: [
+        {
+          type: "svg",
+          id: "moderate-portrait-gantt",
+          value: Promise.resolve({
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 180" width="100%" height="180"><rect width="784" height="180"/></svg>',
+            diagramType: "gantt",
+          }),
+        },
+      ],
+    };
+    const moderatePlugin = imagePlugin({
+      maxW: 6,
+      scale: 3,
+      svgRasterizer,
+      cache: {},
+      cacheConfig: { cacheMode: "memory" },
+    });
+    await moderatePlugin.preprocess?.(
+      moderateMdast as any,
+      {},
+      {},
+      {
+        enabled: true,
+        autoRotate: true,
+      },
+    );
+    expect(moderateMdast.children[0]?.type).toBe("svg");
+  });
+
+  it("fixGeneratedSvg adjusts pie title and hides overlapping gantt X-axis tick labels", ({
+    expect,
+  }) => {
+    const pieSvg =
+      '<svg><style>.pieTitleText{text-anchor:middle;font-size:20px;}</style><text class="pieTitleText" x="0">"Breakdown"</text></svg>';
+    const fixedPie = fixGeneratedSvg(pieSvg, { diagramType: "pie" });
+    expect(fixedPie).not.toContain("text-anchor:middle;");
+    expect(fixedPie).toContain('x="-20%"');
+    expect(fixedPie).toContain(">Breakdown<");
+
+    const ganttSvg = [
+      '<svg><g class="grid">',
+      '<g class="tick" transform="translate(100,0)"><line y2="-50"/><text>2026-10-01</text></g>',
+      '<g class="tick" transform="translate(130,0)"><line y2="-50"/><text>2026-10-02</text></g>',
+      '<g class="tick" transform="translate(220,0)"><line y2="-50"/><text>2026-10-05</text></g>',
+      "</g></svg>",
+    ].join("");
+    const fixedGantt = fixGeneratedSvg(ganttSvg, { diagramType: "gantt" });
+    expect(fixedGantt).toContain('<text display="none">2026-10-02</text>');
+    expect(fixedGantt).toContain("<text>2026-10-01</text>");
+    expect(fixedGantt).toContain("<text>2026-10-05</text>");
   });
 });

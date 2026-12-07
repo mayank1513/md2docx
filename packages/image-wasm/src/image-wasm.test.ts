@@ -11,6 +11,7 @@ import {
   type ResvgWasmModule,
   wasmImagePlugin,
 } from "./index";
+import { fitImageDimensions } from "./raster-utils";
 
 const SAMPLE_PNG_BASE64 =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFklEQVQYV2NkYGD4z0AEYBxVSFUwCgAA/gIBBf4V2aAAAAAASUVORK5CYII=";
@@ -182,5 +183,75 @@ describe("wasmImagePlugin", () => {
 
     const hintedNode = (mdast.children[1] as any).children[0];
     expect(hintedNode.data.transformation).toEqual({ width: 400, height: 200 });
+  });
+
+  it("handles base64 SVG data URLs, non-raster error modes, and raster-utils edge cases", async () => {
+    expect(decodeBase64DataUrl("https://example.com/a.png")).toBeUndefined();
+    expect(
+      decodeBase64DataUrl("data:image/png;utf8,notbase64"),
+    ).toBeUndefined();
+
+    // fitImageDimensions clamping on maxH and single-axis size hints
+    const tall = fitImageDimensions(
+      { transformation: { width: 400, height: 800 } },
+      { maxW: 6, maxH: 2, dpi: 96 },
+    );
+    expect(tall.transformation.height).toBeCloseTo(192, 1);
+    expect(tall.transformation.width).toBeCloseTo(96, 1);
+
+    const widthHinted = fitImageDimensions(
+      {
+        transformation: { width: 400, height: 200 },
+        naturalTransformation: undefined as
+          | { width: number; height: number }
+          | undefined,
+      },
+      { maxW: 6, maxH: 6, dpi: 96 },
+      { type: "image", alt: "photo|2in" },
+    );
+    expect(widthHinted.naturalTransformation).toEqual({
+      width: 192,
+      height: 96,
+    });
+
+    const heightHinted = fitImageDimensions(
+      {
+        transformation: { width: 400, height: 200 },
+        naturalTransformation: undefined as
+          | { width: number; height: number }
+          | undefined,
+      },
+      { maxW: 6, maxH: 6, dpi: 96 },
+      { type: "image", data: { height: 100 } },
+    );
+    expect(heightHinted.naturalTransformation).toEqual({
+      width: 200,
+      height: 100,
+    });
+
+    const resvg = createMockResvg();
+    const b64Svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect/></svg>',
+    ).toString("base64");
+    const svgB64Url = `data:image/svg+xml;base64,${b64Svg}`;
+    const mdast = unified()
+      .use(remarkParse)
+      .parse(
+        `![B64 SVG](${svgB64Url})\n\n![Unsupported](data:image/tiff;base64,AAAA)\n`,
+      );
+
+    const plugin = wasmImagePlugin({
+      resvg,
+      errorMode: "warn",
+      cacheConfig: { cacheMode: "memory" },
+    });
+    await plugin.preprocess?.(mdast as any, {});
+
+    const b64Img = (mdast.children[0] as any).children[0];
+    expect(b64Img.data.type).toBe("png");
+    expect(b64Img.data.transformation.width).toBe(240);
+
+    const errImg = (mdast.children[1] as any).children[0];
+    expect(errImg.data.isError).toBe(true);
   });
 });

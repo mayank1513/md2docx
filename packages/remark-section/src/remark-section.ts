@@ -14,6 +14,7 @@ const PAGE_PRESETS: Record<PagePreset, { width: number; height: number }> = {
   A3: { width: 16838, height: 23811 },
 };
 
+/** Type guard checking whether a string matches a named page size preset (`A4`, `LETTER`, `LEGAL`, `A3`). */
 const isPagePreset = (key: string): key is PagePreset =>
   Object.hasOwn(PAGE_PRESETS, key);
 
@@ -38,12 +39,14 @@ const SECTION_TYPES: Record<
   nextcolumn: SectionType.NEXT_COLUMN,
 };
 
+/** Checks whether a value is a non-null plain object record. */
 const isPlainObject = (val: unknown): val is Record<string, unknown> => {
   if (val === null || typeof val !== "object") return false;
   const proto = Object.getPrototypeOf(val);
   return proto === Object.prototype || proto === null;
 };
 
+/** Validates and returns a positive finite numeric dimension (`width` or `height`), reporting invalid values via `onError`. */
 const toPositiveDimension = (
   val: unknown,
   field: "width" | "height",
@@ -60,6 +63,7 @@ const toPositiveDimension = (
   return undefined;
 };
 
+/** Validates page margin attributes, filtering to known numeric margin keys. */
 const validateMargins = (
   raw: unknown,
   onError?: (error: Error, raw: string) => void,
@@ -145,6 +149,7 @@ export const parseSectionConfig = (
   }
 };
 
+/** Resolves a `header` or `footer` directive value into a parsed MDAST `Root`, `false` (suppress), or `undefined`. */
 const resolveHeaderFooter = (
   raw: unknown,
   field: "header" | "footer",
@@ -423,6 +428,7 @@ export const remarkSection: Plugin<[RemarkSectionOptions?], Root> =
       let currentData: ISectionProps | undefined;
       let hasStartedSection = false;
 
+      /** Pushes accumulated nodes as a `SectionNode` and resets the current section buffer. */
       const flushSection = () => {
         if (hasStartedSection || currentChildren.length > 0) {
           sections.push({
