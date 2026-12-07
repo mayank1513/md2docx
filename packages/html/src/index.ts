@@ -698,13 +698,22 @@ export const parseCssRules = (
 ): ParsedCssRule[] => {
   const rules: ParsedCssRule[] = [];
   const cleanCss = stripCssComments(cssText);
-  const ruleRegex = /([^{]+)\{([^}]+)\}/g;
-  let match: RegExpExecArray | null;
+  let pos = 0;
 
-  // biome-ignore lint/suspicious/noAssignInExpressions: valid loop
-  while ((match = ruleRegex.exec(cleanCss)) !== null) {
-    const rawSelectors = match[1];
-    const declarations = match[2].trim();
+  while (pos < cleanCss.length) {
+    const openIdx = cleanCss.indexOf("{", pos);
+    if (openIdx === -1) break;
+    const closeIdx = cleanCss.indexOf("}", openIdx + 1);
+    if (closeIdx === -1) break;
+    const nextOpen = cleanCss.indexOf("{", openIdx + 1);
+    if (nextOpen !== -1 && nextOpen < closeIdx) {
+      pos = openIdx + 1;
+      continue;
+    }
+
+    const rawSelectors = cleanCss.slice(pos, openIdx);
+    const declarations = cleanCss.slice(openIdx + 1, closeIdx).trim();
+    pos = closeIdx + 1;
     if (!rawSelectors || !declarations) continue;
 
     const selectors = rawSelectors

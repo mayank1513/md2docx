@@ -98,9 +98,16 @@ const isDark = (hex: string): boolean => {
   return (r * 299 + g * 587 + b * 114) / 1000 < 128;
 };
 
-/** Adds a subtle halo stroke to `data-shape="state-start"` `<circle>` nodes in linear time. */
-const updateStateStartNodes = (svg: string, haloStroke: string): string => {
-  const marker = 'data-shape="state-start"';
+/**
+ * Transforms the inner markup of `<g ... data-shape="...">...</g>` blocks in linear time
+ * without backtracking regexes.
+ */
+const transformShapeGroups = (
+  svg: string,
+  shape: string,
+  transformInner: (inner: string) => string,
+): string => {
+  const marker = `data-shape="${shape}"`;
   let result = "";
   let pos = 0;
 
@@ -111,18 +118,17 @@ const updateStateStartNodes = (svg: string, haloStroke: string): string => {
       break;
     }
     const groupStart = svg.lastIndexOf("<g ", markerIdx);
-    const groupEnd = svg.indexOf("</g>", markerIdx);
-    if (groupStart < pos || groupEnd === -1) {
+    const openEnd = svg.indexOf(">", markerIdx);
+    const groupEnd = openEnd === -1 ? -1 : svg.indexOf("</g>", openEnd + 1);
+    if (groupStart < pos || openEnd === -1 || groupEnd === -1) {
       result += svg.slice(pos, markerIdx + marker.length);
       pos = markerIdx + marker.length;
       continue;
     }
     result += svg.slice(pos, groupStart);
-    const groupSlice = svg.slice(groupStart, groupEnd + 4);
-    result += groupSlice.replace(
-      /(<circle [^>]*stroke=")(none)(")/g,
-      `$1${haloStroke}$3 stroke-width="1"`,
-    );
+    const openTag = svg.slice(groupStart, openEnd + 1);
+    const inner = svg.slice(openEnd + 1, groupEnd);
+    result += `${openTag}${transformInner(inner)}</g>`;
     pos = groupEnd + 4;
   }
 
@@ -189,25 +195,27 @@ export const inlineSvgCssVariables = (
   const haloStroke = darkTheme ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.8)";
 
   // state-start: solid dot with subtle contrasting outline
-  inlined = updateStateStartNodes(inlined, haloStroke);
+  inlined = transformShapeGroups(inlined, "state-start", (inner) =>
+    inner.replace(
+      /(<circle [^>]*stroke=")(none)(")/g,
+      `$1${haloStroke}$3 stroke-width="1"`,
+    ),
+  );
 
   // state-end: bullseye with subtle contrasting outer ring and inner dot
-  inlined = inlined.replace(
-    /(<g class="node" [^>]*data-shape="state-end"[^>]*>)([\s\S]*?)(<\/g>)/g,
-    (_match, open, inner, close) => {
-      // outer ring: prepend a subtle contrasting under-stroke circle
-      let updated = inner.replace(
-        /(<circle [^>]*cx="([^"]+)" [^>]*cy="([^"]+)" [^>]*r="([^"]+)" [^>]*fill="none" [^>]*stroke=")([^"]+)(" stroke-width=")([^"]+)(" \/>)/,
-        `<circle cx="$2" cy="$3" r="$4" fill="none" stroke="${haloStroke}" stroke-width="2" />\n$1$5$6$7$8`,
-      );
-      // inner filled circle: add subtle contrasting stroke
-      updated = updated.replace(
-        /(<circle [^>]*fill=")([^"]+)(" stroke="none"[^>]*\/>)/,
-        `$1$2" stroke="${haloStroke}" stroke-width="0.75" />`,
-      );
-      return `${open}${updated}${close}`;
-    },
-  );
+  inlined = transformShapeGroups(inlined, "state-end", (inner) => {
+    // outer ring: prepend a subtle contrasting under-stroke circle
+    let updated = inner.replace(
+      /(<circle [^>]*cx="([^"]+)" [^>]*cy="([^"]+)" [^>]*r="([^"]+)" [^>]*fill="none" [^>]*stroke=")([^"]+)(" stroke-width=")([^"]+)(" \/>)/,
+      `<circle cx="$2" cy="$3" r="$4" fill="none" stroke="${haloStroke}" stroke-width="2" />\n$1$5$6$7$8`,
+    );
+    // inner filled circle: add subtle contrasting stroke
+    updated = updated.replace(
+      /(<circle [^>]*fill=")([^"]+)(" stroke="none"[^>]*\/>)/,
+      `$1$2" stroke="${haloStroke}" stroke-width="0.75" />`,
+    );
+    return updated;
+  });
 
   if (transparent) {
     inlined = inlined.replace(/background:\s*var\(--bg\);?/, "");

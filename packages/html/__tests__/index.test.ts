@@ -161,7 +161,7 @@ describe.concurrent("toDocx", () => {
     expect,
   }) => {
     const rules = parseCssRules(
-      "/* leading comment */ p { color: #112233; } /* unclosed",
+      "/* leading comment */ ignored { p { color: #112233; } /* unclosed",
     );
     expect(rules).toHaveLength(1);
     expect(rules[0].data.color).toBe("112233");
