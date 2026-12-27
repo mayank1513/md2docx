@@ -1,5 +1,37 @@
 # @m2d/core
 
+## 2.5.0
+
+### Minor Changes
+
+- [`f04ec34`](https://github.com/md2docx/md2docx/commit/f04ec343460c197b9a0e32f50c984600ce4f9303) Thanks [@mayank1513](https://github.com/mayank1513)! - Add `preferFrontmatter` option and default section support from frontmatter and `default` directives:
+  
+  - `@m2d/core`: Add `preferFrontmatter?: boolean` to `ToDocxOptions` and merge `root.data.defaultSectionProps` into `sectionProps` in `toSections`.
+  - `@m2d/remark-section`: Extract leading YAML/TOML frontmatter section properties into `tree.data.defaultSectionProps` and add `default` keyword support (`~~~section default`, `<!-- section default: ... -->`, `default: true`) without emitting an empty leading section.
+  - `@m2d/remark-docx` & `@m2d/remark-docx-node`: Add `preferFrontmatter?: boolean` to plugin options so frontmatter metadata and headers/footers can override caller `docxProps` / `sectionProps`.
+  - `@m2d/cli`: Add `--prefer-frontmatter` CLI flag and `ToDocxFileOptions.preferFrontmatter`.
+
+### Patch Changes
+
+- [`03ea1a1`](https://github.com/md2docx/md2docx/commit/03ea1a15ee1cded80430eefe0af0d5dd27c4cb02) Thanks [@mayank1513](https://github.com/mayank1513)! - Optimize header/footer compilation, fix section-width tab stops, and isolate header/footer RTL:
+  
+  - Cache preprocessed `headerAst` / `footerAst` per `toSections` call while shallow-cloning AST nodes per section so each `Header` / `Footer` instance owns its own XML relationships and never mutates shared ASTs.
+  - Compute header/footer `\t` tab stops from `getSectionPrintableWidth(sectionProps)` instead of `TabStopPosition.MAX` so right/center alignment matches landscape, A3, Letter, and custom-margin sections.
+  - Add `rtl?: boolean` (`@default false`) to `HeaderFooterStyleOptions` so RTL body sections keep LTR headers/footers unless explicitly opted in.
+
+- [`aff9cd4`](https://github.com/md2docx/md2docx/commit/aff9cd4dd1cda8b1728798b76724cde47ef02b42) Thanks [@mayank1513](https://github.com/mayank1513)! - Modularize `@m2d/core` section compilation, add configurable `thematicBreak` options, and fix frontmatter escape decoding:
+  
+  - `@m2d/core`:
+    - Split `section.ts` into `block.ts`, `header-footer.ts`, `inline.ts`, `section.ts`, and `types.ts`.
+    - Add `ThematicBreakConfig` (`"hr" | "pageBreak" | "sectionBreak"` plus paragraph/section overrides), `DEFAULT_HR_BORDER`, and `resolveThematicBreakConfig`.
+    - Normalize `toSections` options with `DEFAULT_TO_DOCX_OPTIONS`, simplify `HeaderFooterStyleOptions`, remove `ExtendedRootContent`, and align heading `keepNext` and section inheritance.
+  - `@m2d/frontmatter`: Decode `\t`, `\n`, and `\r` escape sequences in double-quoted YAML/TOML scalar strings.
+
+- [`f04ec34`](https://github.com/md2docx/md2docx/commit/f04ec343460c197b9a0e32f50c984600ce4f9303) Thanks [@mayank1513](https://github.com/mayank1513)! - Eliminate duplicated utilities across core, image, and remark-docx packages:
+  
+  - `@m2d/image` & `@m2d/image-wasm`: Move `fitImageDimensions` (and `parseDimToken` / `parseImageSizeHints`) into `@m2d/image/utils`, reuse `isFetchableUrl` and `fitImageDimensions` in `@m2d/image-wasm/raster-utils`, and extract `rasterizeSvgText` inside `@m2d/image-wasm`.
+  - `@m2d/core`, `@m2d/remark-docx`, & `@m2d/remark-docx-node`: Extract `HeaderFooterMarkdownOptions`, `HeaderMarkdown`, `FooterMarkdown`, `RemarkSectionProps`, and `resolveRemarkSectionProps` into `@m2d/core/utils` and reuse them across both `@m2d/remark-docx` and `@m2d/remark-docx-node`.
+
 ## 2.4.1
 
 ### Patch Changes

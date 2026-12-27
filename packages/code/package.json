@@ -2,7 +2,7 @@
   "name": "@m2d/code",
   "author": "Mayank Kumar Chaudhari <https://mayankchaudhari.com>",
   "private": false,
-  "version": "2.1.5",
+  "version": "2.1.6",
   "publishConfig": {
     "access": "public",
     "provenance": true

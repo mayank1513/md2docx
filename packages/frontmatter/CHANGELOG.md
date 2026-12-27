@@ -1,5 +1,19 @@
 # @m2d/frontmatter
 
+## 2.0.7
+
+### Patch Changes
+
+- [`aff9cd4`](https://github.com/md2docx/md2docx/commit/aff9cd4dd1cda8b1728798b76724cde47ef02b42) Thanks [@mayank1513](https://github.com/mayank1513)! - Modularize `@m2d/core` section compilation, add configurable `thematicBreak` options, and fix frontmatter escape decoding:
+  
+  - `@m2d/core`:
+    - Split `section.ts` into `block.ts`, `header-footer.ts`, `inline.ts`, `section.ts`, and `types.ts`.
+    - Add `ThematicBreakConfig` (`"hr" | "pageBreak" | "sectionBreak"` plus paragraph/section overrides), `DEFAULT_HR_BORDER`, and `resolveThematicBreakConfig`.
+    - Normalize `toSections` options with `DEFAULT_TO_DOCX_OPTIONS`, simplify `HeaderFooterStyleOptions`, remove `ExtendedRootContent`, and align heading `keepNext` and section inheritance.
+  - `@m2d/frontmatter`: Decode `\t`, `\n`, and `\r` escape sequences in double-quoted YAML/TOML scalar strings.
+- Updated dependencies [[`03ea1a1`](https://github.com/md2docx/md2docx/commit/03ea1a15ee1cded80430eefe0af0d5dd27c4cb02), [`aff9cd4`](https://github.com/md2docx/md2docx/commit/aff9cd4dd1cda8b1728798b76724cde47ef02b42), [`f04ec34`](https://github.com/md2docx/md2docx/commit/f04ec343460c197b9a0e32f50c984600ce4f9303), [`f04ec34`](https://github.com/md2docx/md2docx/commit/f04ec343460c197b9a0e32f50c984600ce4f9303)]:
+  - @m2d/core@2.5.0
+
 ## 2.0.6
 
 ### Patch Changes

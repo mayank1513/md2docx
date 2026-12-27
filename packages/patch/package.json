@@ -2,7 +2,7 @@
   "name": "@m2d/patch",
   "author": "Mayank Kumar Chaudhari <https://mayankchaudhari.com>",
   "private": false,
-  "version": "2.1.1",
+  "version": "2.1.2",
   "publishConfig": {
     "access": "public",
     "provenance": true
