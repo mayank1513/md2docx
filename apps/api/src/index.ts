@@ -29,8 +29,6 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { buildDocxHeaderFooterSectionProps } from "../../web/src/components/docx-demo/header-footer.js";
-import type { HeaderFooterMode } from "../../web/src/components/docx-demo/types";
 import {
   checkGitHubSponsor,
   createOAuthState,
@@ -40,6 +38,10 @@ import {
   verifyAuthToken,
   verifyOAuthState,
 } from "./github-auth.js";
+import {
+  buildDocxHeaderFooterSectionProps,
+  type HeaderFooterMode,
+} from "./header-footer.js";
 import {
   checkRateLimit,
   loadRateLimitConfig,
