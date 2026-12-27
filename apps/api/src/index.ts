@@ -29,7 +29,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { buildDocxHeaderFooterSectionProps } from "../../web/src/components/docx-demo/header-footer";
+import { buildDocxHeaderFooterSectionProps } from "../../web/src/components/docx-demo/header-footer.js";
 import type { HeaderFooterMode } from "../../web/src/components/docx-demo/types";
 import {
   checkGitHubSponsor,
@@ -39,18 +39,17 @@ import {
   signAuthToken,
   verifyAuthToken,
   verifyOAuthState,
-} from "./github-auth";
+} from "./github-auth.js";
 import {
   checkRateLimit,
   loadRateLimitConfig,
   QueueFullError,
   RenderQueue,
   resolveSponsorId,
-} from "./rate-limit";
+} from "./rate-limit.js";
 
 const DEFAULT_ORIGINS = [
   "https://md2docx.js.org",
-  "https://md2docx.mayankchaudhari.com",
   "http://localhost:3000",
   "http://localhost:3001",
 ];

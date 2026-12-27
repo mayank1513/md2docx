@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { verifyAuthToken } from "./github-auth";
+import { verifyAuthToken } from "./github-auth.js";
 
 /**
  * Rate-limit and quota configuration resolved from environment variables.

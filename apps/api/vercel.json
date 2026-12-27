@@ -11,5 +11,10 @@
       "maxDuration": 30,
       "memory": 1024
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "changeset-release/*": false
+    }
   }
 }
