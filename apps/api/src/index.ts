@@ -49,6 +49,7 @@ import {
 } from "./rate-limit";
 
 const DEFAULT_ORIGINS = [
+  "https://md2docx.js.org",
   "https://md2docx.mayankchaudhari.com",
   "http://localhost:3000",
   "http://localhost:3001",
