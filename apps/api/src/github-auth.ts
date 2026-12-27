@@ -38,9 +38,10 @@ export const loadGitHubAuthConfig = (): GitHubAuthConfig => {
       .map((s) => s.trim())
       .filter(Boolean),
     authSecret: process.env.API_AUTH_SECRET,
-    frontendUrl: (
-      process.env.FRONTEND_URL || "https://md2docx.mayankchaudhari.com"
-    ).replace(/\/$/, ""),
+    frontendUrl: (process.env.FRONTEND_URL || "https://md2docx.js.org").replace(
+      /\/$/,
+      "",
+    ),
     tokenTtlSec: Number.parseInt(process.env.API_AUTH_TTL_SEC || "86400", 10),
     sponsorCacheTtlMs: Number.parseInt(
       process.env.GITHUB_SPONSORS_CACHE_TTL_MS || "600000",
